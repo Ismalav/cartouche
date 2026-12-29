@@ -14,7 +14,7 @@
     "start": "vite build && electron .",
     "release": "node scripts/publier.cjs",
     "dist": "npm run typecheck && npm run lint && npm test && vite build && electron-builder --win dir --config electron-builder.config.cjs && node scripts/installateur.cjs",
-    "dist:mac": "npm run typecheck && npm run lint && npm test && vite build && electron-builder --mac --publish never --config electron-builder.config.cjs"
+    "dist:mac": "install-electron && npm run typecheck && npm run lint && npm test && vite build && electron-builder --mac --publish never --config electron-builder.config.cjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

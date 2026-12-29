@@ -58,6 +58,7 @@ module.exports = {
   exe: outils.azahar.exe,
   dossier: () => outils.azahar.dossier(),
   lien: "user",
+  lancer: MAC ? require("./mac/detacher.cjs").detacher : undefined,
   attendreFichier,
   preparer(run, rom, { son = true, volume = "moyen", ...choix }) {
     const cible = runs.dossierUser(run.id);

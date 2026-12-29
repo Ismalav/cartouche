@@ -4,6 +4,9 @@ const { app } = require("electron");
 const apple = require("./apple.cjs");
 const { placer } = require("../plan.cjs");
 
+/** Une fenêtre de melonDS ne descend pas plus bas : un écran de DS (256 × 192) et la barre de titre. */
+const MINIMUM = { l: 256, h: 220 };
+
 let cadre = null; // { fen, voir, visible, jeux: [{ h, z, cible }] }
 
 /** Appelé souvent : une fenêtre n'est déplacée que si sa place a changé, le joueur garde la main dessus. */
@@ -16,7 +19,10 @@ function poser(forcer) {
     x.z = zones[i];
     // Un écran que la disposition ne montre pas se range derrière l'autre.
     const z = x.z ?? zones.find(Boolean);
-    const cible = { x: contenu.x + z.x, y: contenu.y + z.y, l: z.l, h: z.h };
+    const l = Math.max(z.l, MINIMUM.l);
+    const h = Math.max(z.h, MINIMUM.h);
+    // Trop petite, la zone grandit vers la gauche et vers le haut : le jeu ne sort pas de Cartouche.
+    const cible = { x: contenu.x + z.x + z.l - l, y: contenu.y + z.y + z.h - h, l, h };
     const cle = JSON.stringify(cible);
     if (!forcer && cle === x.cible) return;
     x.cible = cle;

@@ -152,6 +152,8 @@ export type Etat = {
     fiche: boolean;
     disposition: string;
     inverse: boolean;
+    /** La fiche peut-elle se poser dans l'image du jeu ? Pas sur Mac. */
+    trou: boolean;
     console: "3ds" | "ds" | "gba";
   } | null;
   tirage: Tirage | null;

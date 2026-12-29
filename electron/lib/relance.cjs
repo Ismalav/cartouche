@@ -9,11 +9,14 @@ const fvx = require("./fvx.cjs");
 const { outils } = require("./outils.cjs");
 const { consoleDe } = require("./rom.cjs");
 const { Souci, lire, ecrire } = require("./util.cjs");
+const { MAC } = require("./plateforme.cjs");
 const prete = path.join(chemins.base, "prete");
 const info = path.join(prete, "prete.json");
 const cleDe = (cle, options) => JSON.stringify([cle, options, outils.fvx.version]);
 /** Mémoire libre exigée : Java en prend jusqu'à 4,5 Go, et le jeu tourne en même temps. */
 const MEMOIRE = 6 * 2 ** 30;
+/** macOS garde presque toute la mémoire occupée et la rend à la demande : on regarde celle du Mac. */
+const assezDeMemoire = () => (MAC ? os.totalmem() >= 16 * 2 ** 30 : os.freemem() >= MEMOIRE);
 let travail = null; // { cle, fin }
 
 /**
@@ -52,7 +55,7 @@ const estPrete = (cle, options) => lire(info, null)?.cle === cleDe(cle, options)
  */
 function preparer(jeu, famille, options) {
   const cle = cleDe(jeu.cle, options);
-  if (travail || estPrete(jeu.cle, options) || os.freemem() < MEMOIRE) return;
+  if (travail || estPrete(jeu.cle, options) || !assezDeMemoire()) return;
   const fin = (async () => {
     fs.rmSync(prete, { recursive: true, force: true });
     fs.mkdirSync(prete, { recursive: true });

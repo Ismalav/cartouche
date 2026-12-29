@@ -18,12 +18,15 @@ const memoire = require("./memoire-gba.cjs");
 const { suivreNom } = require("./melon.cjs");
 const { png } = require("./rendu.cjs");
 const { attendre } = require("./util.cjs");
+const { MAC } = require("./plateforme.cjs");
 
 /** Raccourcis de mGBA sur F13 à F16, absentes des claviers. */
 const PAUSE = 0x7c;
 const RAPIDE = 0x7d;
 const PLUS = 0x7e;
 const MOINS = 0x7f;
+/** Sur Mac seulement : Windows coupe le son dans son mélangeur. */
+const MUET = 0x80;
 
 /** Les raccourcis d'origine de mGBA gêneraient les touches du jeu et ceux de Cartouche. */
 const SANS_TOUCHE = [
@@ -86,14 +89,14 @@ const ini = (r) =>
  * mGBA ne met pas en pause hors du premier plan, n'écrit rien par-dessus l'image et ne cherche ni mise à
  * jour ni manette.
  */
-function reglages({ touches: choix, filtre = "aucun" }, dossier) {
+function reglages({ touches: choix, filtre = "aucun", son = true, volume: force = "moyen" }, dossier) {
   const { clavier } = touches.completer(choix);
   const dans = (d) => path.join(dossier, d).replaceAll("\\", "/");
   return {
     "ports.qt": {
-      fullscreen: 1,
-      mute: process.env.CARTOUCHE_MUET ? 1 : 0,
-      volume: process.env.CARTOUCHE_MUET ? 0 : 256,
+      fullscreen: MAC ? 0 : 1,
+      mute: process.env.CARTOUCHE_MUET || (MAC && !son) ? 1 : 0,
+      volume: qt.volumeDepart(true, force),
       fastForwardRatio: 2,
       fastForwardMute: 0,
       pauseOnFocusLost: 0,
@@ -114,7 +117,7 @@ function reglages({ touches: choix, filtre = "aucun" }, dossier) {
       ...(EFFETS[filtre]
         ? {
             shader: path
-              .join(outils.mgba.dossier(), "shaders", `${EFFETS[filtre]}.shader`)
+              .join(outils.mgba.dossier(), outils.mgba.shaders, `${EFFETS[filtre]}.shader`)
               .replaceAll("\\", "/"),
           }
         : {}),
@@ -138,6 +141,7 @@ const raccourcis = (script) => ({
     fastForward: "F14",
     fastForwardUp: "F15",
     fastForwardDown: "F16",
+    ...(MAC ? { mute: "F17" } : {}),
   },
 });
 
@@ -239,7 +243,7 @@ module.exports = {
   nom: "mGBA",
   console: "gba",
   vitesses: [1, 2, 3, 4, 5],
-  exe: "mGBA.exe",
+  exe: outils.mgba.exe,
   dossier: () => outils.mgba.dossier(),
   lien: "portable",
   reglages,
@@ -312,7 +316,7 @@ module.exports = {
    * alors celle de la console.
    */
   async capture(moi) {
-    const image = cadre.visible() && processus.photographier(moi.fenetres[0]);
+    const image = !MAC && cadre.visible() && processus.photographier(moi.fenetres[0]);
     if (image) {
       const pixels = Buffer.alloc(image.px.length);
       for (let i = 0; i < pixels.length; i += 4) {
@@ -338,7 +342,9 @@ module.exports = {
   },
   charger: async (moi, n) =>
     (await moi.tuyau.demander(`charger ${runs.fichierEtat(moi.run, n)}`, 4000)) === "true",
+  sonAuLancement: MAC && { son: false, volume: true },
   son: (moi, actif) => {
+    if (MAC) return void enFile(moi, () => appuyer(moi, MUET));
     volume.regler(moi.proc.pid, qt.VOLUMES[moi.volume][0], !actif);
   },
   volume: (moi) => {

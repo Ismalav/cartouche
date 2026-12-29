@@ -1,5 +1,9 @@
 // Regarde un programme lancé par Cartouche : mémoire (lecture seule) et image de sa fenêtre. melonDS n'a
 // pas d'interface de pilotage, contrairement à Azahar.
+if (process.platform === "darwin") {
+  module.exports = require("./mac/processus.cjs");
+  return;
+}
 const koffi = require("koffi");
 const kernel32 = koffi.load("kernel32.dll");
 const user32 = koffi.load("user32.dll");

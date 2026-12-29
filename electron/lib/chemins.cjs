@@ -1,9 +1,12 @@
 const path = require("path");
 const os = require("os");
+const { MAC } = require("./plateforme.cjs");
 
 // CARTOUCHE_DATA_DIR sert aux essais, pour ne jamais toucher aux vraies parties.
-const base =
-  process.env.CARTOUCHE_DATA_DIR || path.join(process.env.LOCALAPPDATA || os.homedir(), "Cartouche");
+const donnees = MAC
+  ? path.join(os.homedir(), "Library", "Application Support")
+  : process.env.LOCALAPPDATA || os.homedir();
+const base = process.env.CARTOUCHE_DATA_DIR || path.join(donnees, "Cartouche");
 
 module.exports = {
   base,

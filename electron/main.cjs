@@ -10,6 +10,7 @@ const majs = require("./lib/maj.cjs");
 const session = require("./lib/session.cjs");
 const xinput = require("./lib/xinput.cjs");
 const { Souci } = require("./lib/util.cjs");
+const { MAC } = require("./lib/plateforme.cjs");
 const commun = require("./appli/commun.cjs");
 const images = require("./appli/images.cjs");
 const actions = require("./appli/actions/index.cjs");
@@ -67,7 +68,7 @@ function lireManette() {
 }
 
 function demarrer() {
-  app.setAppUserModelId(ID);
+  if (!MAC) app.setAppUserModelId(ID);
   images.servir();
   langue.definir(langueVoulue());
   lancerObs();

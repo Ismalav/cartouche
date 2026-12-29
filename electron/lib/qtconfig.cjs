@@ -3,6 +3,7 @@ const fs = require("fs");
 const path = require("path");
 
 const touches = require("./touches.cjs");
+const { MAC } = require("./plateforme.cjs");
 /** Un appareil imbriqué dans un autre s'écrit avec $0 pour « : » et $1 pour « , » (param_package.cpp). */
 const imbriquer = (s) => s.replaceAll(":", "$0").replaceAll(",", "$1");
 
@@ -136,6 +137,13 @@ const GARDES = {
   "Toggle Screen Layout": "F23",
 };
 
+/** Un clavier de Mac s'arrête à F20 : mêmes remplaçants que dans mac/touches.cjs. */
+if (MAC)
+  for (const [nom, touche] of Object.entries(GARDES)) {
+    const n = Number(touche.slice(1));
+    if (n > 20) GARDES[nom] = `Shift+F${n - 4}`;
+  }
+
 const echappe = (s) =>
   s
     .split("/")
@@ -149,6 +157,12 @@ const echappe = (s) =>
  * elle avance de 1 sous 6, de 2 sous 30, puis de 5.
  */
 const VOLUMES = { faible: [0.2, 13], moyen: [0.45, 21], fort: [1, 32] };
+/**
+ * Volume de melonDS et mGBA au lancement, sur 256. Windows le règle ensuite dans son mélangeur ; un Mac
+ * n'en a pas.
+ */
+const volumeDepart = (son, volume) =>
+  process.env.CARTOUCHE_MUET ? 0 : !MAC ? 256 : son ? Math.round(256 * VOLUMES[volume][0]) : 0;
 // Numéros d'Azahar : enum TextureFilter et AntiAliasing (src/common/settings.h).
 const FILTRES = { aucun: 0, anime4k: 1, bicubique: 2, scaleforce: 3, xbrz: 4, mmpx: 5 };
 const CONTOURS = { 0: 0, 2: 1, 4: 2, 8: 3 };
@@ -202,7 +216,7 @@ function imposes({
 /** Réglages de départ, que l'utilisateur peut ensuite changer dans Azahar. */
 function departs() {
   return [
-    ["UI", "fullscreen", process.env.CARTOUCHE_FENETRE ? "false" : "true"],
+    ["UI", "fullscreen", MAC || process.env.CARTOUCHE_FENETRE ? "false" : "true"],
     ["UI", "hideInactiveMouse", "true"],
     ["UI", "showStatusBar", "false"],
   ];
@@ -252,6 +266,7 @@ function preparer(fichier, modele, choix = {}) {
 
 module.exports = {
   VOLUMES,
+  volumeDepart,
   FILTRES,
   CONTOURS,
   preparer,

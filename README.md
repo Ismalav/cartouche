@@ -4,7 +4,7 @@
 
 <h1 align="center">Cartouche</h1>
 
-<p align="center">Your Pokémon 3DS, DS and GBA games in a console-style menu, on Windows.<br>A randomized run in one click, IronMon with its tracker next to the game, on a controller or keyboard.</p>
+<p align="center">Your Pokémon 3DS, DS and GBA games in a console-style menu, on Windows and Mac.<br>A randomized run in one click, IronMon with its tracker next to the game, on a controller or keyboard.</p>
 
 <p align="center"><a href="https://discord.gg/yMKKBxzg2J"><b>Join the Discord</b></a></p>
 
@@ -25,7 +25,15 @@
 2. If Windows says "Windows protected your PC", click "More info", then "Run anyway". The app is not signed.
 3. Choose the folder where you keep your games. Everything else installs itself.
 
-The app is in English unless your Windows is in French. You can change it in Options.
+**On a Mac** (Apple Silicon, M1 or later):
+
+1. Download the `.dmg` from the same page, open it and drag Cartouche into Applications.
+2. The first time, macOS blocks the app because it is not signed by Apple: open System Settings, Privacy & Security, then click "Open Anyway".
+3. When you start a game, allow Cartouche under Privacy & Security, Accessibility. It needs this to place the game window and send it your keys.
+
+[What is different on a Mac](docs/GUIDE.md#on-a-mac)
+
+The app is in English unless your system is in French. You can change it in Options.
 
 Accepted files: `.gba` for Game Boy Advance, `.nds` for DS, decrypted `.3ds`, `.cci` or `.cxi` for 3DS. They are only read, never modified.
 
@@ -80,7 +88,7 @@ Almost everything is random, opponents are much stronger and death is permanent.
 
 - **User guide**: [docs/GUIDE.md](docs/GUIDE.md), with every control and common problems.
 - **Updates**: the app tells you and takes care of it.
-- **Your saves** are in `%LOCALAPPDATA%\Cartouche`. Uninstalling the app does not delete them.
+- **Your saves** are in `%LOCALAPPDATA%\Cartouche` on Windows and `~/Library/Application Support/Cartouche` on a Mac. Uninstalling the app does not delete them.
 - **Game pictures** are taken from your own games, on your PC. The app contains none.
 - **A problem or an idea?** [Open an issue](https://github.com/Ismalav/cartouche/issues), in English or French. Tell us the game, your graphics card, and the error message.
 
@@ -117,7 +125,8 @@ npm start          # run
 npm run lint       # code style
 npm test           # check
 npm run build:java # rebuild the Java tool
-npm run dist       # build the installer
+npm run dist       # build the Windows installer
+npm run dist:mac   # build the Mac .dmg, on a Mac
 ```
 
 License: GPL-3.0-or-later. Not affiliated with Nintendo, Game Freak or The Pokémon Company.

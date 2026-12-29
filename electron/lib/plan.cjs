@@ -10,11 +10,11 @@ const bandeDe = (l) => Math.max(280, Math.round(l * BANDE));
 
 /**
  * Où va le jeu et où va la fiche, dans la surface donnée. « trou » : la fiche est posée dans l'image du
- * jeu.
+ * jeu. macOS ne sait pas trouer la fenêtre d'un autre programme : la fiche y a toujours sa bande.
  */
-function plan(largeur, hauteur, disposition, fiche) {
+function plan(largeur, hauteur, disposition, fiche, trou = true) {
   if (!fiche) return { jeu: { x: 0, y: 0, l: largeur, h: hauteur }, fiche: null };
-  if (disposition === "large") {
+  if (trou && disposition === "large") {
     const echelle = Math.min(largeur / (400 + 320 / PROPORTION), hauteur / 240);
     const marge = (largeur - echelle * (400 + 320 / PROPORTION)) / 2;
     const haut = (hauteur - 240 * echelle) / 2;
@@ -94,12 +94,12 @@ function planGba(largeur, hauteur, fiche) {
   };
 }
 
-/** « choix » : { console, disposition, fiche, inverse }. */
+/** « choix » : { console, disposition, fiche, inverse, trou }. */
 function placer(largeur, hauteur, choix) {
   if (choix.console === "gba") return planGba(largeur, hauteur, choix.fiche);
   return choix.console === "ds"
     ? planDs(largeur, hauteur, choix.disposition, choix.fiche, choix.inverse)
-    : plan(largeur, hauteur, choix.disposition, choix.fiche);
+    : plan(largeur, hauteur, choix.disposition, choix.fiche, choix.trou);
 }
 
 module.exports = { plan, planDs, planGba, placer };

@@ -1,4 +1,8 @@
 // Accès aux fenêtres Windows.
+if (process.platform === "darwin") {
+  module.exports = require("./mac/premier-plan.cjs");
+  return;
+}
 const koffi = require("koffi");
 const user32 = koffi.load("user32.dll");
 const GetForegroundWindow = user32.func("void* __stdcall GetForegroundWindow()");

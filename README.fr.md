@@ -4,7 +4,7 @@
 
 <h1 align="center">Cartouche</h1>
 
-<p align="center">Tes jeux Pokémon 3DS, DS et GBA dans un menu de console, sur Windows.<br>Une run randomisée en un clic, l'IronMon avec sa fiche à côté du jeu, à la manette ou au clavier.</p>
+<p align="center">Tes jeux Pokémon 3DS, DS et GBA dans un menu de console, sur Windows et Mac.<br>Une run randomisée en un clic, l'IronMon avec sa fiche à côté du jeu, à la manette ou au clavier.</p>
 
 <p align="center"><a href="https://discord.gg/yMKKBxzg2J"><b>Rejoindre le Discord</b></a></p>
 
@@ -25,7 +25,15 @@
 2. Si Windows affiche « Windows a protégé votre ordinateur », clique sur « Informations complémentaires », puis « Exécuter quand même ». L'appli n'est pas signée.
 3. Choisis le dossier où tu ranges tes jeux. Le reste s'installe tout seul.
 
-L'appli est en français si ton Windows l'est, en anglais sinon. Ça se change dans Options.
+**Sur Mac** (Apple Silicon, M1 ou plus récent) :
+
+1. Télécharge le `.dmg` sur la même page, ouvre-le et glisse Cartouche dans Applications.
+2. La première fois, macOS bloque l'appli car elle n'est pas signée par Apple : ouvre Réglages Système, Confidentialité et sécurité, puis clique sur « Ouvrir quand même ».
+3. Au lancement d'un jeu, autorise Cartouche dans Confidentialité et sécurité, Accessibilité. Elle en a besoin pour placer la fenêtre du jeu et lui envoyer tes touches.
+
+[Ce qui change sur Mac](docs/GUIDE.fr.md#sur-mac)
+
+L'appli est en français si ton système l'est, en anglais sinon. Ça se change dans Options.
 
 Fichiers acceptés : `.gba` pour la Game Boy Advance, `.nds` pour la DS, `.3ds`, `.cci` ou `.cxi` déchiffré pour la 3DS. Ils sont seulement lus, jamais modifiés.
 
@@ -80,7 +88,7 @@ Presque tout est au hasard, les adversaires sont bien plus forts et la mort est 
 
 - **Mode d'emploi** : [docs/GUIDE.fr.md](docs/GUIDE.fr.md), avec toutes les touches et les soucis courants.
 - **Mises à jour** : l'application te prévient et s'en occupe.
-- **Tes parties** sont dans `%LOCALAPPDATA%\Cartouche`. Désinstaller l'appli ne les efface pas.
+- **Tes parties** sont dans `%LOCALAPPDATA%\Cartouche` sur Windows et `~/Library/Application Support/Cartouche` sur Mac. Désinstaller l'appli ne les efface pas.
 - **Les images des jeux** sont tirées de tes jeux, sur ton PC. L'appli n'en contient aucune.
 - **Un souci ou une idée ?** [Ouvre un ticket](https://github.com/Ismalav/cartouche/issues), en français ou en anglais. Dis le jeu, ta carte graphique et le message d'erreur.
 
@@ -117,7 +125,8 @@ npm start          # lancer
 npm run lint       # style du code
 npm test           # vérifier
 npm run build:java # recompiler l'outil Java
-npm run dist       # fabriquer l'installateur
+npm run dist       # fabriquer l'installateur Windows
+npm run dist:mac   # fabriquer le .dmg, sur un Mac
 npm run release -- minor "Ce qui change" "What changed"  # nouvelle version, proposée par l'appli installée sur ce PC
 npm run release -- envoyer                # la mettre en ligne sur GitHub
 ```

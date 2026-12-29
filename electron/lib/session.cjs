@@ -13,6 +13,8 @@ const melon = require("./melon.cjs");
 const mgba = require("./mgba.cjs");
 const { Souci, attendre, horodatage } = require("./util.cjs");
 const { t } = require("./langue.cjs");
+const { MAC } = require("./plateforme.cjs");
+const { autorise, oublier } = require("./premier-plan.cjs");
 
 const ev = new EventEmitter();
 let partie = null; // { run, pilote, proc, pret, occupe, finVoulue, menu, image, dispo, inverse, attente }
@@ -42,18 +44,23 @@ function brancher(run, pilote = piloteDe(run)) {
 }
 
 const dejaOuvert = (exe) =>
-  new Promise((resoudre) =>
+  new Promise((resoudre) => {
+    if (MAC) return execFile("pgrep", ["-x", path.basename(exe)], (e) => resoudre(!e));
     execFile(
       "tasklist",
       ["/FI", `IMAGENAME eq ${exe}`, "/NH", "/FO", "CSV"],
       { windowsHide: true },
       (e, out) => resoudre(String(out).toLowerCase().includes(exe.toLowerCase())),
-    ),
-  );
+    );
+  });
 
 async function lancer(run, origine, { etat = null, ...choix } = {}) {
   if (partie) throw new Souci("Une partie est déjà en cours.");
   const pilote = piloteDe(run);
+  if (MAC && hote && !autorise())
+    throw new Souci(
+      "Cartouche a besoin de l'accès Accessibilité pour placer le jeu et lui envoyer tes touches. Active Cartouche dans Réglages Système, Confidentialité et sécurité, Accessibilité, puis relance la partie.",
+    );
   if (await dejaOuvert(pilote.exe))
     throw new Souci(t`${pilote.nom} est déjà ouvert. Ferme-le, puis relance la partie.`);
   if (runs.empreinteMod(run.id, run.titre) !== run.mod)
@@ -120,9 +127,10 @@ async function integrer(moi) {
       if (partie === moi)
         cadre.attacher(fenetres, hote.fen, () => ({
           disposition: moi.dispo,
-          fiche: hote.fiche(moi.run),
+          fiche: ficheDe(moi),
           console: moi.pilote.console,
           inverse: moi.inverse,
+          trou: !MAC,
         }));
       return;
     }
@@ -130,10 +138,13 @@ async function integrer(moi) {
   }
 }
 
+const ficheDe = (moi) => !moi.pilote.sansFiche && !!hote?.fiche(moi.run);
+
 function finir(moi, erreur) {
   if (partie !== moi) return;
   partie = null;
   cadre.oublier();
+  oublier?.(moi.proc.pid);
   moi.pilote.fini(moi.run, moi);
   ev.emit("fin", erreur, moi.run.id);
 }
@@ -364,16 +375,22 @@ const envoyer = (quoi, ...args) => {
   if (appeler() === false) throw new Souci("La fenêtre du jeu est introuvable.");
 };
 
+/** Sur Mac, melonDS et mGBA ne lisent leur volume qu'à l'ouverture (voir mac/volume.cjs). */
+const SON_PLUS_TARD = "Ce réglage du son s'appliquera au prochain lancement du jeu.";
+
 function mettreSon(actif) {
   if (!partie?.pret || partie.muet === !actif || process.env.CARTOUCHE_MUET) return;
   envoyer("son", actif);
   partie.muet = !actif;
+  if (partie.pilote.sonAuLancement?.son) ev.emit("souci", SON_PLUS_TARD);
 }
 
 function mettreVolume(volume) {
   if (!partie) return;
   partie.volume = volume;
-  if (partie.pret && !process.env.CARTOUCHE_MUET) envoyer("volume");
+  if (!partie.pret || process.env.CARTOUCHE_MUET) return;
+  envoyer("volume");
+  if (partie.pilote.sonAuLancement?.volume) ev.emit("souci", SON_PLUS_TARD);
 }
 
 /** Sans vitesse voulue : la vitesse suivante, puis retour à la normale. */
@@ -443,10 +460,11 @@ const courante = () =>
     menu: partie.menu,
     fin: !!partie.finVoulue,
     integre: cadre.actif(),
-    fiche: !!hote?.fiche(partie.run),
+    fiche: ficheDe(partie),
     disposition: partie.dispo,
     inverse: partie.inverse,
     console: partie.pilote.console,
+    trou: !MAC,
     relais: partie.pilote.console !== "3ds" || !!partie.relais,
   };
 

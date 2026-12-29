@@ -14,6 +14,7 @@ const objets = require("./objets.cjs");
 const badges = require("./badges.cjs");
 const touches = require("./touches.cjs");
 const { attendre } = require("./util.cjs");
+const { MAC } = require("./plateforme.cjs");
 const modele = () => path.join(chemins.commun, "qt-config.ini");
 const confRun = (id) => path.join(runs.dossierUser(id), "config", "qt-config.ini");
 const touche = (moi, vk, fois) => fenetre.touche(moi.proc.pid, vk, fois);
@@ -54,7 +55,7 @@ module.exports = {
   nom: "Azahar",
   console: "3ds",
   vitesses: [1, 2, 3, 4, 5],
-  exe: "azahar.exe",
+  exe: outils.azahar.exe,
   dossier: () => outils.azahar.dossier(),
   lien: "user",
   attendreFichier,
@@ -84,7 +85,7 @@ module.exports = {
     };
   },
   rom: (run, origine) => origine,
-  args: (rom, hote) => [...(process.env.CARTOUCHE_FENETRE && !hote ? [] : ["-f"]), rom],
+  args: (rom, hote) => [...(MAC || (process.env.CARTOUCHE_FENETRE && !hote) ? [] : ["-f"]), rom],
   demarrer() {},
   fenetres: async (moi) => {
     const h = fenetre.principale(moi.proc.pid);

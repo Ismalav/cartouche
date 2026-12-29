@@ -10,10 +10,37 @@ const path = require("path");
 const chemins = require("./chemins.cjs");
 const { Souci } = require("./util.cjs");
 const { langue } = require("./langue.cjs");
+const { MAC } = require("./plateforme.cjs");
 const DEPOT = "Ismalav/cartouche";
 const DOSSIER = process.env.CARTOUCHE_MAJ_DIR || path.join(os.homedir(), "cartouche", "release");
 const TRAVAIL = path.join(chemins.base, "maj");
 const API = process.env.CARTOUCHE_MAJ_API || `https://api.github.com/repos/${DEPOT}/releases/latest`;
+
+/** Sur Mac, la release porte aussi un .dmg, ajouté par GitHub (voir .github/workflows/macos.yml). */
+const INSTALLATEUR = MAC
+  ? {
+      nom: (v) => `Cartouche-${v}-mac-arm64.dmg`,
+      motif: /^Cartouche-.*-mac-arm64\.dmg$/i,
+      recu: "Cartouche.dmg",
+    }
+  : {
+      nom: (v) => `Installer-Cartouche-${v}.exe`,
+      motif: /^Installer-Cartouche-.*\.exe$/i,
+      recu: "installateur.exe",
+    };
+
+/** Sur Mac, le .dmg s'ouvre et le joueur glisse la nouvelle version dans Applications. */
+const commandeInstaller = (fichier) =>
+  MAC
+    ? ["/usr/bin/open", [fichier]]
+    : [
+        fichier,
+        [
+          "/maj",
+          `/pid=${process.pid}`,
+          ...(process.env.CARTOUCHE_MAJ_CIBLE ? [`/dossier=${process.env.CARTOUCHE_MAJ_CIBLE}`] : []),
+        ],
+      ];
 
 function plusRecent(installateur, b) {
   const nombres = (v) =>
@@ -44,7 +71,7 @@ function creer({ version, installee, quitter, change }) {
   const surCePc = () => {
     try {
       const publiee = JSON.parse(fs.readFileSync(path.join(DOSSIER, "version.json"), "utf8"));
-      const f = path.join(DOSSIER, `Installer-Cartouche-${publiee.version}.exe`);
+      const f = path.join(DOSSIER, INSTALLATEUR.nom(publiee.version));
       return fs.existsSync(f) ? { version: publiee.version, notes: publiee.notes, fichier: f } : null;
     } catch {
       return null;
@@ -58,9 +85,7 @@ function creer({ version, installee, quitter, change }) {
       });
       if (!reponse.ok) return null;
       const publication = await reponse.json();
-      const installateur = (publication.assets ?? []).find((x) =>
-        /^Installer-Cartouche-.*\.exe$/i.test(x.name),
-      );
+      const installateur = (publication.assets ?? []).find((x) => INSTALLATEUR.motif.test(x.name));
       return installateur
         ? {
             version: String(publication.tag_name).replace(/^v/, ""),
@@ -79,7 +104,7 @@ function creer({ version, installee, quitter, change }) {
     poser({ version: source?.version ?? null, notes: source?.notes ?? "", vuLe: Date.now() });
   }
   async function telecharger(installateur) {
-    const fichier = path.join(TRAVAIL, "installateur.exe");
+    const fichier = path.join(TRAVAIL, INSTALLATEUR.recu);
     let reponse;
     try {
       reponse = await fetch(installateur.browser_download_url, { headers: { "User-Agent": "Cartouche" } });
@@ -117,15 +142,11 @@ function creer({ version, installee, quitter, change }) {
       fs.mkdirSync(TRAVAIL, { recursive: true });
       const fichier = source.fichier ?? (await telecharger(source.enLigne));
       poser({ phase: "installation", part: 1 });
-      const processus = spawn(
-        fichier,
-        [
-          "/maj",
-          `/pid=${process.pid}`,
-          ...(process.env.CARTOUCHE_MAJ_CIBLE ? [`/dossier=${process.env.CARTOUCHE_MAJ_CIBLE}`] : []),
-        ],
-        { detached: true, stdio: "ignore", cwd: os.tmpdir() },
-      );
+      const processus = spawn(...commandeInstaller(fichier), {
+        detached: true,
+        stdio: "ignore",
+        cwd: os.tmpdir(),
+      });
       await new Promise((ok, non) => {
         processus.once("spawn", ok);
         processus.once("error", () =>

@@ -17,7 +17,7 @@ const sortie = path.join(racine, "electron", "outil-cartouche.jar");
 fs.rmSync(tmp, { recursive: true, force: true });
 
 execFileSync(
-  path.join(bin, "javac.exe"),
+  path.join(bin, process.platform === "win32" ? "javac.exe" : "javac"),
   [
     "--release",
     "25",
@@ -35,6 +35,10 @@ execFileSync(
   { stdio: "inherit" },
 );
 
-execFileSync(path.join(bin, "jar.exe"), ["--create", "--file", sortie, "-C", tmp, "."], { stdio: "inherit" });
+execFileSync(
+  path.join(bin, process.platform === "win32" ? "jar.exe" : "jar"),
+  ["--create", "--file", sortie, "-C", tmp, "."],
+  { stdio: "inherit" },
+);
 fs.rmSync(tmp, { recursive: true, force: true });
 console.log("Outil Java prêt :", sortie);

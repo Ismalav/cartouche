@@ -266,6 +266,18 @@ Tous ces raccourcis se changent, au clavier comme à la manette : clique sur une
 - **Mode strict** : dans Nouvelle partie, « Règles de la run ». Le préréglage Nuzlocke l'active. Charger une sauvegarde instantanée devient impossible, sauf si tu choisis « Lever le mode strict » dans le menu du jeu ou dans Sauvegardes : c'est définitif. Quitter et reprendre où tu en étais marche toujours.
 - **Journal** : dans Sauvegardes. Il contient toutes les rencontres et toutes les équipes, donc des spoilers. Cartouche ne le montre jamais sans te prévenir.
 
+## Sur Mac
+
+Cartouche demande un Mac Apple Silicon (M1 ou plus récent). Quelques différences avec Windows :
+
+- **Le jeu garde sa propre fenêtre**, avec sa barre de titre, posée par-dessus celle de Cartouche. La fiche est toujours à côté.
+- **L'accès Accessibilité** est obligatoire. Après une mise à jour, macOS peut le redemander : enlève Cartouche de la liste, puis remets-la.
+- **Touches de fonction** : tiens fn, ou active « Utiliser les touches F1, F2, etc. comme des touches de fonction standard » dans Réglages Système, Clavier.
+- **Pas de fiche sur les jeux DS**, donc ni morts automatiques ni succès : macOS ne laisse pas Cartouche lire la mémoire de melonDS. Le reste de l'IronMon marche.
+- **Les images des jeux DS** (sauvegardes et captures) demandent l'accès à l'enregistrement de l'écran. Sans lui, les sauvegardes marchent mais n'ont pas d'image.
+- **Le volume** sur DS et GBA, et couper le son sur DS, s'appliquent au prochain lancement du jeu.
+- **Mises à jour** : Cartouche télécharge le `.dmg` et l'ouvre. Glisse la nouvelle version dans Applications.
+
 ## En cas de souci
 
 - **Un bug ou un plantage ?** Après un plantage, Cartouche pose tout seul un rapport, un fichier texte, sur ton Bureau. Pour un autre bug, fais-le dans Options, « Créer un rapport ». Envoie-le sur le Discord. Il contient ta version, ton matériel, tes réglages et les dernières erreurs, mais pas ton nom, et rien ne part tout seul.
@@ -275,4 +287,4 @@ Tous ces raccourcis se changent, au clavier comme à la manette : clique sur une
 - **Le jeu rame.** Remets « Style de l'image » sur « D'origine ».
 - **Le disque se remplit.** Une run pèse environ 500 Mo (beaucoup moins sur DS et GBA). Les runs IronMon perdues ou remplacées sont effacées au fur et à mesure. Pour les autres, supprime celles qui ne servent plus dans Sauvegardes, puis « Libérer de la place » dans Options.
 
-Tes parties sont dans `%LOCALAPPDATA%\Cartouche`. Désinstaller l'appli ne les efface pas.
+Tes parties sont dans `%LOCALAPPDATA%\Cartouche` sur Windows et `~/Library/Application Support/Cartouche` sur Mac. Désinstaller l'appli ne les efface pas.

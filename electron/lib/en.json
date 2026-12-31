@@ -1130,6 +1130,8 @@
   "Effacer les succès de {0} ?": "Erase the achievements of {0}?",
   "C'est définitif. Tes parties restent, mais seules les nouvelles compteront.": "This cannot be undone. Your saves stay, but only new ones will count.",
   "Repartir de zéro": "Start over",
+  "Cartouche a besoin de l'accès Accessibilité pour placer le jeu et lui envoyer tes touches. Active Cartouche dans Réglages Système, Confidentialité et sécurité, Accessibilité, puis relance la partie.": "Cartouche needs Accessibility access to place the game and send it your keys. Turn on Cartouche in System Settings, Privacy & Security, Accessibility, then start the game again.",
+  "Ce réglage du son s'appliquera au prochain lancement du jeu.": "This sound setting will apply the next time the game starts."
   "Banque": "Bank",
   "Œuf": "Egg",
   "Base": "Base",

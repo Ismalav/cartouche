@@ -3,6 +3,10 @@
 // Dans celle d'Azahar, un trou au-dessus du petit écran laisse voir la page, où se trouve la fiche du
 // Pokémon.
 // Ici, seulement le calcul des places : les appels à Windows partent d'un autre fil (cadre-fil.cjs).
+if (process.platform === "darwin") {
+  module.exports = require("./mac/cadre.cjs");
+  return;
+}
 const path = require("path");
 const { Worker } = require("worker_threads");
 const koffi = require("koffi");

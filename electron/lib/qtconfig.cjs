@@ -3,6 +3,7 @@ const fs = require("fs");
 const path = require("path");
 
 const touches = require("./touches.cjs");
+const { MAC } = require("./plateforme.cjs");
 /** Un appareil imbriqué dans un autre s'écrit avec $0 pour « : » et $1 pour « , » (param_package.cpp). */
 const imbriquer = (s) => s.replaceAll(":", "$0").replaceAll(",", "$1");
 
@@ -136,6 +137,13 @@ const GARDES = {
   "Toggle Screen Layout": "F23",
 };
 
+/** Un clavier de Mac s'arrête à F20 : mêmes remplaçants que dans mac/touches.cjs. */
+if (MAC)
+  for (const [nom, touche] of Object.entries(GARDES)) {
+    const n = Number(touche.slice(1));
+    if (n > 20) GARDES[nom] = `Shift+F${n - 4}`;
+  }
+
 const echappe = (s) =>
   s
     .split("/")
@@ -144,6 +152,17 @@ const echappe = (s) =>
     )
     .join("\\");
 
+/**
+ * Volume du jeu (0 à 1) et nombre d'appuis sur la touche de volume d'Azahar pour y arriver depuis zéro :
+ * elle avance de 1 sous 6, de 2 sous 30, puis de 5.
+ */
+const VOLUMES = { faible: [0.2, 13], moyen: [0.45, 21], fort: [1, 32] };
+/**
+ * Volume de melonDS et mGBA au lancement, sur 256. Windows le règle ensuite dans son mélangeur ; un Mac
+ * n'en a pas.
+ */
+const volumeDepart = (son, volume) =>
+  process.env.CARTOUCHE_MUET ? 0 : !MAC ? 256 : son ? Math.round(256 * VOLUMES[volume][0]) : 0;
 /** Ce que gagne un appui sur la touche de volume d'Azahar. */
 const palier = (volume) => (volume < 6 ? 1 : volume < 30 ? 2 : 5);
 
@@ -213,7 +232,7 @@ function imposes({
 /** Réglages de départ, que l'utilisateur peut ensuite changer dans Azahar. */
 function departs() {
   return [
-    ["UI", "fullscreen", process.env.CARTOUCHE_FENETRE ? "false" : "true"],
+    ["UI", "fullscreen", MAC || process.env.CARTOUCHE_FENETRE ? "false" : "true"],
     ["UI", "hideInactiveMouse", "true"],
     ["UI", "showStatusBar", "false"],
   ];
@@ -262,6 +281,8 @@ function preparer(fichier, modele, choix = {}) {
 }
 
 module.exports = {
+  VOLUMES,
+  volumeDepart,
   appuisPour,
   FILTRES,
   CONTOURS,

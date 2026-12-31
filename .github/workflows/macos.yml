@@ -1,0 +1,33 @@
+# Fabrique le .dmg pour Mac (Apple Silicon) quand une version est publiée, et l'ajoute à sa page. Lancé à la
+# main, il garde seulement le .dmg dans les fichiers de l'exécution, pour l'essayer.
+name: macOS
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  dmg:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run dist:mac
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Cartouche-mac
+          path: release/*.dmg
+          if-no-files-found: error
+      - if: github.event_name == 'release'
+        run: gh release upload "$TAG" release/*.dmg --clobber --repo "$GITHUB_REPOSITORY"
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+          GH_TOKEN: ${{ github.token }}

@@ -1,4 +1,8 @@
 // Volume d'un programme dans le mélangeur de Windows : melonDS n'a pas de touche pour couper le son.
+if (process.platform === "darwin") {
+  module.exports = require("./mac/volume.cjs");
+  return;
+}
 const { execFile } = require("child_process");
 const koffi = require("koffi");
 const ole = koffi.load("ole32.dll");

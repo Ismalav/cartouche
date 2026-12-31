@@ -266,6 +266,18 @@ All of these shortcuts can be changed, on keyboard and controller: click a key i
 - **Strict mode**: in New game, "Run rules". The Nuzlocke preset turns it on. Loading a save state becomes impossible, unless you choose "Lift strict mode" in the game menu or in Saves: this is permanent. Quitting and resuming where you were still works.
 - **Log**: in Saves. It lists every encounter and every team, so it is full of spoilers. Cartouche never shows it without warning you.
 
+## On a Mac
+
+Cartouche needs an Apple Silicon Mac (M1 or later). Some things work differently from Windows:
+
+- **The game keeps its own window**, with its title bar, placed over Cartouche's. The tracker always sits beside it.
+- **Accessibility access** is required. After an update, macOS may ask again: remove Cartouche from the list, then add it back.
+- **Function keys**: hold fn, or turn on "Use F1, F2, etc. keys as standard function keys" in System Settings, Keyboard.
+- **DS games have no tracker**, and so no automatic deaths or achievements: macOS doesn't let Cartouche read melonDS's memory. The rest of IronMon works.
+- **DS pictures** (saves and captures) need the Screen Recording permission. Without it, saves work but have no picture.
+- **Volume** on DS and GBA, and muting on DS, apply the next time the game starts.
+- **Updates**: Cartouche downloads the `.dmg` and opens it. Drag the new version into Applications.
+
 ## If something goes wrong
 
 - **A bug or a crash?** After a crash, Cartouche puts a report, a text file, on your Desktop by itself. For any other bug, make one in Options, "Create a report". Send it on Discord. It contains your version, your hardware, your settings and the latest errors, but not your name, and nothing is sent automatically.
@@ -275,4 +287,4 @@ All of these shortcuts can be changed, on keyboard and controller: click a key i
 - **The game is slow.** Set "Picture style" back to "Original".
 - **The disk is filling up.** A run takes about 500 MB (much less on DS and GBA). Lost or replaced IronMon runs are deleted as you go. For the others, delete the ones you no longer need in Saves, then "Free up space" in Options.
 
-Your saves are in `%LOCALAPPDATA%\Cartouche`. Uninstalling the app does not delete them.
+Your saves are in `%LOCALAPPDATA%\Cartouche` on Windows and `~/Library/Application Support/Cartouche` on a Mac. Uninstalling the app does not delete them.

@@ -7,9 +7,10 @@ const { verifierDossier } = require("./dossier.cjs");
 const { reglesDe } = require("./defi.cjs");
 const { dire, direEnJeu, fermerPastille } = require("./messages.cjs");
 const { enregistrer, reglages } = require("./reglages.cjs");
-const { basculerPleinEcran } = require("./changements.cjs");
+const { basculerPleinEcran, enPleinEcran } = require("./changements.cjs");
 const { basEnfonce } = require("../lib/premier-plan.cjs");
 const { attendre } = require("../lib/util.cjs");
+const { MAC } = require("../lib/plateforme.cjs");
 
 const ICONE = path.join(__dirname, "..", "icone.ico");
 /**
@@ -47,8 +48,8 @@ function ouvrirFenetre() {
     backgroundColor: "#101418",
     autoHideMenuBar: true,
     title: "Cartouche",
-    icon: ICONE,
-    fullscreen: pleinEcran,
+    // Sur Mac, le vrai plein écran ouvre un espace à part, où le jeu ne peut pas suivre.
+    ...(MAC ? { simpleFullscreen: pleinEcran } : { icon: ICONE, fullscreen: pleinEcran }),
     webPreferences: {
       preload: path.join(__dirname, "..", "preload.cjs"),
       contextIsolation: true,
@@ -57,7 +58,10 @@ function ouvrirFenetre() {
       backgroundThrottling: false,
     },
   });
-  if (app.isPackaged)
+  if (MAC) {
+    fen.setFullScreenable(false);
+    if (pleinEcran) fen.setSimpleFullScreen(true);
+  } else if (app.isPackaged)
     fen.setAppDetails({
       appId: ID,
       appIconPath: process.execPath,
@@ -81,7 +85,7 @@ function ouvrirFenetre() {
     } else if (commun.tache) {
       evenement.preventDefault();
       dire("Une opération est en cours. Attends qu'elle se termine.", "erreur");
-    } else if (!fen.isFullScreen()) garderPlace(fen);
+    } else if (!enPleinEcran(fen)) garderPlace(fen);
   });
   // Sans IronMon, le jeu prend toute la place.
   session.accueillir({ fen, fiche: (run) => reglages().fiche && !!reglesDe(run) });

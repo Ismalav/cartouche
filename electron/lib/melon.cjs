@@ -14,6 +14,7 @@ const touches = require("./touches.cjs");
 const memoire = require("./memoire-ds.cjs");
 const { png } = require("./rendu.cjs");
 const { attendre } = require("./util.cjs");
+const { MAC } = require("./plateforme.cjs");
 
 /**
  * Raccourcis de melonDS sur F13 à F24, absentes des claviers : seul Cartouche peut les envoyer. [code
@@ -34,7 +35,10 @@ const LANGUES = { fr: 2, en: 1 };
  * melonDS n'ouvre pas de micro, ne met pas en pause hors du premier plan et n'écrit rien par-dessus
  * l'image.
  */
-function reglages({ touches: choix, nettete = 4, filtre = "aucun", langue = "fr" }, dossier) {
+function reglages(
+  { touches: choix, nettete = 4, filtre = "aucun", langue = "fr", son = true, volume: force = "moyen" },
+  dossier,
+) {
   const t = touches.completer(choix);
   const clavier = Object.fromEntries(touches.DS.map((x) => [x.nom, t.clavier[x.clavier]]));
   const chemin = (d) => path.join(dossier, d).replaceAll("\\", "/");
@@ -78,7 +82,7 @@ function reglages({ touches: choix, nettete = 4, filtre = "aucun", langue = "fr"
       EnableCheats: false,
       JoystickID: 0,
     },
-    "Instance0.Audio": { Volume: process.env.CARTOUCHE_MUET ? 0 : 256 },
+    "Instance0.Audio": { Volume: qt.volumeDepart(son, force) },
     "Instance0.Firmware": { OverrideSettings: true, Username: "Joueur", Language: LANGUES[langue] ?? 1 },
     "Instance0.Keyboard": {
       ...clavier,
@@ -190,7 +194,7 @@ function nomSimple(rom, dossier) {
 module.exports = {
   nom: "melonDS",
   vitesses: [1, 3, 5],
-  exe: "melonDS.exe",
+  exe: outils.melonds.exe,
   dossier: () => outils.melonds.dossier(),
   lien: "portable",
   reglages,
@@ -219,7 +223,7 @@ module.exports = {
   },
   // Lancé depuis le dossier de la ROM, melonDS n'a besoin que de son nom : un accent dans le chemin ne
   // gêne plus.
-  args: (rom) => [`.\\${path.basename(rom)}`],
+  args: (rom) => [`.${path.sep}${path.basename(rom)}`],
   depuis: (rom) => path.dirname(rom),
   /** Le son se règle dans le mélangeur de Windows, dès que melonDS y apparaît. */
   async demarrer(moi, vivant) {
@@ -258,10 +262,9 @@ module.exports = {
   pause: (moi) => enFile(moi, () => appuyer(moi, PAUSE)),
   async capture(moi) {
     if (cadre.actif() && !cadre.visible()) return moi.image ?? null; // une fenêtre cachée ne se photographie pas
-    const images = moi.fenetres
-      .filter((h) => cadre.zone(h))
-      .map(processus.photographier)
-      .filter(visible);
+    const images = (
+      await Promise.all(moi.fenetres.filter((h) => cadre.zone(h)).map(processus.photographier))
+    ).filter(visible);
     if (!images.length) throw new Error("Capture impossible");
     return composer(images);
   },
@@ -298,6 +301,7 @@ module.exports = {
     await enFile(moi, () => appuyer(moi, [F8]));
     return true;
   },
+  sonAuLancement: MAC && { son: true, volume: true },
   async redemarrer(moi) {
     await cadre.viser();
     await attendre(60);
@@ -327,7 +331,10 @@ module.exports = {
   fini(run, moi) {
     moi.lecteur?.fermer();
   },
+  /** macOS ne laisse pas lire la mémoire de melonDS. */
+  sansFiche: MAC,
   async memoire(moi, famille) {
+    if (MAC) return null;
     moi.lecteur ??= memoire.ouvrir(moi.proc.pid, moi.run.titre);
     return moi.lecteur && memoire.creer(famille, moi.lecteur.lire);
   },

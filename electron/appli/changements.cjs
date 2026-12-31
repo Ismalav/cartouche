@@ -5,6 +5,8 @@ const obs = require("../lib/obs.cjs");
 const runs = require("../lib/runs.cjs");
 const session = require("../lib/session.cjs");
 const { Souci } = require("../lib/util.cjs");
+const { MAC } = require("../lib/plateforme.cjs");
+const { PERMIS, enregistrer, langueVoulue, reglages } = require("./reglages.cjs");
 const { enregistrer, estPermis, langueVoulue, reglages } = require("./reglages.cjs");
 const { montrerStatut } = require("./statut-discord.cjs");
 const { pousser } = require("./etat.cjs");
@@ -14,6 +16,9 @@ const commun = require("./commun.cjs");
 
 const { t } = langue;
 
+const enPleinEcran = (fen) => (MAC ? fen.isSimpleFullScreen() : fen.isFullScreen());
+const mettrePleinEcran = (fen, oui) => (MAC ? fen.setSimpleFullScreen(oui) : fen.setFullScreen(oui));
+
 function regler(cle, valeur) {
   if (!estPermis(cle, valeur)) throw new Souci("Ce réglage n'existe pas.");
   enregistrer({ [cle]: valeur });
@@ -21,14 +26,14 @@ function regler(cle, valeur) {
   if (cle === "volume") session.mettreVolume(valeur);
   if (cle === "disposition") session.choisirDisposition(valeur);
   if (cle === "fiche") cadre.poser(true);
-  if (cle === "fenetre") commun.fen.setFullScreen(!valeur);
+  if (cle === "fenetre") mettrePleinEcran(commun.fen, !valeur);
   if (cle === "obs") lancerObs();
   if (cle === "langue") langue.definir(langueVoulue());
   if (cle === "discord" || cle === "langue") montrerStatut();
   pousser();
 }
 
-const basculerPleinEcran = () => regler("fenetre", commun.fen.isFullScreen());
+const basculerPleinEcran = () => regler("fenetre", enPleinEcran(commun.fen));
 
 const lancerObs = () =>
   obs.regler(
@@ -50,4 +55,4 @@ const lancerObs = () =>
     (x) => dire(x, "erreur"),
   );
 
-module.exports = { basculerPleinEcran, lancerObs, regler };
+module.exports = { basculerPleinEcran, enPleinEcran, lancerObs, regler };

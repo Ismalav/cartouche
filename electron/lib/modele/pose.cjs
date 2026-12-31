@@ -1,14 +1,18 @@
+const { valeurA } = require("./courbe.cjs");
 const { autourDe, IDENTITE, inverse, mul, point, tourner } = require("./matrices.cjs");
 
 const CACHES = Symbol("caches");
+const IMAGES = Symbol("images");
 
-function squelette(os, pose) {
+/** Place de chaque os dans le monde, à une image donnée de l'animation. */
+function squelette(os, pose, image = 0) {
   const mats = [];
   const faire = (i) => {
     if (mats[i]) return mats[i];
     const x = os[i];
     const piste = pose?.[x.nom];
-    const valeur = (k) => x[k].map((d, j) => (k === "t" && piste?.monde ? d : (piste?.[k]?.[j] ?? d)));
+    const valeur = (k) =>
+      x[k].map((d, j) => (k === "t" && piste?.monde ? d : (valeurA(piste?.[k]?.[j], image) ?? d)));
     const echelle = valeur("s");
     const t = valeur("t");
     const rot = piste?.axe && piste.r ? autourDe(valeur("r")) : tourner(valeur("r"));
@@ -18,6 +22,16 @@ function squelette(os, pose) {
     return (mats[i] = { m: parent ? mul(parent.m, l) : l, s: echelle });
   };
   return os.map((_, i) => faire(i).m);
+}
+
+/** Les bandes et les éventails de triangles, remis en triangles simples. */
+function triangles({ mode, idx }) {
+  const tri = [];
+  if (mode === 1)
+    for (let k = 2; k < idx.length; k++) tri.push(idx[k - 2], idx[k - 1 + (k & 1)], idx[k - (k & 1)]);
+  else if (mode === 2) for (let k = 2; k < idx.length; k++) tri.push(idx[0], idx[k - 1], idx[k]);
+  else for (let k = 0; k + 2 < idx.length; k += 3) tri.push(idx[k], idx[k + 1], idx[k + 2]);
+  return tri;
 }
 
 /** Applique la pose : rend des triangles dans le monde, avec leurs attributs. */
@@ -30,7 +44,6 @@ function poser({ os, parties }, pose) {
     .map(({ nom, mat, rang, prio, sommets: s, subs }) => {
       const pos = new Float32Array(s.nb * 3);
       const norm = new Float32Array(s.nb * 3);
-      const tri = [];
       const fait = new Uint8Array(s.nb);
       for (const x of subs) {
         const mats = x.rigide ? monde : peau;
@@ -58,15 +71,9 @@ function poser({ os, parties }, pose) {
             i * 3,
           );
         }
-        if (x.mode === 1)
-          for (let k = 2; k < x.idx.length; k++)
-            tri.push(x.idx[k - 2], x.idx[k - 1 + (k & 1)], x.idx[k - (k & 1)]);
-        else if (x.mode === 2)
-          for (let k = 2; k < x.idx.length; k++) tri.push(x.idx[0], x.idx[k - 1], x.idx[k]);
-        else for (let k = 0; k + 2 < x.idx.length; k += 3) tri.push(x.idx[k], x.idx[k + 1], x.idx[k + 2]);
       }
-      return { nom, mat, rang, prio, pos, norm, coul: s.coul, uv: s.uv, tri };
+      return { nom, mat, rang, prio, pos, norm, coul: s.coul, uv: s.uv, tri: subs.flatMap(triangles) };
     });
 }
 
-module.exports = { CACHES, poser };
+module.exports = { CACHES, IMAGES, poser, squelette, triangles };

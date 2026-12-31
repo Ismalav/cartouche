@@ -73,4 +73,4 @@ function ajouter({ nom, options: choisies }) {
   return garder({ nom: nomLibre, options: choisies });
 }
 
-module.exports = { lister, garder, supprimer, ajouter };
+module.exports = { FOURNIS, lister, garder, supprimer, ajouter };

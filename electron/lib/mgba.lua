@@ -1,5 +1,5 @@
 -- Écrit dans la run par Cartouche (mgba.cjs), qui remplace PORT et JETON, puis lancé par mGBA avec le jeu.
--- Il répond à cinq demandes de Cartouche, une par ligne : « numéro demande arguments ». Rien n'est écrit dans la mémoire du jeu.
+-- Il répond à six demandes de Cartouche, une par ligne : « numéro demande arguments ». Rien n'est écrit dans la mémoire du jeu.
 local cartouche = socket.connect("127.0.0.1", PORT)
 local reste = ""
 
@@ -16,6 +16,10 @@ local demandes = {
   -- 31 : tout ce que mGBA sait garder. 30 : pareil, sans l'image. La sauvegarde du jeu revient avec l'état.
   sauver = function(x) return tostring(emu:saveStateFile(x, 31)) end,
   charger = function(x) return tostring(emu:loadStateFile(x, 30)) end,
+  redemarrer = function()
+    emu:reset()
+    return "true"
+  end,
   photo = function(x)
     emu:screenshot(x)
     return "true"

@@ -96,7 +96,7 @@ function textes() {
       .forEach(voir);
   relever(aplatir(app), /(?:\? "|: ")(Son [^"]+)"/g).forEach(voir);
   relever(
-    lire("src/Randomiser.tsx").match(/const FOURNIS[\s\S]*?\n\]/)[0],
+    lire("src/NouvellePartie.tsx").match(/const FOURNIS[\s\S]*?\n\]/)[0],
     new RegExp(`(?:nom|aide): ${STR}`, "g"),
   ).forEach(voir);
   relever(lire("src/pont.ts").match(/const ANCIENS[\s\S]*?;\n/)[0], new RegExp(`: ${STR}`, "g")).forEach(
@@ -128,7 +128,7 @@ function textes() {
     .forEach(voir);
   touches.NOMS.forEach((x) => voir(x));
   relever(
-    lire("src/Randomiser.tsx").match(/const AIDES_IRONMON[\s\S]*?\n}/)[0],
+    lire("src/NouvellePartie.tsx").match(/const AIDES_IRONMON[\s\S]*?\n}/)[0],
     new RegExp(`: ${STR}`, "g"),
   ).forEach(voir);
   const regles = require("../electron/lib/regles.json");

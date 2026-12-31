@@ -163,13 +163,27 @@ const VOLUMES = { faible: [0.2, 13], moyen: [0.45, 21], fort: [1, 32] };
  */
 const volumeDepart = (son, volume) =>
   process.env.CARTOUCHE_MUET ? 0 : !MAC ? 256 : son ? Math.round(256 * VOLUMES[volume][0]) : 0;
+/** Ce que gagne un appui sur la touche de volume d'Azahar. */
+const palier = (volume) => (volume < 6 ? 1 : volume < 30 ? 2 : 5);
+
+/** Le nombre d'appuis pour aller de zéro au plus près du volume voulu, de 0 à 100. */
+function appuisPour(voulu) {
+  let volume = 0;
+  let appuis = 0;
+  while (volume + palier(volume) / 2 <= voulu && volume < 100) {
+    volume += palier(volume);
+    appuis++;
+  }
+  return appuis;
+}
+
 // Numéros d'Azahar : enum TextureFilter et AntiAliasing (src/common/settings.h).
-const FILTRES = { aucun: 0, anime4k: 1, bicubique: 2, scaleforce: 3, xbrz: 4, mmpx: 5 };
+const FILTRES = { aucun: 0, bicubique: 2, scaleforce: 3, xbrz: 4, mmpx: 5 };
 const CONTOURS = { 0: 0, 2: 1, 4: 2, 8: 3 };
 
 function imposes({
   son = true,
-  volume = "moyen",
+  volume = 45,
   disposition = "large",
   fond = [0.05, 0.03, 0.1],
   carte = { rendu: "vulkan", numero: 0 },
@@ -180,7 +194,7 @@ function imposes({
 } = {}) {
   const valeurs = [
     // Volume à zéro au départ si le son est coupé : pas un bruit, même pendant le chargement.
-    ["Audio", "volume", son && !process.env.CARTOUCHE_MUET ? String(VOLUMES[volume][0]) : "0"],
+    ["Audio", "volume", son && !process.env.CARTOUCHE_MUET ? String(volume / 100) : "0"],
     // Vulkan : en plein écran, le rendu OpenGL d'Azahar décale l'image de 39 px sur carte AMD.
     ["Renderer", "graphics_api", carte.rendu === "opengl" ? "1" : "2"],
     ["Renderer", "physical_device", String(carte.numero)],
@@ -190,7 +204,9 @@ function imposes({
     // Les effets se préparent en arrière-plan : sinon le jeu se fige jusqu'à 0,8 s à chaque nouvel
     // effet, surtout au début d'un combat.
     ["Renderer", "async_shader_compilation", "true"],
-    ["Renderer", "frame_limit", "100"],
+    // Un rien au-dessus de 100 : Azahar choisit alors, dès le départ, un affichage qui n'attend pas l'écran.
+    // Sinon la vitesse resterait bloquée à la fréquence de l'écran, x1 sur un écran de 60 Hz.
+    ["Renderer", "frame_limit", "100.01"],
     ["Renderer", "turbo_limit", "200"],
     ["Layout", "layout_option", String(DISPOSITIONS[disposition] ?? 2)],
     ["Layout", "large_screen_proportion", "2.25"],
@@ -267,6 +283,7 @@ function preparer(fichier, modele, choix = {}) {
 module.exports = {
   VOLUMES,
   volumeDepart,
+  appuisPour,
   FILTRES,
   CONTOURS,
   preparer,

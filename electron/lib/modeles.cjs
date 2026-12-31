@@ -32,11 +32,25 @@ function dessinerVers(rom, famille, quoi, sortie) {
   }
 }
 
+/** Le modèle animé, prêt pour la carte graphique. */
+function animer(rom, famille, quoi) {
+  const { Rom } = require("./romfs.cjs");
+  const { lireModele } = require("./modele/index.cjs");
+  const { vivant } = require("./modele/vivant.cjs");
+  const romfs = new Rom(rom);
+  try {
+    return vivant(lireModele(romfs, famille, quoi));
+  } finally {
+    romfs.fermer();
+  }
+}
+
+const TRAVAUX = { dessinerVers, animer };
+
 if (!isMainThread && parentPort)
-  parentPort.on("message", ({ n: numero, args }) => {
+  parentPort.on("message", ({ n: numero, travail, args }) => {
     try {
-      dessinerVers(...args);
-      parentPort.postMessage({ n: numero, bien: true });
+      parentPort.postMessage({ n: numero, bien: true, rendu: TRAVAUX[travail](...args) });
     } catch (e) {
       parentPort.postMessage({ n: numero, bien: false, erreur: String(e?.message ?? e) });
     }
@@ -57,11 +71,12 @@ function arreter() {
   attentes.clear();
 }
 
-function demander(args) {
+/** Rend ce que le travail a produit, « true » s'il ne produit rien, ou « false » s'il a échoué. */
+function demander(travail, args) {
   if (!fil) {
     const travailleur = (fil = new Worker(__filename));
     travailleur.on("message", (message) => {
-      attentes.get(message.n)?.(message.bien);
+      attentes.get(message.n)?.(message.bien && (message.rendu ?? true));
       attentes.delete(message.n);
     });
     travailleur.on("error", () => {
@@ -75,7 +90,7 @@ function demander(args) {
   repos.unref?.();
   return new Promise((r) => {
     attentes.set(++compte, r);
-    fil.postMessage({ n: compte, args });
+    fil.postMessage({ n: compte, travail, args });
   });
 }
 
@@ -93,7 +108,7 @@ async function image(dossier, jeu, famille, nom) {
   if (!enCours.has(fichier))
     enCours.set(
       fichier,
-      demander([
+      demander("dessinerVers", [
         jeu.chemin,
         famille,
         {
@@ -145,4 +160,23 @@ async function imageDs(dossier, jeu, nom, autres) {
   );
 }
 
-module.exports = { imageDs, image, dessinerVers, arreter };
+/** « -gestes » après le nom ajoute la sortie de la Ball et le cri. « sources » : les jeux 3DS où chercher, [jeu, famille]. Rend null si aucun ne connaît ce Pokémon. */
+async function animation(sources, nom) {
+  const demande = /^(\d{1,4})-(\d{1,2})-([01])-([01])(-gestes)?$/.exec(nom);
+  if (!demande) return null;
+  const [, espece, forme, femelle, brillant, gestes] = demande;
+  const quoi = {
+    espece: +espece,
+    forme: +forme,
+    femelle: femelle === "1",
+    brillant: brillant === "1",
+    gestes: !!gestes,
+  };
+  for (const [jeu, famille] of sources) {
+    const bloc = await demander("animer", [jeu.chemin, famille, quoi]);
+    if (bloc) return bloc;
+  }
+  return null;
+}
+
+module.exports = { animation, imageDs, image, dessinerVers, arreter };

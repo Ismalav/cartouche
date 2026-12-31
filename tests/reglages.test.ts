@@ -43,6 +43,14 @@ describe("Options", () => {
     expect(() =>
       options.traduire(options.valider({ BSTMod: "SHUFFLE", EvolutionsMod: "RANDOM" }), "xy"),
     ).toThrow());
+  it("envoie les starters choisis, s'ils existent dans le jeu", () => {
+    const o = options.valider({ StartersMod: "CUSTOM", Starter1: 5, Starter3: 722 });
+    expect(options.traduire(o, "sm").cartouche).toContain("starters=5,0,722");
+    expect(options.conflits(o, "xy")).toHaveLength(1);
+    expect(() => options.traduire(o, "xy")).toThrow(/starters/);
+    const autre = options.valider({ ...o, StartersMod: "RANDOM_BASIC" });
+    expect(options.traduire(autre, "xy").cartouche.join()).not.toContain("starters");
+  });
   it("prépare chaque préréglage pour chaque jeu", () => {
     for (const p of Object.values(options.PREREGLAGES))
       for (const f of ["xy", "oras", "sm", "usum"])
@@ -195,4 +203,21 @@ describe("shaders d'Azahar", () => {
     expect(reparerShaders(d, soleil)).toBe(true);
     expect([...fs.readdirSync(p), ...fs.readdirSync(t)]).toEqual([`${rubis}-1.bin`, `${rubis}_fs.vkch`]);
   });
+});
+
+describe("Volume", () => {
+  const { appuisPour } = qt;
+  it("garde les trois anciens niveaux", () => {
+    expect([20, 45, 100].map(appuisPour)).toEqual([13, 21, 32]);
+    expect(appuisPour(0)).toBe(0);
+  });
+});
+
+it("lit ce que Windows note d'un arrêt, sans le nom du joueur", () => {
+  const { lireEvenements } = req("../electron/lib/plantage-windows.cjs");
+  const xml =
+    "<EventData><Data Name='AppName'>azahar.exe</Data><Data Name='ModuleName'>C:\\Users\\Camille\\nvoglv64.dll</Data><Data Name='ExceptionCode'>80000003</Data></EventData>";
+  expect(lireEvenements(xml)).toEqual([
+    { programme: "azahar.exe", module: "nvoglv64.dll", code: "80000003" },
+  ]);
 });

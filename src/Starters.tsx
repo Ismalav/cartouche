@@ -1,0 +1,121 @@
+import { useEffect, useRef, useState } from "react";
+import { chercher, type Espece } from "./Favoris";
+import { PetiteImage } from "./Pokemon";
+import { agir, type Jeu, type Options } from "./pont";
+import { ORIGINE } from "../electron/lib/favoris.cjs";
+import { dernierPokemon } from "../electron/lib/familles.cjs";
+import { t } from "../electron/lib/langue.cjs";
+
+const PLACES = ["Starter1", "Starter2", "Starter3"];
+const CLASSIQUES = Object.values(ORIGINE)
+  .concat([[1, 4, 7]])
+  .flat();
+
+/** Les trois starters choisis par le joueur. Une place vide est tirée au hasard. */
+export function Starters({
+  jeu,
+  options,
+  changer,
+}: {
+  jeu: Jeu;
+  options: Options;
+  changer: (place: string, numero: number) => void;
+}) {
+  const [especes, setEspeces] = useState<Espece[] | null>(null);
+  const [ouverte, setOuverte] = useState<number | null>(null);
+  useEffect(() => {
+    agir("especes", jeu.cle).then((lues) => lues?.l && setEspeces(lues.l));
+  }, [jeu.cle]);
+  if (!especes) return <p role="status">{t("Lecture des Pokémon de ton jeu…")}</p>;
+  const nom = (numero: number) => especes.find((e) => e.id === numero)?.nom;
+  const choisis = PLACES.map((place) => Number(options[place]));
+  return (
+    <>
+      <ul className="choisis starters-choisis">
+        {choisis.map((numero, i) => {
+          const absent = numero > dernierPokemon(jeu.famille);
+          return (
+            <li key={PLACES[i]}>
+              <button className={absent ? "refuse" : undefined} onClick={() => setOuverte(i)}>
+                {numero && !absent ? <Image jeu={jeu} numero={numero} /> : <i aria-hidden="true">?</i>}
+                <strong>{absent ? t("Absent de ce jeu") : (nom(numero) ?? t("Au hasard"))}</strong>
+                <span>{t`Remplace ${nom(ORIGINE[jeu.famille][i]) ?? ""}`}</span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      {ouverte !== null && (
+        <ChoixStarter
+          jeu={jeu}
+          especes={especes}
+          pris={choisis}
+          choisir={(numero) => changer(PLACES[ouverte], numero)}
+          fermer={() => setOuverte(null)}
+        />
+      )}
+    </>
+  );
+}
+
+const Image = ({ jeu, numero }: { jeu: Jeu; numero: number }) => (
+  <PetiteImage jeu={jeu.cle} nom={`${numero}-0-0-0`} />
+);
+
+function ChoixStarter({
+  jeu,
+  especes,
+  pris,
+  choisir,
+  fermer,
+}: {
+  jeu: Jeu;
+  especes: Espece[];
+  pris: number[];
+  choisir: (numero: number) => void;
+  fermer: () => void;
+}) {
+  const boite = useRef<HTMLDialogElement>(null);
+  const [texte, setTexte] = useState("");
+  useEffect(() => boite.current?.showModal(), []);
+  const proposes = texte.trim()
+    ? chercher(especes, texte, pris)
+    : especes.filter((e) => CLASSIQUES.includes(e.id) && !pris.includes(e.id));
+  const prendre = (numero: number) => {
+    choisir(numero);
+    boite.current?.close();
+  };
+  return (
+    <dialog ref={boite} onClose={fermer} className="favoris">
+      <h2>{t("Choisir un starter")}</h2>
+      <input
+        type="text"
+        className="champ"
+        aria-label={t("Chercher un Pokémon")}
+        placeholder={t("Chercher un Pokémon")}
+        value={texte}
+        spellCheck={false}
+        autoFocus
+        onChange={(e) => setTexte(e.target.value)}
+      />
+      {!proposes.length && <p className="souci">{t("Aucun Pokémon de ce nom.")}</p>}
+      <ul className="choisis trouves">
+        {proposes.map((espece) => (
+          <li key={espece.id}>
+            <button onClick={() => prendre(espece.id)}>
+              <Image jeu={jeu} numero={espece.id} />
+              <strong>{espece.nom}</strong>
+              <span>{espece.legendaire ? t`Légendaire, ${espece.total}` : t`Total ${espece.total}`}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      <div className="barre">
+        <button onClick={() => prendre(0)}>{t("Au hasard")}</button>
+        <button data-retour onClick={() => boite.current?.close()}>
+          {t("Annuler")}
+        </button>
+      </div>
+    </dialog>
+  );
+}

@@ -4,7 +4,7 @@ const path = require("path");
 const crypto = require("crypto");
 const { execFile } = require("child_process");
 const chemins = require("./chemins.cjs");
-const { Souci } = require("./util.cjs");
+const { Souci, deplacer, insister, nettoyer } = require("./util.cjs");
 const { t } = require("./langue.cjs");
 const { MAC } = require("./plateforme.cjs");
 
@@ -87,6 +87,13 @@ const outils = {
 
 // Sur Mac, chaque outil prend son propre fichier. Les versions restent les mêmes.
 for (const [id, { mac, ...outil }] of Object.entries(outils)) if (MAC) outils[id] = { ...outil, ...mac };
+/** mGBA n'existe qu'en .7z, que l'outil de Windows 10 ne sait pas ouvrir. */
+const SEPT_ZIP = {
+  nom: "7-Zip",
+  url: "https://github.com/ip7z/7zip/releases/download/26.07/7zr.exe",
+  sha256: "62eaefc9b69b9e9946438f552ba465521988c10611ed5e703e6bbb15747f2beb",
+};
+const PLACE_VOULUE = 500 * 1024 * 1024;
 
 for (const [id, outil] of Object.entries(outils)) {
   outil.dossier = () => path.join(chemins.outils, `${id}-${outil.version}`);
@@ -158,6 +165,76 @@ async function telecharger(outil, zip, avance) {
     );
 }
 
+const executer = (programme, args) =>
+  new Promise((resoudre, non) =>
+    execFile(programme, args, { windowsHide: true }, (erreur) => (erreur ? non(erreur) : resoudre())),
+  );
+
+const avecWindows = (archive, vers) =>
+  executer(path.join(process.env.SystemRoot, "System32", "tar.exe"), ["-xf", archive, "-C", vers]);
+
+async function avecSeptZip(archive, vers) {
+  const programme = path.join(chemins.outils, "7zr.exe");
+  try {
+    await telecharger(SEPT_ZIP, programme, () => {});
+    await executer(programme, ["x", archive, `-o${vers}`, "-y"]);
+  } finally {
+    nettoyer(programme);
+  }
+}
+
+const manqueDePlace = (dossier) => {
+  const disque = fs.statfsSync(dossier);
+  return disque.bavail * disque.bsize < PLACE_VOULUE;
+};
+
+async function extraire(outil, archive, vers) {
+  try {
+    await avecWindows(archive, vers).catch((erreur) => {
+      if (!outil.url.endsWith(".7z")) throw erreur;
+      return avecSeptZip(archive, vers);
+    });
+  } catch (erreur) {
+    if (erreur instanceof Souci) throw erreur;
+    console.error("Extraction :", erreur.message);
+    throw new Souci(
+      manqueDePlace(vers)
+        ? t`Impossible d'extraire ${outil.nom}. Vérifie qu'il reste de la place sur le disque.`
+        : t`Impossible d'extraire ${outil.nom}. Ton antivirus l'a peut-être bloqué.`,
+    );
+  }
+}
+
+/** Un ancien essai a pu laisser des dossiers que Windows bloque encore : chaque essai a le sien. */
+function effacerLesRestes(id) {
+  for (const nom of fs.readdirSync(chemins.outils))
+    if (nom.startsWith(`${id}.tmp`)) nettoyer(path.join(chemins.outils, nom));
+}
+
+/** Un fichier lu par un autre programme ne se déplace pas, mais il se copie. */
+function copier(de, vers) {
+  try {
+    fs.cpSync(de, vers, { recursive: true });
+  } catch (erreur) {
+    nettoyer(vers);
+    throw erreur;
+  }
+}
+
+async function mettreEnPlace(outil, extrait, patience) {
+  const dossier = outil.dossier();
+  try {
+    await insister(() => fs.rmSync(dossier, { recursive: true, force: true }), patience);
+    await deplacer(extrait, dossier, patience).catch(() => copier(extrait, dossier));
+  } catch (erreur) {
+    console.error("Installation :", erreur.message);
+  }
+  if (!outil.pret())
+    throw new Souci(
+      t`Windows ou ton antivirus bloque l'installation de ${outil.nom}. Redémarre ton PC, puis réessaie.`,
+    );
+}
+
 /** « console » : 3ds, ds ou gba. Un émulateur n'est téléchargé que si un jeu en a besoin. */
 const utile = (o, console_) => !o.pour || o.pour === console_;
 
@@ -166,11 +243,11 @@ async function installer(avance, console_) {
     if (!utile(outil, console_) || outil.pret()) continue;
     fs.mkdirSync(chemins.outils, { recursive: true });
     const zip = path.join(chemins.outils, `${id}.zip`);
-    const tmp = path.join(chemins.outils, `${id}.tmp`);
+    const tmp = path.join(chemins.outils, `${id}.tmp-${Date.now()}`);
     try {
       await telecharger(outil, zip, (p) => avance({ texte: t`Téléchargement de ${outil.nom}`, part: p }));
       avance({ texte: t`Installation de ${outil.nom}`, part: null });
-      fs.rmSync(tmp, { recursive: true, force: true });
+      effacerLesRestes(id);
       fs.mkdirSync(tmp);
       try {
         await extraire(outil, zip, tmp);
@@ -183,15 +260,20 @@ async function installer(avance, console_) {
       }
       fs.rmSync(outil.dossier(), { recursive: true, force: true });
       fs.renameSync(path.join(tmp, outil.racine), outil.dossier());
+      await extraire(outil, zip, tmp);
+      await mettreEnPlace(outil, path.join(tmp, outil.racine));
     } finally {
-      fs.rmSync(zip, { force: true });
-      fs.rmSync(tmp, { recursive: true, force: true });
+      nettoyer(zip);
+      nettoyer(tmp);
     }
   }
 }
 
 module.exports = {
+  ouvrirArchive: avecWindows,
   outils,
+  extraire,
+  mettreEnPlace,
   installer,
   prets: (console_) => Object.values(outils).every((o) => !utile(o, console_) || o.pret()),
 };

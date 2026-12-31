@@ -18,25 +18,25 @@
       animation: entre 0.35s cubic-bezier(0.16, 1, 0.3, 1);
     }
     .nuit {
-      background: #000;
-      color: #dcd1ff;
-      border: 1.5px solid #a488ff;
+      background: var(--fond, #000);
+      color: var(--texte, #dcd1ff);
+      border: 1.5px solid var(--accent, #a488ff);
       border-radius: 22px 0 12px 0;
     }
     .console {
-      background: #fff;
-      color: #2a2e35;
+      background: var(--fond, #fff);
+      color: var(--texte, #2a2e35);
       border-radius: 99px;
-      border: 3px solid #19b3d6;
+      border: 3px solid var(--accent, #19b3d6);
     }
     .pixel {
-      background: #2a0f29;
-      color: #fff3fa;
+      background: var(--fond, #2a0f29);
+      color: var(--texte, #fff3fa);
       box-shadow:
-        0 -3px #ff9fd2,
-        0 3px #ff9fd2,
-        -3px 0 #ff9fd2,
-        3px 0 #ff9fd2;
+        0 -3px var(--accent, #ff9fd2),
+        0 3px var(--accent, #ff9fd2),
+        -3px 0 var(--accent, #ff9fd2),
+        3px 0 var(--accent, #ff9fd2);
     }
     .rang {
       display: flex;
@@ -81,6 +81,8 @@
     t.querySelector("b").textContent = q.get("texte");
     t.querySelector("small").textContent = q.get("titre");
     t.className = q.get("theme") + (rang ? ` rang rang-${rang}` : "");
+    for (const nom of ["fond", "texte", "accent"])
+      if (q.get(nom)) t.style.setProperty(`--${nom}`, q.get(nom));
     document.documentElement.dataset.theme = q.get("theme");
   </script>
 </html>

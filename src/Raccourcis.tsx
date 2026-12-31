@@ -45,9 +45,8 @@ export function Raccourcis({ etat }: { etat: Etat }) {
         </thead>
         <tbody>
           {ACTIONS.map(([id, nom]) => {
-            const clavier = morceaux(raccourcis.clavier[id])
-              .map((x) => t(x))
-              .join(" + ");
+            const k = raccourcis.clavier[id];
+            const clavier = k === null ? [] : [morceaux(k).map(t).join(" + ")];
             const b = raccourcis.manette[id];
             const manette = b === null ? [] : [nomBouton(SELECT), nomBouton(b)];
             const cellule = (mode: Mode, touches: string[]) => (
@@ -62,7 +61,7 @@ export function Raccourcis({ etat }: { etat: Etat }) {
             return (
               <tr key={id}>
                 <td>{t(nom)}</td>
-                <td>{cellule("clavier", [clavier])}</td>
+                <td>{cellule("clavier", clavier)}</td>
                 <td>{cellule("manette", manette)}</td>
               </tr>
             );

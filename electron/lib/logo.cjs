@@ -518,4 +518,4 @@ function deGba(chemin) {
   return null;
 }
 
-module.exports = { de3ds, deDs, deGba, carreaux, resemble, recadrer };
+module.exports = { de3ds, deDs, deGba, carreaux, resemble, recadrer, lz77, narc, ouvrirDs };

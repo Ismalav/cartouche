@@ -1,0 +1,226 @@
+/* En ligne : le salon et les amis. L'échange reprend la mise en page de la banque (banque.css). */
+.enligne .deux {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: clamp(32px, 6vw, 96px);
+}
+.enligne h2 {
+  margin: 0 0 14px;
+}
+.enligne .prudence {
+  max-width: 56ch;
+  margin: 18px 0 40px;
+  font-size: 15px;
+}
+.enligne .champ {
+  margin: 0;
+  max-width: 420px;
+}
+[data-theme="console"] .enligne .champ {
+  background: var(--plan);
+}
+.entrer {
+  display: grid;
+  gap: 16px;
+  justify-items: start;
+}
+.entrer form {
+  display: flex;
+  gap: 12px;
+  width: 100%;
+  max-width: 420px;
+}
+.entrer .champ {
+  min-width: 0;
+  text-transform: uppercase;
+}
+.entrer .champ::placeholder {
+  text-transform: none;
+}
+.salon .code {
+  margin: 0;
+  font-size: clamp(40px, 4.4vw, 64px);
+  font-weight: 900;
+  line-height: 1.1;
+  letter-spacing: 0.04em;
+  user-select: text;
+  color: var(--accent);
+}
+.salon .barre {
+  margin-top: 14px;
+}
+.amis {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.amis li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 72px;
+  border-bottom: 2px solid var(--trait);
+}
+.amis li > i {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--doux);
+  border-radius: 50%;
+}
+.amis .present > i {
+  border-color: #35c76f;
+  background: #35c76f;
+}
+.amis li > div {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+}
+.amis strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 21px;
+}
+.amis span {
+  font-size: 15px;
+  color: var(--doux);
+}
+.amis button {
+  flex: none;
+}
+
+/* L'échange : la table prend la place de l'étagère. */
+.banque .table-e {
+  width: auto;
+  margin: calc(var(--u) * 0.6) 0 calc(var(--u) * 0.8);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--u) * 2);
+  padding: 0 calc(var(--u) * 2);
+  background: var(--planche);
+  border-top: calc(var(--u) * 0.35) solid var(--accent);
+  justify-self: stretch;
+}
+.table-e.visee {
+  background: color-mix(in srgb, var(--accent) 30%, var(--planche));
+}
+.table-e > .icone {
+  flex: none;
+  width: calc(var(--u) * 2.6);
+  height: calc(var(--u) * 2.6);
+  color: var(--accent);
+}
+.offre {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 1);
+  width: calc(var(--u) * 21);
+}
+.offre div {
+  display: grid;
+  min-width: 0;
+}
+.offre :is(strong, div span) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.offre strong {
+  font-size: calc(var(--u) * 1.5);
+}
+.offre div span {
+  font-size: 1.1em;
+  color: var(--doux);
+}
+.banque .offre button {
+  all: unset;
+  position: relative;
+  flex: none;
+  width: calc(var(--u) * 7.4);
+  height: calc(var(--u) * 7);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  background: color-mix(in srgb, var(--t) 64%, #fff);
+}
+.banque .offre.t-vide button {
+  background: var(--creux);
+}
+.banque .offre button:disabled {
+  cursor: default;
+}
+.banque .offre button:is(:focus, [aria-current="true"]) {
+  outline: 3px solid var(--vise);
+  outline-offset: 2px;
+}
+.offre button > :is(img, svg) {
+  position: absolute;
+  inset: 4%;
+  width: 92%;
+  height: 92%;
+  object-fit: contain;
+}
+.offre .shiny {
+  position: absolute;
+  top: 6%;
+  left: 6%;
+}
+.offre.valide div span {
+  font-weight: 700;
+  color: var(--monte);
+}
+.boutons-e {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+}
+.boutons-e p {
+  flex-basis: 100%;
+  min-height: 1.4em;
+  margin: 0;
+  font-size: 1.1em;
+}
+.fin-e {
+  text-align: center;
+}
+.fin-e p {
+  max-width: none;
+  font-size: 20px;
+}
+.fin-e .barre {
+  justify-content: center;
+}
+.fin-e .arrivee {
+  height: min(44vh, 420px);
+  display: grid;
+  place-items: center;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--t) 55%, transparent), transparent);
+}
+.fin-e .vivant {
+  position: relative;
+  width: 60%;
+  height: 86%;
+  animation: e-arrive 0.7s cubic-bezier(0.2, 1.2, 0.4, 1);
+}
+.fin-e .modele img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+@keyframes e-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(-40%) scale(0.4);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fin-e .vivant {
+    animation: none;
+  }
+}

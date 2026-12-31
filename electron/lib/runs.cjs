@@ -4,7 +4,7 @@ const path = require("path");
 const crypto = require("crypto");
 const chemins = require("./chemins.cjs");
 const { consoleDe } = require("./rom.cjs");
-const { Souci, lire, ecrire, horodatage } = require("./util.cjs");
+const { Souci, lire, lireSansSouci, ecrire, horodatage } = require("./util.cjs");
 
 const dossier = (id) => {
   if (!/^[a-z0-9-]+$/.test(id || "")) throw new Souci("Cette run n'existe pas.");
@@ -43,8 +43,8 @@ function lister() {
   if (!fs.existsSync(chemins.runs)) return [];
   return fs
     .readdirSync(chemins.runs)
-    .filter((d) => fs.existsSync(path.join(chemins.runs, d, "run.json")))
-    .map((d) => obtenir(d))
+    .map((d) => lireSansSouci(path.join(chemins.runs, d, "run.json"), null))
+    .filter(Boolean)
     .sort((a, b) => b.creee - a.creee);
 }
 
@@ -88,15 +88,27 @@ const REPRISE = 10;
 const metaEtat = (id, n) => path.join(dossierEtats(id), `${n}.json`);
 const imageEtat = (id, n) => path.join(dossierEtats(id), `${n}.png`);
 
+/** D'avant un passage par la banque : la charger doublerait un Pokémon, ou en ferait disparaître un. */
+const estDepassee = (run, infos) => infos.date < (run.passage ?? 0);
+
 function emplacements(run) {
   const trouves = [];
   for (let emplacement = 0; emplacement <= REPRISE; emplacement++) {
-    const infos = lire(metaEtat(run.id, emplacement), null);
+    const infos = lireSansSouci(metaEtat(run.id, emplacement), null);
     if (infos && fs.existsSync(fichierEtat(run, emplacement)))
-      trouves.push({ ...infos, n: emplacement, image: fs.existsSync(imageEtat(run.id, emplacement)) });
+      trouves.push({
+        ...infos,
+        n: emplacement,
+        image: fs.existsSync(imageEtat(run.id, emplacement)),
+        depassee: estDepassee(run, infos),
+      });
   }
   return trouves;
 }
+
+/** Vrai si « Continuer » peut reprendre où le joueur a quitté : le fichier a pu disparaître entre-temps. */
+const reprisePresente = (run) =>
+  !!run.reprise && fs.existsSync(metaEtat(run.id, REPRISE)) && fs.existsSync(fichierEtat(run, REPRISE));
 
 /** Refuse tout état qui ne vient pas exactement de cette run et de ce mod. */
 function verifierEtat(run, emplacement) {
@@ -104,6 +116,10 @@ function verifierEtat(run, emplacement) {
   if (!infos || !fs.existsSync(fichierEtat(run, emplacement))) throw new Souci("Cet emplacement est vide.");
   if (infos.run !== run.id || infos.mod !== run.mod)
     throw new Souci("Cette sauvegarde vient d'une autre version randomisée. Elle n'a pas été chargée.");
+  if (estDepassee(run, infos))
+    throw new Souci(
+      "Cette sauvegarde date d'avant ton passage par la banque. Elle ne peut plus être chargée.",
+    );
   return infos;
 }
 
@@ -118,6 +134,12 @@ function noterEtat(run, emplacement, png) {
  * Un nom vide rend le nom d'origine. Une nouvelle sauvegarde au même endroit repart sans nom : l'ancien
  * ne voudrait plus rien dire.
  */
+const NOM_MAX = 40;
+const nomPropre = (nom) =>
+  String(nom ?? "")
+    .trim()
+    .slice(0, NOM_MAX);
+
 function renommerEtat(run, emplacement, nom) {
   const infos = lire(metaEtat(run.id, emplacement), null);
   if (!infos) throw new Souci("Cet emplacement est vide.");
@@ -141,6 +163,7 @@ function supprimerEtat(run, emplacement) {
     imageEtat(run.id, emplacement),
   ])
     if (fs.existsSync(f)) fs.renameSync(f, path.join(vers, path.basename(f)));
+  if (emplacement === REPRISE) modifier(run.id, { reprise: false });
   const tous = path.dirname(vers);
   for (const d of fs.readdirSync(tous).sort().slice(0, -SUPPRIMES_GARDES))
     fs.rmSync(path.join(tous, d), { recursive: true, force: true });
@@ -163,7 +186,7 @@ function copier(run) {
   ecrire(path.join(vers, "copie.json"), { type: "sauvegardes", run: run.id, date: Date.now() });
   const auto = fs
     .readdirSync(chemins.copies)
-    .filter((d) => lire(path.join(chemins.copies, d, "copie.json"), {}).type === "sauvegardes")
+    .filter((d) => lireSansSouci(path.join(chemins.copies, d, "copie.json"), {}).type === "sauvegardes")
     .sort();
   for (const d of auto.slice(0, -COPIES_GARDEES))
     fs.rmSync(path.join(chemins.copies, d), { recursive: true, force: true });
@@ -218,7 +241,7 @@ function supprimees() {
   if (!fs.existsSync(chemins.copies)) return [];
   return fs
     .readdirSync(chemins.copies)
-    .map((d) => ({ ...lire(path.join(chemins.copies, d, "copie.json"), {}), dossier: d }))
+    .map((d) => ({ ...lireSansSouci(path.join(chemins.copies, d, "copie.json"), {}), dossier: d }))
     .filter((c) => c.type === "run")
     .reverse();
 }
@@ -257,8 +280,10 @@ module.exports = {
   estEphemere,
   estIronmon,
   emplacements,
+  reprisePresente,
   verifierEtat,
   noterEtat,
+  nomPropre,
   renommerEtat,
   supprimerEtat,
   imageEtat,

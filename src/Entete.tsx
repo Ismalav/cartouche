@@ -1,4 +1,6 @@
+import { useState } from "react";
 import { t } from "../electron/lib/langue.cjs";
+import { FenetreCadeaux } from "./Cadeau";
 import { Onglets } from "./Dossier";
 import { couper, Horloge } from "./Habillage";
 import { Icone } from "./icones";
@@ -44,6 +46,7 @@ export function Entete({
   changerConsole: (console: string) => void;
   demander: (question: Question) => void;
 }) {
+  const [cadeaux, setCadeaux] = useState(false);
   const { son, theme } = etat.reglages;
   const themeSuivant = THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length];
   const quitter = () =>
@@ -59,6 +62,9 @@ export function Entete({
       {console && <Onglets etat={etat} valeur={console} changer={changerConsole} />}
       <div className="outils">
         <Horloge />
+        {etat.cadeau && (
+          <BoutonRond icone="cadeau" nom={t("Un cadeau t'attend")} bulle faire={() => setCadeaux(true)} />
+        )}
         <BoutonRond
           icone="discord"
           nom={t("Rejoindre le Discord")}
@@ -78,6 +84,7 @@ export function Entete({
         />
         <BoutonRond icone="quitter" nom={t("Quitter Cartouche")} faire={quitter} />
       </div>
+      {cadeaux && <FenetreCadeaux fermer={() => setCadeaux(false)} />}
     </header>
   );
 }

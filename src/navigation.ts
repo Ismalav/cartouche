@@ -22,7 +22,7 @@ const couche = (): ParentNode =>
 
 const cibles = () =>
   [...couche().querySelectorAll<HTMLElement>("button:not(:disabled), input, select, [data-parcours]")].filter(
-    (e) => e.getClientRects().length > 0 && !e.closest("[inert]"),
+    (e) => e.getClientRects().length > 0 && !e.closest("[inert], [data-hors-parcours]"),
   );
 
 export function premier() {
@@ -79,7 +79,7 @@ export function bouger(sens: Sens) {
     mieux.focus({ preventScroll: true });
     mieux.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" });
     son("bouge");
-  }
+  } else actif.dispatchEvent(new CustomEvent("bord", { bubbles: true, detail: sens }));
 }
 
 /** Le premier bouton visible de l'écran affiché qui porte cette marque. */
@@ -88,16 +88,25 @@ const marquee = (nom: string) =>
     (e) => e.getClientRects().length > 0 && !e.closest("[inert]"),
   );
 
+/** Choisit le bouton d'à côté dans un groupe où un seul est choisi. */
+function tournerGroupe(groupe: HTMLElement, pas: 1 | -1) {
+  const boutons = [...groupe.querySelectorAll<HTMLElement>("button:not(:disabled)")];
+  const ici = boutons.findIndex((b) => b.ariaCurrent === "true" || b.ariaChecked === "true");
+  const bouton = boutons[(ici + pas + boutons.length) % boutons.length];
+  if (groupe.contains(document.activeElement)) bouton.focus();
+  bouton.click();
+}
+
+/** Second groupe d'un écran, marqué « data-onglets » : aux gâchettes. */
+function tournerOnglets(pas: 1 | -1) {
+  const groupe = marquee("onglets");
+  if (groupe) tournerGroupe(groupe, pas);
+}
+
 /** Page d'à côté : l'onglet suivant du groupe marqué « data-pages », sinon la rubrique suivante. */
 function tourner(pas: 1 | -1) {
   const groupe = marquee("pages");
-  if (groupe) {
-    const boutons = [...groupe.querySelectorAll<HTMLElement>("button:not(:disabled)")];
-    const ici = boutons.findIndex((b) => b.ariaCurrent === "true" || b.ariaChecked === "true");
-    const bouton = boutons[(ici + pas + boutons.length) % boutons.length];
-    if (groupe.contains(document.activeElement)) bouton.focus();
-    return bouton.click();
-  }
+  if (groupe) return tournerGroupe(groupe, pas);
   const titres = rubriques();
   const actif = document.activeElement;
   const avant = (e: Element, f: Element) =>
@@ -123,16 +132,22 @@ const rubriques = () => (marquee("rubriques") ? [...couche().querySelectorAll("h
  */
 export type Aide = { boutons: number[]; touches: string[]; texte: string; faire: () => void };
 
+const PRESQUE_ENSEMBLE = 150;
 const PRECEDENT = "KeyQ";
 const SUIVANT = "KeyE";
 const PLUS = "KeyR";
 const DEPART = "KeyF";
+const ONGLET_PRECEDENT = "KeyZ";
+const ONGLET_SUIVANT = "KeyX";
+const CRI = "KeyC";
 
 /** Ce que les touches font sur l'écran affiché. */
 export function aides(): Aide[] {
   if (!cibles().length || document.querySelector(".attente-touche")) return [];
   const { valider: boutonValider, retour: boutonRetour } = boutonsMenu(marque);
   const pages = marquee("pages")?.dataset.pages ?? (rubriques().length > 1 ? t("Rubrique") : "");
+  const onglets = marquee("onglets")?.dataset.onglets;
+  const cri = marquee("cri");
   const y = marquee("y");
   const depart = marquee("start");
   const aides: (Aide | false)[] = [
@@ -142,6 +157,13 @@ export function aides(): Aide[] {
       texte: pages,
       faire: () => tourner(1),
     },
+    !!onglets && {
+      boutons: [6, 7],
+      touches: [ONGLET_PRECEDENT, ONGLET_SUIVANT],
+      texte: onglets,
+      faire: () => tournerOnglets(1),
+    },
+    !!cri && { boutons: [11], touches: [CRI], texte: cri.dataset.cri!, faire: () => cri.click() },
     !!y && { boutons: [3], touches: [PLUS], texte: y.dataset.y!, faire: () => y.click() },
     !!depart && {
       boutons: [9],
@@ -251,6 +273,9 @@ export function brancherNavigation(options: {
     if (saisie || evenement.repeat || evenement.ctrlKey || evenement.altKey || evenement.metaKey) return;
     if (evenement.code === PRECEDENT) tourner(-1);
     if (evenement.code === SUIVANT) tourner(1);
+    if (evenement.code === ONGLET_PRECEDENT) tournerOnglets(-1);
+    if (evenement.code === ONGLET_SUIVANT) tournerOnglets(1);
+    if (evenement.code === CRI) marquee("cri")?.click();
     if (evenement.code === PLUS) marquee("y")?.click();
     if (evenement.code === DEPART) marquee("start")?.click();
   });
@@ -258,6 +283,8 @@ export function brancherNavigation(options: {
   // Boutons de la disposition « standard » du navigateur : 0 bas, 1 droite, 2 gauche, 3 haut, 8 Select,
   // 9 Start.
   let avant: boolean[] = [];
+  /** L'heure du dernier appui de chaque bouton : le doigt arrive souvent juste avant celui de Select. */
+  const appuyeA: number[] = [];
   let repete = 0;
   let sensVu = "";
   let present: string | null = null;
@@ -337,6 +364,9 @@ export function brancherNavigation(options: {
     const neuf = (i: number) => boutons[i] && !avant[i];
     const t = performance.now();
     if (boutons.some((x, i) => x && !avant[i])) options.surEntree("manette");
+    boutons.forEach((_, i) => {
+      if (neuf(i)) appuyeA[i] = t;
+    });
     tenir(boutons, manette.axes);
     if (attend) {
       const bouton = boutons.findIndex((_, i) => neuf(i));
@@ -347,7 +377,8 @@ export function brancherNavigation(options: {
     if (options.enJeu()) {
       if (boutons[8])
         for (const [n, i] of Object.entries(options.combinaisons()))
-          if (i !== null && neuf(i)) options.raccourci(n);
+          if (i !== null && (neuf(i) || (neuf(8) && boutons[i] && t - appuyeA[i] < PRESQUE_ENSEMBLE)))
+            options.raccourci(n);
     } else if (document.hasFocus()) {
       const [x, y] = manette.axes;
       const sens =
@@ -373,6 +404,9 @@ export function brancherNavigation(options: {
       if (neuf(3)) marquee("y")?.click();
       if (neuf(4)) tourner(-1);
       if (neuf(5)) tourner(1);
+      if (neuf(6)) tournerOnglets(-1);
+      if (neuf(7)) tournerOnglets(1);
+      if (neuf(11)) marquee("cri")?.click();
       if (neuf(9)) marquee("start")?.click();
     }
     avant = boutons;
@@ -383,14 +417,14 @@ export function brancherNavigation(options: {
     lire();
     setTimeout(
       boucle,
-      !presente ? 1000 : options.enJeu() ? (options.relais() ? 8 : 33) : document.hasFocus() ? 16 : 500,
+      !presente ? 1000 : options.enJeu() ? (options.relais() ? 8 : 16) : document.hasFocus() ? 16 : 500,
     );
   };
   addEventListener("gamepadconnected", lire);
   window.cartouche.surManette((lue) => {
-    const arrive = !xbox;
     xbox = lue;
-    if (arrive || !lue) lire();
+    // Lue à chaque changement : un appui bref ne tombe pas entre deux regards de la boucle.
+    lire();
   });
   boucle();
 }

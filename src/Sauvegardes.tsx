@@ -11,6 +11,8 @@ import {
   type Question,
 } from "./pont";
 import { t } from "../electron/lib/langue.cjs";
+import { LeverStrict } from "./ModeStrict";
+import { Nom } from "./Nom";
 
 /** « Y » tout seul ne se lit pas comme un titre. */
 const phraseLimite = (limite: Limite) =>
@@ -27,8 +29,13 @@ export function Sauvegardes({
   fermer,
   demander,
   statistiques,
+  importer,
+  arrivee,
 }: {
   statistiques: () => void;
+  importer: () => void;
+  /** La partie qui vient d'être importée. */
+  arrivee: string | null;
   etat: Etat;
   jeu: Jeu;
   fermer: () => void;
@@ -39,6 +46,9 @@ export function Sauvegardes({
   const run = runs.find((x) => x.id === id) ?? runs[0];
   const [seed, setSeed] = useState<string | null>(null);
   useEffect(() => setSeed(null), [run?.id]);
+  useEffect(() => {
+    if (arrivee) setId(arrivee);
+  }, [arrivee]);
   if (!run)
     return (
       <section className="page">
@@ -48,6 +58,7 @@ export function Sauvegardes({
           <button data-retour onClick={fermer}>
             {t("Retour")}
           </button>
+          <button onClick={importer}>{t("Importer une sauvegarde")}</button>
         </div>
       </section>
     );
@@ -81,8 +92,9 @@ export function Sauvegardes({
           />
           <p>
             {t`${nomPrereglage(run)}, créée le ${quand(run.creee)}. Temps de jeu : ${duree(run.temps)}. ${pluriel(run.morts, "mort")}.`}
+            {!!run.mods?.length && ` Mods : ${run.mods.join(", ")}.`}
             {run.strict
-              ? " " + t("Mode strict.")
+              ? " " + t("Mode strict : chargement bloqué.")
               : run.strictLeve
                 ? " " + t("Mode strict levé en cours de route.")
                 : ""}
@@ -111,20 +123,7 @@ export function Sauvegardes({
                 {seed ? t`Seed : ${seed}` : t("Voir la seed")}
               </button>
             )}
-            {run.strict && (
-              <button
-                onClick={() =>
-                  demander({
-                    titre: t("Lever le mode strict ?"),
-                    texte: t("Définitif, et noté sur la run."),
-                    oui: t("Lever"),
-                    faire: () => agir("leverStrict", run.id),
-                  })
-                }
-              >
-                {t("Lever le mode strict")}
-              </button>
-            )}
+            {run.strict && <LeverStrict run={run.id} demander={demander} />}
             {run.options && run.options.portes !== "origine" && (
               <button
                 onClick={() =>
@@ -171,10 +170,12 @@ export function Sauvegardes({
                   garder={(v) => agir("renommerEtat", run.id, emplacement.n, v)}
                 />
                 <span>{quand(emplacement.date)}</span>
-                <span>{t`${duree(emplacement.temps)} de jeu`}</span>
+                <span>
+                  {emplacement.depassee ? t("D'avant la banque") : t`${duree(emplacement.temps)} de jeu`}
+                </span>
                 <div className="barre">
                   <button
-                    disabled={run.strict && !(emplacement.n === 10 && run.reprise)}
+                    disabled={emplacement.depassee || (run.strict && !(emplacement.n === 10 && run.reprise))}
                     onClick={() => agir("jouer", run.id, emplacement.n)}
                   >
                     {t("Charger")}
@@ -205,42 +206,8 @@ export function Sauvegardes({
         <button data-y={t("Statistiques")} onClick={statistiques}>
           {t("Statistiques")}
         </button>
+        <button onClick={importer}>{t("Importer une sauvegarde")}</button>
       </div>
     </section>
-  );
-}
-
-/** Un nom qui se change sur place. « vide » : nom affiché tant que rien n'est écrit. */
-function Nom({
-  de: quantite,
-  nom,
-  vide,
-  titre,
-  petit,
-  garder,
-}: {
-  de: string;
-  nom: string;
-  vide?: string;
-  titre: string;
-  petit?: boolean;
-  garder: (v: string) => void;
-}) {
-  const [saisi, setV] = useState(nom);
-  useEffect(() => setV(nom), [quantite, nom]);
-  return (
-    <input
-      type="text"
-      className={petit ? "nom petit" : "nom"}
-      aria-label={titre}
-      title={titre}
-      placeholder={vide}
-      value={saisi}
-      maxLength={40}
-      spellCheck={false}
-      onChange={(e) => setV(e.target.value)}
-      onBlur={() => saisi !== nom && garder(saisi)}
-      onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
-    />
   );
 }

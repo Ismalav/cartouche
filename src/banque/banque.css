@@ -1,0 +1,1329 @@
+/* Banque : la fiche à gauche, la boîte ouverte à droite, les parties en cartouches en bas.
+   Tout se mesure en « --u », pour garder les mêmes proportions dans chaque fenêtre. */
+.vue-banque {
+  --marge-b: clamp(20px, 2.6vw, 52px);
+  --rang-outils: 52px;
+  --u: min(1.02vw, (100vh - var(--barre) - var(--rang-outils) - 20px) / 53.5);
+  --etoile: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50 0C53 34 66 47 100 50C66 53 53 66 50 100C47 66 34 53 0 50C34 47 47 34 50 0Z'/%3E%3C/svg%3E");
+  position: relative;
+  overflow: clip;
+}
+main.vue-banque .contenu {
+  height: 100vh;
+  min-height: 0;
+  box-sizing: border-box;
+  padding: 12px var(--marge-b) var(--barre);
+}
+.vue-banque header {
+  position: absolute;
+  top: 12px;
+  right: var(--marge-b);
+  z-index: 3;
+}
+.vue-banque .marque {
+  display: none;
+}
+.vue-banque .page {
+  padding: 0;
+}
+.banque {
+  max-width: none;
+  height: 100%;
+  display: grid;
+  grid-template: var(--rang-outils) calc(var(--u) * 43) minmax(0, 1fr) / minmax(0, calc(var(--u) * 38)) calc(
+      var(--u) * 60
+    );
+  gap: 8px calc(var(--u) * 1.4);
+  justify-content: center;
+  font-size: max(12px, calc(var(--u) * 0.95));
+  user-select: none;
+}
+.banque > [role="status"] {
+  grid-column: 1 / -1;
+}
+
+/* Les outils, en haut */
+.banque .outils-b {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.banque .outils-b h1 {
+  width: auto;
+  margin: 0 20px 0 12px;
+  padding: 0;
+  font-size: 26px;
+  line-height: 1;
+  color: var(--titre-b, var(--texte));
+  background: none;
+  clip-path: none;
+}
+.banque .outil-b.outil-b {
+  all: unset;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 40px;
+  padding: 0 13px;
+  cursor: pointer;
+  font-family: var(--titre, inherit);
+  font-size: 15px;
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--texte);
+}
+.outil-b .icone {
+  width: 20px;
+  height: 20px;
+  color: var(--accent);
+}
+.banque .outil-b.outil-b:disabled {
+  opacity: 0.38;
+  cursor: default;
+}
+.banque .outil-b.outil-b:is(:hover, :focus):not(:disabled) {
+  color: var(--sur-accent);
+  background: var(--accent);
+}
+.banque .outil-b.outil-b:is(:hover, :focus):not(:disabled) .icone {
+  color: inherit;
+}
+
+/* La fiche */
+.fiche-b {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-width: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto auto 15.2em auto;
+  background: var(--papier);
+  border-radius: 0 0 calc(var(--u) * 2) 0;
+}
+.fiche-b.t-vide {
+  display: grid;
+  grid-template: none;
+  place-content: center;
+  justify-items: center;
+  gap: 1em;
+  color: var(--doux);
+}
+.t-vide {
+  --t: var(--trait);
+}
+.fiche-b.t-vide .oeuf {
+  width: calc(var(--u) * 10);
+}
+.portrait-b {
+  --clair-t: color-mix(in srgb, var(--t) 64%, #fff);
+  position: relative;
+  isolation: isolate;
+  min-height: 0;
+  color: #120b26;
+}
+.portrait-b::before,
+.portrait-b::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: var(--clair-t);
+  clip-path: polygon(0 0, 100% 0, 100% 80%, 0 100%);
+  transition: background 0.3s;
+}
+/* L'étoile de Cartouche, derrière le Pokémon. */
+.portrait-b::after {
+  inset: -6% 14% 0;
+  background: #fff;
+  opacity: 0.36;
+  clip-path: none;
+  mask: var(--etoile) center / contain no-repeat;
+}
+.fiche-b.unique .portrait-b::before {
+  background: var(--reflets) 0 0 / 300% 100%;
+  animation: reflets 9s linear infinite;
+}
+.portrait-b p {
+  position: absolute;
+  z-index: 1;
+  left: 4%;
+  top: 3%;
+  margin: 0;
+  display: grid;
+  max-width: 44%;
+  color: inherit;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.portrait-b > strong {
+  position: absolute;
+  z-index: 1;
+  right: 4%;
+  top: 2%;
+  font-size: calc(var(--u) * 2.5);
+  line-height: 1.1;
+}
+.portrait-b > strong small {
+  font-size: 0.6em;
+}
+.portrait-b > strong i {
+  font-style: normal;
+}
+.portrait-b .vivant {
+  position: absolute;
+  inset: 5% 17% 3%;
+  animation: b-arrive 0.38s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.portrait-b .modele {
+  position: absolute;
+  inset: 0;
+}
+.portrait-b .modele img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: bottom;
+}
+.vivant canvas {
+  position: absolute;
+  /* La marge laisse au modèle la place de bouger et de tourner. */
+  inset: -15.8%;
+  width: 131.6%;
+  height: 131.6%;
+  opacity: 0;
+  cursor: grab;
+  touch-action: none;
+}
+.vivant canvas:active {
+  cursor: grabbing;
+}
+.vivant.pret canvas {
+  opacity: 1;
+}
+.vivant.pret img {
+  visibility: hidden;
+}
+.banque .cri-b.cri-b {
+  all: unset;
+  position: absolute;
+  z-index: 1;
+  right: 4%;
+  top: calc(var(--u) * 4);
+  padding: 0.5em;
+  cursor: pointer;
+  color: #120b26;
+}
+.cri-b .icone {
+  width: calc(var(--u) * 1.9);
+  height: calc(var(--u) * 1.9);
+}
+.cri-b:hover .icone {
+  transform: scale(1.18);
+}
+.identite-b {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.3em 1em;
+  min-width: 0;
+  padding: 0 5% calc(var(--u) * 0.6);
+}
+.fiche-b h2 {
+  margin: 0;
+  /* Un nom long rétrécit au lieu de passer à la ligne. */
+  font-size: min(calc(var(--u) * 3), calc(var(--u) * 48 / var(--lettres)));
+  line-height: 1.05;
+  color: var(--texte);
+  white-space: nowrap;
+}
+.fiche-b h2 .shiny {
+  margin-left: 0.25em;
+}
+.types-b {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4em;
+}
+.types-b span {
+  display: flex;
+  align-items: center;
+  gap: 0.35em;
+  padding: 0.25em 0.8em 0.25em 0.4em;
+  font-size: 1em;
+  font-weight: 750;
+}
+.types-b [class^="t-"] {
+  color: #fff;
+  background: var(--t);
+}
+.onglets-b {
+  display: flex;
+  padding: 0 5%;
+  gap: 0.3em;
+}
+.banque .onglets-b button {
+  all: unset;
+  flex: 1;
+  padding: 0.4em 0;
+  text-align: center;
+  cursor: pointer;
+  font-family: var(--titre, inherit);
+  font-size: 1.05em;
+  font-weight: 750;
+  color: var(--doux);
+  border-bottom: 3px solid var(--trait);
+}
+.banque .onglets-b button:hover {
+  color: var(--texte);
+}
+.banque .onglets-b [aria-current="true"] {
+  color: var(--texte);
+  border-color: var(--accent);
+}
+.contenu-b {
+  min-height: 0;
+  overflow: hidden auto;
+  scrollbar-width: thin;
+  padding: calc(var(--u) * 0.8) 5%;
+}
+.resume-b {
+  margin: 0 0 calc(var(--u) * 0.7);
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  justify-content: space-between;
+  gap: 1em;
+}
+.resume-b div {
+  min-width: 0;
+}
+.resume-b dt,
+.infos-b dt {
+  font-size: 0.88em;
+  color: var(--doux);
+}
+.resume-b dd,
+.infos-b dd {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 700;
+}
+.duo-b {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: calc(var(--u) * 1.4);
+}
+.barres-b,
+.attaques-b {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.barres-b {
+  display: grid;
+  align-content: space-between;
+}
+.barres-b li {
+  display: grid;
+  grid-template-columns: 5.2em 1fr 2.2em;
+  gap: 0.5em;
+  align-items: center;
+  line-height: 1.45;
+}
+.barres-b span {
+  white-space: nowrap;
+}
+.barres-b b {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.jauge {
+  display: block;
+  height: 0.5em;
+  background: var(--creux);
+}
+.jauge::before {
+  content: "";
+  display: block;
+  height: 100%;
+  width: calc(var(--plein) * 100%);
+  background: color-mix(in srgb, var(--t) 72%, #fff);
+  transition: width 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.fiche-b .monte :is(span, th, b) {
+  color: var(--monte);
+}
+.fiche-b .baisse :is(span, th, b) {
+  color: var(--baisse);
+}
+.attaques-b {
+  display: grid;
+  gap: 0.35em;
+}
+.attaques-b li {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  padding: 0.32em 0.7em;
+  font-weight: 700;
+  background: var(--creux);
+  border-left: 0.4em solid var(--t);
+}
+.attaques-b span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.attaques-b small {
+  font-size: 0.9em;
+  color: var(--doux);
+  font-variant-numeric: tabular-nums;
+}
+.stats-b {
+  width: 100%;
+  margin: 0;
+  font-size: 1em;
+  font-variant-numeric: tabular-nums;
+}
+.stats-b :is(th, td) {
+  padding: 0.18em 0.6em 0.18em 0;
+  border: 0;
+  text-align: right;
+  background: none;
+}
+.stats-b tr > :first-child {
+  width: auto;
+  text-align: left;
+}
+.stats-b thead th {
+  color: var(--doux);
+}
+.stats-b thead [colspan] {
+  text-align: left;
+}
+.stats-b td:has(.jauge) {
+  width: 34%;
+}
+.infos-b {
+  margin: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.35em 1.4em;
+}
+.infos-b div {
+  display: flex;
+  align-items: baseline;
+  gap: 0.8em;
+  min-width: 0;
+}
+.infos-b dt {
+  flex: none;
+}
+.infos-b .large {
+  grid-column: 1 / -1;
+}
+.dex-b {
+  margin: 0.8em 0 0;
+  padding: 0 0 0 0.9em;
+  border-left: 4px solid var(--t);
+  line-height: 1.35;
+}
+.dex-b cite {
+  display: block;
+  font-style: normal;
+  font-size: 0.9em;
+  color: var(--doux);
+}
+.banque .ici-b {
+  max-width: none;
+  margin: 0;
+  padding: 0.55em 5%;
+  color: #fff;
+  font-size: 1.05em;
+  font-weight: 750;
+  background: color-mix(in srgb, var(--jeu, var(--coque-banque)) 84%, #000);
+}
+
+/* La boîte ouverte. Sa couleur est celle du décor, ou celle du jeu. */
+.rangement {
+  min-width: 0;
+  display: grid;
+  grid-template-rows: calc(var(--u) * 4.6) minmax(0, 1fr);
+}
+.titre-b {
+  display: grid;
+  grid-template-columns: calc(var(--u) * 5) minmax(0, 1fr) calc(var(--u) * 5);
+  color: #fff;
+  background: var(--coque-b);
+  transition: background 0.4s;
+}
+.titre-b > div {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: calc(var(--u) * 0.35);
+}
+.titre-b strong,
+.banque .titre-b .nom.nom {
+  width: 60%;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+  text-align: center;
+  font-family: var(--titre, inherit);
+  font-size: calc(var(--u) * 1.75);
+  font-weight: 800;
+  line-height: 1.1;
+  color: inherit;
+  background: none;
+}
+.banque .titre-b .nom.nom:is(:hover, :focus) {
+  background: rgb(0 0 0 / 0.22);
+}
+.banque .fleche-b.fleche-b {
+  all: unset;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.banque .fleche-b.fleche-b:hover {
+  background: rgb(0 0 0 / 0.24);
+}
+.fleche-b .icone {
+  width: calc(var(--u) * 2.4);
+  height: calc(var(--u) * 2.4);
+}
+.languettes-b {
+  display: flex;
+  align-items: center;
+  max-width: 100%;
+  min-width: 0;
+}
+.languettes-b span {
+  flex: none;
+  margin-right: 0.8em;
+  font-size: max(12px, calc(var(--u) * 0.85));
+  line-height: 1;
+}
+.banque .languettes-b button {
+  all: unset;
+  flex: 0 1 auto;
+  width: 13px;
+  min-width: 4px;
+  height: 11px;
+  cursor: pointer;
+  opacity: 0.45;
+  background: radial-gradient(circle closest-side, transparent 38%, #fff 44% 74%, transparent 82%);
+}
+.banque .languettes-b .pleine {
+  background: radial-gradient(circle closest-side, #fff 68%, transparent 78%);
+}
+.banque .languettes-b [aria-current="true"] {
+  opacity: 1;
+  scale: 1.35;
+}
+.piste-b {
+  position: relative;
+  overflow: hidden;
+  border: calc(var(--u) * 0.45) solid var(--coque-b);
+  border-top: 0;
+  border-radius: 0 0 calc(var(--u) * 2) 0;
+  transition: border-color 0.4s;
+}
+.page-b {
+  position: absolute;
+  inset: 0;
+}
+.fond-b {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  image-rendering: pixelated;
+}
+/* Ceux de la 3DS sont plus hauts que la boîte : le bas compte plus que le ciel. */
+.fond-b:is([src*="/x/"], [src*="/y/"], [src*="-omega/"], [src*="-alpha/"], [src*="soleil/"], [src*="lune/"]) {
+  object-position: 50% 62%;
+  image-rendering: auto;
+}
+.page-b > .fond-b {
+  position: absolute;
+}
+.vient-droite {
+  animation: b-vient-droite 0.42s cubic-bezier(0.3, 0, 0.15, 1);
+}
+.vient-gauche {
+  animation: b-vient-gauche 0.42s cubic-bezier(0.3, 0, 0.15, 1);
+}
+.sort-gauche {
+  animation: b-sort-gauche 0.42s cubic-bezier(0.3, 0, 0.15, 1) forwards;
+}
+.sort-droite {
+  animation: b-sort-droite 0.42s cubic-bezier(0.3, 0, 0.15, 1) forwards;
+}
+.places {
+  position: absolute;
+  inset: calc(var(--u) * 1.5) calc(var(--u) * 1.4) calc(var(--u) * 0.4);
+  display: grid;
+  grid-template: repeat(5, minmax(0, 1fr)) / repeat(6, minmax(0, 1fr));
+}
+.banque .place.place {
+  all: unset;
+  position: relative;
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  color: #120b26;
+  text-align: center;
+  cursor: default;
+}
+.banque .place.prise {
+  cursor: grab;
+}
+html[data-entree="manette"] .banque .place,
+html[data-entree="clavier"] .banque .place {
+  cursor: none;
+}
+/* L'ombre au sol */
+.place.prise::before {
+  content: "";
+  position: absolute;
+  inset: auto 22% 5%;
+  height: 13%;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 0.24);
+}
+/* Un cadeau de Cartouche se repère dans la boîte. */
+.place.unique::before {
+  inset: auto 8% 1%;
+  height: 26%;
+  opacity: 0.85;
+  background: var(--reflets) 0 0 / 300% 100%;
+  mask: radial-gradient(closest-side, #000 30%, transparent);
+  animation: reflets 6s linear infinite;
+}
+.place > :is(img, svg, span:not([class])) {
+  position: absolute;
+  left: 4%;
+  top: 0;
+  width: 92%;
+  height: 93%;
+  object-fit: contain;
+  pointer-events: none;
+  transition: translate 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.oeuf {
+  fill: #f6edd6;
+  stroke: #b9a77c;
+}
+.place > .oeuf {
+  top: 16%;
+  height: 74%;
+}
+.place:is(:hover, [aria-current="true"]) > :is(img, svg) {
+  translate: 0 -7%;
+}
+/* Le curseur : un triangle qui hoche au-dessus de la place choisie. */
+.place[aria-current="true"]::after {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  top: -9%;
+  width: calc(var(--u) * 1.7);
+  height: calc(var(--u) * 1.1);
+  background: #fff;
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  animation: b-hoche 0.7s ease-in-out infinite alternate;
+}
+.place:focus::after {
+  background: linear-gradient(#fff 0 0) 50% 0 / 58% 52% no-repeat var(--vise);
+}
+.place:has(.porte)::after {
+  display: none;
+}
+.place.visee {
+  background: rgb(255 255 255 / 0.34);
+}
+.place.tenue > :is(img, svg) {
+  opacity: 0.22;
+}
+/* Envoyé dans un jeu : il reste son ombre, et le nom du jeu. */
+.partie-ailleurs > :is(img, svg) {
+  filter: brightness(0);
+  opacity: 0.38;
+}
+.place > .ailleurs {
+  position: absolute;
+  inset: auto 2% 3%;
+  overflow: hidden;
+  padding: 0.28em 0.2em;
+  color: #fff;
+  font-size: max(11px, calc(var(--u) * 0.82));
+  font-weight: 800;
+  font-stretch: 80%;
+  line-height: 1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: color-mix(in srgb, var(--jeu) 84%, #000);
+}
+.place .shiny,
+.place .garde {
+  position: absolute;
+}
+.place .shiny {
+  left: 8%;
+  top: 6%;
+}
+.place .garde {
+  right: 12%;
+  bottom: 8%;
+  width: calc(var(--u) * 0.8);
+  aspect-ratio: 1;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: var(--coque-banque);
+}
+.banque .shiny,
+.cadeau .shiny,
+.scene-e .shiny {
+  display: inline-block;
+  width: 0.7em;
+  height: 0.7em;
+  min-width: 17px;
+  min-height: 17px;
+  background: #ffcf3f;
+  clip-path: polygon(50% 0, 63% 36%, 100% 50%, 63% 64%, 50% 100%, 37% 64%, 0 50%, 37% 36%);
+}
+.banque .place .shiny {
+  background: #fff36b;
+  outline: 0;
+  width: calc(var(--u) * 1.3);
+  height: calc(var(--u) * 1.3);
+  filter: drop-shadow(0 0 1px #000);
+}
+/* Le Pokémon tenu : au clavier il flotte au-dessus de la place, à la souris il suit la main. */
+.porte {
+  position: absolute;
+  z-index: 4;
+  inset: -34% 0 34%;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  filter: drop-shadow(0 calc(var(--u) * 1.1) 4px rgb(0 0 0 / 0.4));
+  animation: b-porte 0.7s ease-in-out infinite alternate;
+}
+.porte img,
+.main-b img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.main-b {
+  position: fixed;
+  z-index: 20;
+  left: 0;
+  top: 0;
+  width: calc(var(--u) * 9);
+  height: calc(var(--u) * 8.4);
+  pointer-events: none;
+  filter: drop-shadow(0 calc(var(--u) * 1) calc(var(--u) * 0.4) rgb(0 0 0 / 0.5));
+}
+html:has(.main-b) * {
+  cursor: grabbing !important;
+}
+
+/* L'étagère : une cartouche par partie. */
+.etagere {
+  grid-column: 1 / -1;
+  position: relative;
+  min-height: 0;
+  margin: 0 calc(var(--marge-b) * -1);
+  width: 100vw;
+  justify-self: center;
+}
+.cartouches-b {
+  position: absolute;
+  inset: calc(var(--u) * -3) 0 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: safe center;
+  gap: calc(var(--u) * 1);
+  padding: calc(var(--u) * 3) var(--marge-b) calc(var(--u) * 2.1);
+  overflow: auto hidden;
+  scrollbar-width: none;
+  pointer-events: none;
+}
+.banque .cartouche-b.cartouche-b {
+  all: unset;
+  position: relative;
+  flex: none;
+  box-sizing: border-box;
+  width: calc(var(--u) * 7.7);
+  height: calc(var(--u) * 8.2);
+  cursor: pointer;
+  pointer-events: auto;
+  color: #fff;
+  transition:
+    translate 0.45s cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 0.3s,
+    filter 0.3s;
+}
+.banque .cartouche-b.gba {
+  width: calc(var(--u) * 10);
+  height: calc(var(--u) * 7.4);
+}
+.cartouche-b > svg:not(.icone) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 calc(var(--u) * 0.2) calc(var(--u) * 0.25) rgb(0 0 0 / 0.45));
+}
+.matieres {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+.cartouche-b .coque {
+  fill: var(--jeu);
+}
+.cartouche-b .arete {
+  fill: none;
+  stroke: color-mix(in srgb, var(--jeu) 45%, #000);
+  stroke-width: 1;
+}
+.cartouche-b .circuit {
+  fill: none;
+  stroke: rgb(255 255 255 / 0.16);
+  stroke-width: 1.4;
+}
+.cartouche-b .ombre,
+.cartouche-b .lumiere {
+  fill: none;
+  stroke: rgb(0 0 0 / 0.38);
+  stroke-width: 1;
+}
+.cartouche-b .lumiere {
+  stroke: rgb(255 255 255 / 0.32);
+}
+.cartouche-b .bandeau {
+  fill: rgb(0 0 0 / 0.2);
+  stroke: rgb(0 0 0 / 0.3);
+  stroke-width: 0.6;
+  filter: drop-shadow(0 0.8px 0 rgb(255 255 255 / 0.3));
+}
+.cartouche-b svg text {
+  fill: color-mix(in srgb, var(--jeu) 62%, #fff);
+  font-size: 8.4px;
+  font-weight: 900;
+  letter-spacing: 1.1px;
+  text-anchor: middle;
+}
+.cartouche-b .creux {
+  fill: rgb(0 0 0 / 0.42);
+  stroke: rgb(255 255 255 / 0.22);
+  stroke-width: 0.8;
+}
+/* L'étiquette : le logo en haut, le Pokémon de la jaquette dessous, jamais l'un sur l'autre. */
+.etiquette-b {
+  position: absolute;
+  inset: 9.6% 8.4% 33.6%;
+  overflow: hidden;
+  display: grid;
+  grid-template-rows: 43% 57%;
+  border-radius: calc(var(--u) * 0.16);
+  background:
+    radial-gradient(62% 44% at 50% 76%, color-mix(in srgb, var(--jeu) 38%, #fff), transparent),
+    linear-gradient(#0d0a18 44%, var(--jeu) 74%);
+}
+.n3ds .etiquette-b {
+  right: 15%;
+}
+.gba .etiquette-b {
+  inset: 23.4% 10.2% 24.5%;
+  grid-template: 100% / 56% 44%;
+  background:
+    radial-gradient(34% 74% at 78% 52%, color-mix(in srgb, var(--jeu) 38%, #fff), transparent),
+    linear-gradient(90deg, #0d0a18 54%, var(--jeu) 82%);
+}
+/* Le vernis */
+.etiquette-b::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(
+    112deg,
+    rgb(255 255 255 / 0.26) 0 24%,
+    rgb(255 255 255 / 0.05) 24.5% 40%,
+    transparent 40.5%
+  );
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.22);
+}
+.etiquette-b > * {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  box-sizing: border-box;
+  object-fit: contain;
+}
+.etiquette-b > :first-child {
+  padding: 4% 5% 0;
+}
+.gba .etiquette-b > :first-child {
+  padding: 3%;
+}
+.etiquette-b > .heros-b {
+  scale: 1.12;
+}
+.etiquette-b > b {
+  display: grid;
+  place-items: center;
+  text-align: center;
+  line-height: 1.05;
+}
+.cartouche-b small {
+  position: absolute;
+  inset: 69.2% 6% auto;
+  overflow: hidden;
+  text-align: center;
+  font-size: max(11px, calc(var(--u) * 0.72));
+  font-weight: 750;
+  line-height: 1.1;
+  text-overflow: ellipsis;
+  text-shadow: 0 1px 0 rgb(0 0 0 / 0.5);
+  white-space: nowrap;
+}
+.cartouche-b.gba small {
+  top: 77%;
+}
+/* Ta banque : une boîte de rangement, pas une cartouche. */
+.banque .cartouche-b.ta-banque {
+  height: calc(var(--u) * 6.8);
+  margin-right: calc(var(--u) * 1.4);
+  --jeu: var(--coque-banque);
+}
+.ta-banque .couvercle {
+  fill: color-mix(in srgb, var(--coque-banque) 78%, #fff);
+}
+.ta-banque .sous-couvercle {
+  fill: rgb(0 0 0 / 0.3);
+}
+.ta-banque > .icone {
+  position: absolute;
+  left: 50%;
+  top: 25%;
+  width: calc(var(--u) * 2.3);
+  height: calc(var(--u) * 2.3);
+  translate: -50% 0;
+}
+.ta-banque > b {
+  position: absolute;
+  inset: 60% 4% auto;
+  text-align: center;
+  line-height: 1.05;
+}
+.banque .cartouche-b.cartouche-b:is(:hover, :focus, .ouverte) {
+  translate: 0 calc(var(--u) * -1.2);
+}
+.banque .cartouche-b.cartouche-b:focus::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border: 3px solid var(--vise);
+}
+.tend .cartouche-b.cartouche-b {
+  translate: 0 calc(var(--u) * -1);
+}
+.banque .tend .cartouche-b.refuse {
+  translate: 0 calc(var(--u) * 2.4);
+  opacity: 0.4;
+  filter: grayscale(1);
+}
+.banque .tend .cartouche-b.visee:not(.refuse) {
+  translate: 0 calc(var(--u) * -2.4);
+}
+.banque .cartouche-b.recoit {
+  animation: b-recoit 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.planche-b {
+  position: absolute;
+  z-index: 3;
+  inset: auto 0 0;
+  height: calc(var(--u) * 3.4);
+  padding: 0 var(--marge-b);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1em;
+  white-space: nowrap;
+  font-size: max(13px, calc(var(--u) * 1.05));
+  font-weight: 700;
+  color: var(--texte);
+  background: var(--planche);
+  border-top: calc(var(--u) * 0.35) solid var(--accent);
+}
+.parties-b {
+  display: flex;
+  gap: 6px;
+  min-width: 0;
+  overflow: auto hidden;
+  scrollbar-width: none;
+}
+.banque .parties-b.parties-b :is(button, .nom) {
+  all: unset;
+  flex: none;
+  box-sizing: border-box;
+  min-width: 3em;
+  max-width: 16em;
+  height: calc(var(--u) * 2.3);
+  padding: 0 0.9em;
+  overflow: hidden;
+  text-align: center;
+  text-overflow: ellipsis;
+  color: var(--texte);
+  background: var(--creux);
+  box-shadow: inset 0 -3px 0 var(--jeu);
+  cursor: pointer;
+  transition: opacity 0.3s;
+}
+.banque .parties-b.parties-b .nom {
+  field-sizing: content;
+  color: #fff;
+  background: color-mix(in srgb, var(--jeu) 84%, #000);
+  cursor: text;
+}
+.banque .parties-b.parties-b :is(.visee, button:hover, button:focus) {
+  color: var(--sur-accent);
+  background: var(--accent);
+}
+.banque .parties-b.parties-b .nom:focus {
+  box-shadow: inset 0 0 0 2px #fff;
+}
+.banque .parties-b.parties-b .refuse {
+  opacity: 0.35;
+}
+.banque .planche-b > button {
+  all: unset;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.banque .planche-b > button:is(:hover, :focus) {
+  color: var(--accent);
+}
+
+@keyframes b-hoche {
+  to {
+    translate: 0 -40%;
+  }
+}
+@keyframes b-porte {
+  to {
+    translate: 0 -5%;
+  }
+}
+@keyframes b-arrive {
+  from {
+    opacity: 0;
+    translate: 0 9%;
+  }
+}
+@keyframes b-vient-droite {
+  from {
+    translate: 100% 0;
+  }
+}
+@keyframes b-vient-gauche {
+  from {
+    translate: -100% 0;
+  }
+}
+@keyframes b-sort-gauche {
+  to {
+    translate: -100% 0;
+  }
+}
+@keyframes b-sort-droite {
+  to {
+    translate: 100% 0;
+  }
+}
+@keyframes b-recoit {
+  25% {
+    translate: 0 calc(var(--u) * 1.6);
+  }
+  60% {
+    translate: 0 calc(var(--u) * -1.6);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .place::after,
+  .porte,
+  .portrait-b .vivant,
+  .page-b,
+  .recoit {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
+
+/* Les fenêtres */
+dialog.fenetre-b {
+  width: min(860px, 100%);
+}
+/* Le décor se choisit à la place de la fiche : la boîte reste visible et change à côté. */
+dialog.decor-b {
+  position: fixed;
+  inset: calc(12px + var(--rang-outils) + 8px) auto auto max(var(--marge-b), calc(50vw - var(--u) * 49.7));
+  width: calc(var(--u) * 38);
+  height: calc(var(--u) * 43);
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 22px 26px;
+  box-sizing: border-box;
+}
+.banque:has(.decor-b) .fiche-b {
+  visibility: hidden;
+}
+dialog.decor-b[open] {
+  display: flex;
+  flex-direction: column;
+}
+dialog.decor-b::backdrop {
+  background: none;
+}
+.decor-b .segments {
+  max-width: none;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  margin-bottom: 10px;
+}
+.banque .decor-b .segments button {
+  padding: 0.35em 0.75em;
+  font-size: max(13px, calc(var(--u) * 0.95));
+}
+.banque .decor-b h2 {
+  margin: 0 0 10px;
+  font-size: calc(var(--u) * 2);
+}
+.fonds-b {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden auto;
+  scrollbar-width: thin;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-content: start;
+  gap: 10px;
+  padding: 5px;
+}
+.banque .fonds-b.fonds-b button {
+  all: unset;
+  cursor: pointer;
+}
+.fonds-b .fond-b {
+  height: auto;
+  aspect-ratio: 144 / 98;
+}
+.banque .fonds-b.fonds-b [aria-current="true"] {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+.banque .fonds-b.fonds-b button:is(:hover, :focus) {
+  outline: 3px solid var(--texte);
+  outline-offset: 2px;
+}
+dialog.envoyer-b {
+  width: min(620px, 100%);
+}
+.envoyer-b .segments {
+  max-width: none;
+  justify-content: flex-start;
+  margin-bottom: 16px;
+}
+.envoyer-b p {
+  margin: 12px 0 0;
+}
+.jeux-b {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 14px;
+}
+.jeux-b li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-left: 14px;
+  border-left: 5px solid var(--jeu);
+}
+.jeux-b strong {
+  font-size: 17px;
+  flex-basis: 100%;
+}
+.jeux-b span {
+  opacity: 0.8;
+}
+.jeux-b button {
+  padding: 7px 14px;
+  font-size: 16px;
+}
+.jeux-b [aria-current="true"] {
+  color: var(--sur-accent);
+  background: var(--accent);
+}
+.fenetre-b .choisis {
+  padding: 6px;
+}
+.trouves svg.oeuf {
+  width: 40px;
+}
+.minis {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 12px;
+  padding: 6px;
+}
+.minis button {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 10px 6px;
+}
+.minis strong {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.minis small {
+  opacity: 0.8;
+}
+.mini {
+  display: grid;
+  grid-template-columns: repeat(6, 13px);
+  gap: 2px;
+}
+.mini i {
+  height: 13px;
+  background: color-mix(in srgb, currentColor 14%, transparent);
+}
+.mini .pris {
+  background: color-mix(in srgb, var(--t) 80%, #fff);
+}
+
+[data-theme="nuit"] .vue-banque {
+  --titre-b: var(--accent);
+  --papier: var(--papier-p, #0e0a1c);
+  --creux: var(--creux-p, #21183f);
+  --planche: var(--plan, #1a1138);
+  --coque-banque: var(--coque-p, #4a33a0);
+  --sur-accent: var(--encre);
+  --vise: var(--accent);
+  --monte: #7ee0a4;
+  --baisse: #ff8f8f;
+  background: var(--fond-p, #05030b);
+}
+[data-theme="nuit"] .vue-banque .decor {
+  display: none;
+}
+[data-theme="nuit"] .banque :is(h2, .portrait-b > strong, .titre-b strong, .titre-b .nom) {
+  font-weight: 900;
+  font-stretch: 112%;
+}
+[data-theme="console"] .vue-banque {
+  --papier: var(--papier-p, #fff);
+  --creux: var(--creux-p, #e6ebf1);
+  --planche: var(--papier-p, #fff);
+  --coque-banque: var(--coque-p, #0b7e9c);
+  --sur-accent: #fff;
+  --vise: var(--anneau);
+  --monte: #16794a;
+  --baisse: #c2371f;
+}
+[data-theme="console"] :is(.fiche-b, .piste-b) {
+  border-radius: 0 0 calc(var(--u) * 2) calc(var(--u) * 2);
+}
+[data-theme="console"] .fiche-b {
+  border-radius: calc(var(--u) * 2);
+}
+[data-theme="console"] .titre-b {
+  overflow: hidden;
+  border-radius: calc(var(--u) * 2) calc(var(--u) * 2) 0 0;
+}
+[data-theme="console"] :is(.types-b span, .attaques-b li, .jauge, .jauge::before, .place > .ailleurs) {
+  border-radius: 99px;
+}
+[data-theme="console"] .banque .outil-b.outil-b {
+  border-radius: 99px;
+}
+[data-theme="console"] .attaques-b li {
+  border-radius: 0 99px 99px 0;
+}
+[data-theme="console"] .minis button {
+  border-radius: 24px;
+}
+[data-theme="pixel"] .vue-banque {
+  --titre-b: var(--accent);
+  --papier: var(--papier-p, #21091f);
+  --creux: var(--plan);
+  --planche: var(--plan);
+  --coque-banque: var(--coque-p, #8d3f79);
+  --sur-accent: var(--encre);
+  --vise: var(--accent);
+  --monte: #9df2b4;
+  --baisse: #ff9a8f;
+}
+[data-theme="pixel"] :is(.fiche-b, .piste-b) {
+  border-radius: 0;
+}
+[data-theme="pixel"] .banque .outils-b h1 {
+  font-size: 36px;
+}
+[data-theme="pixel"] .banque .outil-b.outil-b {
+  font-size: 21px;
+  font-weight: 400;
+}
+[data-theme="pixel"] .fiche-b h2 {
+  font-size: min(calc(var(--u) * 3.8), calc(var(--u) * 64 / var(--lettres)));
+}
+[data-theme="pixel"] .portrait-b > strong {
+  font-size: calc(var(--u) * 3.2);
+}
+[data-theme="pixel"] .banque .onglets-b button,
+[data-theme="pixel"] :is(.barres-b, .stats-b) b {
+  font-size: 1.3em;
+  line-height: 1.1;
+}
+[data-theme="pixel"] .titre-b strong,
+[data-theme="pixel"] .banque .titre-b .nom.nom {
+  font-size: calc(var(--u) * 2.3);
+  font-weight: 400;
+}
+@media (max-width: 1450px) {
+  .banque .outils-b h1 {
+    display: none;
+  }
+  .banque .outil-b.outil-b {
+    padding: 0 9px;
+    font-size: 14px;
+  }
+  [data-theme="pixel"] .banque .outil-b.outil-b {
+    font-size: 18px;
+  }
+}

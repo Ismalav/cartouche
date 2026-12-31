@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { req } from "./aide";
 
 describe("Game Boy Advance", () => {
-  const { dechiffrer, decrire, creer, JEUX } = req("../electron/lib/memoire-gba.cjs");
+  const { dechiffrer, decrire, creer, formeAuCombat, JEUX } = req("../electron/lib/memoire-gba.cjs");
   const { placer } = req("../electron/lib/plan.cjs");
   const { ORDRES } = req("../electron/lib/memoire.cjs");
   const mgba = req("../electron/lib/mgba.cjs");
@@ -48,6 +48,12 @@ describe("Game Boy Advance", () => {
     expect(image()).toBe("25-0-0-0");
     expect(image("512")).toBe("25-0-0-0");
     expect(image("32")).toBe("25-0-0-1");
+  });
+  it("reconnaît la forme de Morphéo à son type", () => {
+    const normal = { t: ["NORMAL"] };
+    expect([0, 10, 11, 15].map((type) => formeAuCombat(351, [type, type], normal))).toEqual([0, 1, 2, 3]);
+    expect(formeAuCombat(351, [10, 10], { t: ["FIRE"] })).toBe(0);
+    expect(formeAuCombat(4, [10, 10], normal)).toBe(0);
   });
   it("refuse un Pokémon abîmé ou absent", () => {
     const b = pokemon(277, 5);

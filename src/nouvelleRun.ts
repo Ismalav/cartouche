@@ -8,22 +8,22 @@ export function commencerRun({
   cle,
   options,
   prereglage,
+  nom,
   demander,
-  toujoursConfirmer = false,
   avant,
 }: {
   etat: Etat;
   cle: string;
   options: Options;
   prereglage: string;
+  nom?: string;
   demander: (question: Question) => void;
-  toujoursConfirmer?: boolean;
   avant?: () => void;
 }) {
   const perdues = remplacees(etat.runs, cle, options);
   const faire = () => {
     avant?.();
-    agir("nouvelleRun", { cle, options, prereglage, remplace: perdues.map((run) => run.id) });
+    agir("nouvelleRun", { cle, options, prereglage, nom, remplace: perdues.map((run) => run.id) });
   };
   const question = { titre: t("Commencer une nouvelle run ?"), oui: t("Nouvelle run"), faire };
   if (perdues.length && etat.reglages.prevenir)
@@ -32,7 +32,5 @@ export function commencerRun({
       texte: phraseEffacer(perdues.map((run) => run.nom)),
       nePlus: () => agir("regler", "prevenir", false),
     });
-  else if (!perdues.length && toujoursConfirmer)
-    demander({ ...question, texte: t`Préréglage : ${prereglage}. Tes autres parties sont gardées.` });
   else faire();
 }

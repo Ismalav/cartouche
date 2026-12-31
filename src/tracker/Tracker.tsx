@@ -80,9 +80,9 @@ export function Tracker({ f: lue, etat, regler }: { f: Fiche | null; etat: Etat;
           <MesFavoris etat={etat} ouvrir={() => setPage({ genre: "favoris" })} />
         </>
       ) : page?.genre === "pokemon" ? (
-        <PagePokemon fiche={fiche} pokemon={pokemon} reglages={reglages} fermer={fermer} />
+        <PagePokemon fiche={fiche} pokemon={pokemon} fermer={fermer} />
       ) : page?.genre === "lieu" && fiche.lieu ? (
-        <PageLieu fiche={fiche} style={reglages.images} fermer={fermer} />
+        <PageLieu fiche={fiche} fermer={fermer} />
       ) : page?.genre === "attaque" ? (
         <PageAttaque
           attaque={page.attaque}
@@ -108,9 +108,7 @@ export function Tracker({ f: lue, etat, regler }: { f: Fiche | null; etat: Etat;
             situer={() => setPage({ genre: "lieu" })}
             ecrire={(e) => setPage({ genre: "note", espece: e.espece, nom: e.nom, texte: e.note })}
           />
-          {reglages.trackerEquipe && fiche.equipe.length > 1 && (
-            <MonEquipe fiche={fiche} style={reglages.images} />
-          )}
+          {reglages.trackerEquipe && fiche.equipe.length > 1 && <MonEquipe fiche={fiche} />}
         </>
       )}
       {reglages.trackerTemps && (

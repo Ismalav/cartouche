@@ -8,7 +8,6 @@ const path = require("path");
 const crypto = require("crypto");
 const { outils } = require("./outils.cjs");
 const runs = require("./runs.cjs");
-const qt = require("./qtconfig.cjs");
 const fenetre = require("./premier-plan.cjs");
 const cadre = require("./cadre.cjs");
 const processus = require("./processus.cjs");
@@ -20,13 +19,14 @@ const { png } = require("./rendu.cjs");
 const { attendre } = require("./util.cjs");
 const { MAC } = require("./plateforme.cjs");
 
-/** Raccourcis de mGBA sur F13 à F16, absentes des claviers. */
+/** Raccourcis de mGBA sur F13 à F17, absentes des claviers. */
 const PAUSE = 0x7c;
 const RAPIDE = 0x7d;
 const PLUS = 0x7e;
 const MOINS = 0x7f;
 /** Sur Mac seulement : Windows coupe le son dans son mélangeur. */
 const MUET = 0x80;
+const BARRE = 0x80;
 
 /** Les raccourcis d'origine de mGBA gêneraient les touches du jeu et ceux de Cartouche. */
 const SANS_TOUCHE = [
@@ -42,7 +42,6 @@ const SANS_TOUCHE = [
   "holdRewind",
   "rewind",
   "frameRewind",
-  "hideMenu",
   "exitFullScreen",
   "fullscreen",
   "screenshot",
@@ -142,6 +141,7 @@ const raccourcis = (script) => ({
     fastForwardUp: "F15",
     fastForwardDown: "F16",
     ...(MAC ? { mute: "F17" } : {}),
+    hideMenu: "F17",
   },
 });
 
@@ -222,6 +222,17 @@ async function appuyer(moi, vk) {
   return auPremierPlan(moi);
 }
 
+const barreAffichee = (moi) => fenetre.hauteurAuDessus(moi.fenetres[0]) > 0;
+
+/**
+ * mGBA montre sa barre de menus à chaque pause, puis ne la recache que dans une fenêtre grande comme
+ * l'écran. Elle arrive un peu après la touche.
+ */
+async function cacherBarre(moi) {
+  for (let i = 0; i < 5 && !barreAffichee(moi); i++) await attendre(40);
+  if (barreAffichee(moi)) await appuyer(moi, BARRE);
+}
+
 /** mGBA a un bouton « accéléré », et une touche pour chaque cran de vitesse en plus ou en moins. */
 const accorder = (moi) =>
   enFile(moi, async () => {
@@ -289,7 +300,7 @@ module.exports = {
   args: (rom) => [rom],
   /** Le son se règle dans le mélangeur de Windows, dès que mGBA y apparaît. */
   async demarrer(moi, vivant) {
-    while (vivant() && !volume.regler(moi.proc.pid, qt.VOLUMES[moi.volume][0], moi.muet)) await attendre(30);
+    while (vivant() && !volume.regler(moi.proc.pid, moi.volume / 100, moi.muet)) await attendre(30);
   },
   async fenetres(moi) {
     const fenetres = fenetre.toutes(moi.proc.pid);
@@ -300,7 +311,10 @@ module.exports = {
   async mesures(moi) {
     if (!moi.tuyau.script) return null;
     const marche = (await moi.tuyau.demander("image", 160)) !== null;
-    if (marche && moi.pret && !juste(moi) && auPremierPlan(moi)) accorder(moi);
+    if (marche && moi.pret && auPremierPlan(moi)) {
+      if (!juste(moi)) accorder(moi);
+      if (barreAffichee(moi)) enFile(moi, () => cacherBarre(moi));
+    }
     return { marche };
   },
   pause: (moi) =>
@@ -310,6 +324,7 @@ module.exports = {
         await attendre(80);
       }
       await appuyer(moi, PAUSE);
+      await cacherBarre(moi);
     }),
   /**
    * L'image telle qu'elle est à l'écran. Cachée, la fenêtre ne se photographie pas : le script donne
@@ -346,9 +361,12 @@ module.exports = {
   son: (moi, actif) => {
     if (MAC) return void enFile(moi, () => appuyer(moi, MUET));
     volume.regler(moi.proc.pid, qt.VOLUMES[moi.volume][0], !actif);
+  redemarrer: async (moi) => (await moi.tuyau.demander("redemarrer", 4000)) === "true",
+  son: (moi, actif) => {
+    volume.regler(moi.proc.pid, moi.volume / 100, !actif);
   },
   volume: (moi) => {
-    volume.regler(moi.proc.pid, qt.VOLUMES[moi.volume][0], moi.muet);
+    volume.regler(moi.proc.pid, moi.volume / 100, moi.muet);
   },
   vitesse: (moi) => {
     accorder(moi);

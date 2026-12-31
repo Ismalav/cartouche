@@ -39,6 +39,7 @@ function demander(quoi, x) {
   });
 }
 
+const poignee = (fen) => Number(fen.getNativeWindowHandle().readBigInt64LE());
 const adresse = (h) => Number(typeof h === "object" ? koffi.address(h) : h);
 
 let cadre = null; // { fen, voir, visible, parent, jeux: [{ h, z }] }
@@ -54,9 +55,14 @@ function poser(forcer) {
   const physique = screen.dipToScreenRect(cadre.fen, contenu);
   const k = physique.width / contenu.width;
   const enPixels = (v) => Math.round(v * k);
-  const plan = placer(contenu.width, contenu.height, cadre.voir());
+  const vue = cadre.voir();
+  const plan = placer(contenu.width, contenu.height, vue);
   const zones = plan.ecrans ?? [plan.jeu];
   const fiche = plan.trou ? plan.fiche : null;
+  // Certains pilotes donnent tout l'écran à un jeu OpenGL qui le remplit : nos messages passent alors
+  // dessous. Un pixel de moins suffit à l'éviter.
+  const hauteurMax = physique.height - (vue.opengl && cadre.fen.isFullScreen() ? 1 : 0);
+  const hauteur = (z) => Math.min(enPixels(z.h), hauteurMax - enPixels(z.y));
   const jeux = cadre.jeux.map((x, i) => {
     const z = (x.z = zones[i]);
     return {
@@ -65,19 +71,23 @@ function poser(forcer) {
         x: physique.x + enPixels(z.x),
         y: physique.y + enPixels(z.y),
         l: enPixels(z.l),
-        h: enPixels(z.h),
+        h: hauteur(z),
       },
       decoupe:
         z && cadre.visible
           ? {
               l: enPixels(z.l),
-              h: enPixels(z.h),
+              h: hauteur(z),
               trou: fiche && [fiche.x, fiche.y, fiche.x + fiche.l, fiche.y + fiche.h].map(enPixels),
             }
           : null,
     };
   });
-  return demander("poser", { parent: cadre.parent, jeux, forcer: !!forcer });
+  return demander("poser", {
+    parent: cadre.parent,
+    jeux,
+    forcer: !!forcer,
+  });
 }
 
 const voiler = (h) => demander("voiler", { h: adresse(h) });
@@ -92,7 +102,7 @@ function attacher(fenetresDuJeu, fen, voir) {
     voir,
     visible: false,
     jeux: fenetresDuJeu.map((h) => ({ h })),
-    parent: Number(fen.getNativeWindowHandle().readBigInt64LE()),
+    parent: poignee(fen),
   };
   fenetresDuJeu.forEach(voiler);
   poser(true);
@@ -100,6 +110,14 @@ function attacher(fenetresDuJeu, fen, voir) {
 
 /** Place d'une fenêtre du jeu, ou null si la disposition ne la montre pas. */
 const zone = (h) => cadre?.jeux.find((x) => x.h === h)?.z ?? null;
+
+/** « emulateur » : le programme du jeu en cours, ou null après la partie. */
+function couvrirEcran(fen, emulateur) {
+  if (!fen || fen.isDestroyed()) return;
+  const parent = poignee(fen);
+  if (!emulateur || !fen.isFullScreen()) return demander("decouvrir", { parent });
+  return demander("couvrir", { parent, programmes: [emulateur, process.pid] });
+}
 
 const viser = async () => {
   if (cadre) await demander("viser", { h: adresse(cadre.jeux[0].h) });
@@ -124,9 +142,10 @@ function cacher() {
  */
 async function detacher() {
   if (!cadre) return;
+  const { parent } = cadre;
   const jeux = cadre.jeux.map((x) => adresse(x.h));
   cadre = null;
-  await demander("detacher", { jeux });
+  await demander("detacher", { parent, jeux });
 }
 
 const oublier = () => {
@@ -142,6 +161,7 @@ module.exports = {
   montrer,
   cacher,
   viser,
+  couvrirEcran,
   detacher,
   oublier,
   visible: () => !!cadre?.visible,

@@ -1,5 +1,10 @@
 [
   {
+    "nom": "ErwanH7",
+    "role": "Son aide sur le projet et auprès des joueurs",
+    "lien": "https://github.com/ErwanH7"
+  },
+  {
     "nom": "Ironmon-Tracker, de Besteon et ses contributeurs",
     "role": "L'affichage du tracker et la lecture des jeux GBA",
     "lien": "https://github.com/besteon/Ironmon-Tracker"
@@ -38,6 +43,21 @@
     "nom": "PKForge, de sofianeelhor",
     "role": "L'inspiration du thème Pixel et de la barre des touches",
     "lien": "https://github.com/sofianeelhor/PKForge"
+  },
+  {
+    "nom": "PKHeX, de Kaphotics et ses contributeurs",
+    "role": "Les sauvegardes et les Pokémon de la banque",
+    "lien": "https://github.com/kwsch/PKHeX"
+  },
+  {
+    "nom": "Trystero, de Dan Motzenbecker",
+    "role": "La liaison directe entre deux joueurs",
+    "lien": "https://github.com/dmotz/trystero"
+  },
+  {
+    "nom": "7-Zip, d'Igor Pavlov",
+    "role": "L'ouverture de l'archive de mGBA sur Windows 10",
+    "lien": "https://github.com/ip7z/7zip"
   },
   {
     "nom": "Simple Icons",

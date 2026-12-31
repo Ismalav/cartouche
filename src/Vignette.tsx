@@ -9,6 +9,9 @@ export const court = (j: Affiche) => (j.famille === "xy" ? j.nom : j.nom.replace
 
 type Affiche = Pick<Jeu, "cle" | "nom"> & Partial<Jeu>;
 
+/** Le Pokémon de sa jaquette. */
+export const adresseHeros = (cle: string) => `etat://visuel/${cle}/heros`;
+
 export const adresseLogo = (j: { cle: string; logo?: string | null }) =>
   `etat://visuel/${j.cle}/logo?${j.logo}`;
 

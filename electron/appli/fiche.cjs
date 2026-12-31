@@ -217,9 +217,7 @@ async function lireFiche() {
 function noterMeneur(run, { equipe }, lue) {
   const meneur = equipe.find((x) => x.pv > 0 && !x.oeuf);
   if (!meneur || !run.options) return;
-  const nom = (
-    lue.donnees.especes[`${meneur.espece}-${meneur.forme ?? 0}`] ?? lue.donnees.especes[meneur.espece]
-  )?.n;
+  const nom = suivi.ficheDe(lue.donnees, meneur)?.n;
   if (!nom || (run.meneur?.niveau === meneur.niveau && run.meneur.n[0] === nom[0])) return;
   runs.modifier(run.id, { meneur: { n: nom, niveau: meneur.niveau } });
 }

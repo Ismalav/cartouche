@@ -2,7 +2,8 @@ const { f32, texte, u16, u32, v3 } = require("./octets.cjs");
 const { image } = require("./textures.cjs");
 const { etages, etat, sommets } = require("./maillage.cjs");
 const { commandes } = require("./commandes.cjs");
-const { CACHES } = require("./pose.cjs");
+const { courbe } = require("./courbe.cjs");
+const { CACHES, IMAGES } = require("./pose.cjs");
 
 function textures7(octets) {
   if (!octets || octets.length < 0x80 || u32(octets, 0) !== 0x15041213) return {};
@@ -236,7 +237,7 @@ function pose7(octets) {
     place += 1 + longueur;
   }
   place = suite;
-  const pose = {};
+  const pose = { [IMAGES]: images };
   for (const nom of noms) {
     let drapeaux = u32(octets, place);
     place += 8;
@@ -249,13 +250,28 @@ function pose7(octets) {
         place += 4;
       } else if (mode === 4 || mode === 5) {
         const nombreCles = u32(octets, place);
-        place += 4 + nombreCles * (images > 255 ? 2 : 1);
-        place = (place + 3) & ~3;
+        const debutCles = place + 4;
+        const cles = Array.from({ length: nombreCles }, (_, j) =>
+          images > 255 ? u16(octets, debutCles + j * 2) : octets[debutCles + j],
+        );
+        place = (debutCles + nombreCles * (images > 255 ? 2 : 1) + 3) & ~3;
+        const lu = place;
         if (mode === 5) {
-          valeur = f32(octets, place);
+          valeur = courbe(
+            cles,
+            (j) => f32(octets, lu + j * 8),
+            (j) => f32(octets, lu + j * 8 + 4),
+          );
           place += nombreCles * 8;
         } else {
-          valeur = (u16(octets, place + 16) / 65535) * f32(octets, place) + f32(octets, place + 4);
+          const court = (j, k) =>
+            (u16(octets, lu + 16 + j * 4 + k * 2) / 65535) * f32(octets, lu + k * 8) +
+            f32(octets, lu + 4 + k * 8);
+          valeur = courbe(
+            cles,
+            (j) => court(j, 0),
+            (j) => court(j, 1),
+          );
           place += 16 + nombreCles * 4;
         }
       }

@@ -28,34 +28,34 @@
       white-space: nowrap;
     }
     .nuit {
-      background: #000;
-      color: #dcd1ff;
-      border: 2px solid #a488ff;
+      background: var(--fond, #000);
+      color: var(--texte, #dcd1ff);
+      border: 2px solid var(--accent, #a488ff);
       border-radius: 26px 0 12px 0;
     }
     .nuit b {
-      color: #a488ff;
+      color: var(--accent, #a488ff);
     }
     .console {
-      background: #fff;
-      color: #2a2e35;
+      background: var(--fond, #fff);
+      color: var(--texte, #2a2e35);
       border-radius: 99px;
     }
     .console b {
-      color: #0b8fb0;
+      color: var(--accent, #0b8fb0);
     }
     .pixel {
       margin: 3px;
-      background: #2a0f29;
-      color: #fff3fa;
+      background: var(--fond, #2a0f29);
+      color: var(--texte, #fff3fa);
       box-shadow:
-        0 -3px #ff9fd2,
-        0 3px #ff9fd2,
-        -3px 0 #ff9fd2,
-        3px 0 #ff9fd2;
+        0 -3px var(--accent, #ff9fd2),
+        0 3px var(--accent, #ff9fd2),
+        -3px 0 var(--accent, #ff9fd2),
+        3px 0 var(--accent, #ff9fd2);
     }
     .pixel b {
-      color: #ff9fd2;
+      color: var(--accent, #ff9fd2);
     }
   </style>
   <div id="b"><span id="t"></span><b id="c"></b><span id="m"></span><b id="l"></b></div>
@@ -71,6 +71,8 @@
         e = await (await fetch("/etat")).json();
       } catch {}
       b.className = (e?.run ? "la " : "") + (e?.theme ?? "nuit");
+      for (const nom of ["fond", "texte", "accent"])
+        b.style.setProperty(`--${nom}`, e?.couleurs?.[nom] ?? "");
       if (!e?.run) return;
       t.textContent = e.run.titre;
       c.textContent = h(e.run.temps);

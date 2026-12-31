@@ -1,4 +1,4 @@
-export type Combinaisons = { clavier: Record<string, string>; manette: Record<string, number | null> };
+export type Combinaisons = { clavier: Record<string, string | null>; manette: Record<string, number | null> };
 export const ACTIONS: [string, string, string, number | null][];
 export const DEPART: Combinaisons;
 export const SELECT: number;

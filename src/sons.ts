@@ -1,8 +1,9 @@
 // Sons fabriqués à la volée, propres à chaque thème. Nuit violette reprend les sons de Cap (lame, métal,
 // koto).
 export type Son = "bouge" | "valide" | "retour" | "page" | "insere" | "erreur";
-const NIVEAUX = { faible: 0.08, moyen: 0.15, fort: 0.3 };
-let niveau = NIVEAUX.moyen;
+/** Les sons des menus restent plus bas que le jeu. */
+const niveauDe = (volume: number) => volume / 300;
+let niveau = niveauDe(45);
 let ctx: AudioContext | null = null;
 let sortie: GainNode;
 let souffleur: AudioBuffer;
@@ -10,10 +11,10 @@ let repos = 0;
 let actif = true;
 let theme = "nuit";
 
-export const reglerSons = (a: boolean, t: string, volume: keyof typeof NIVEAUX) => {
+export const reglerSons = (a: boolean, t: string, volume: number) => {
   actif = a;
   theme = t;
-  niveau = NIVEAUX[volume];
+  niveau = niveauDe(volume);
   if (ctx) sortie.gain.value = niveau;
 };
 
@@ -175,17 +176,95 @@ const MONTEES = {
   platine: [587.33, 739.99, 880, 1174.7, 1480],
 };
 
+let criEnCours: AudioBufferSourceNode | null = null;
+
+const lireCri = async (adresse: string) => {
+  const reponse = await fetch(adresse);
+  return reponse.ok ? reponse.arrayBuffer() : null;
+};
+const crisPrepares = new Map<string, ReturnType<typeof lireCri>>();
+
+/** Lit les cris d'avance, pour qu'ils partent pile au bon moment. Remplace les précédents. */
+export function preparerCris(adresses: string[]) {
+  crisPrepares.clear();
+  for (const adresse of adresses)
+    crisPrepares.set(
+      adresse,
+      lireCri(adresse).catch(() => null),
+    );
+}
+
+/** Le cri d'un Pokémon, lu dans un jeu du joueur. Un nouveau cri coupe le précédent. */
+export async function jouerCri(adresse: string) {
+  if (!actif) return;
+  try {
+    const lu = await (crisPrepares.get(adresse) ?? lireCri(adresse));
+    if (!lu) return;
+    const contexte = pret();
+    const onde = await contexte.decodeAudioData(lu.slice(0));
+    criEnCours?.stop();
+    criEnCours = contexte.createBufferSource();
+    criEnCours.buffer = onde;
+    criEnCours.connect(sortie);
+    criEnCours.start();
+  } catch (erreur) {
+    console.error("Cri :", erreur);
+  }
+}
+
+/** Une note jouée par l'instrument du thème. */
+const noteDuTheme = (t: number, frequence: number, force: number) =>
+  ({ nuit: corde, pixel: (d: number, f: number, v: number) => bip(d, f, v, 0.16), console: bois })[theme]!(
+    t,
+    frequence,
+    force,
+  );
+
+export type SonEchange = "rentre" | "envol" | "croise" | "rebond" | "ouvre" | "arrive" | "shiny";
+const ECHANGE: Record<SonEchange, (t: number) => void> = {
+  rentre: (t) => {
+    souffle(t, 0.5, 5200, 500, 0.5);
+    onde(t, "sine", 1400, 0.35, 0.6, 180);
+    clac(t + 0.88);
+  },
+  envol: (t) => {
+    souffle(t, 1.1, 300, 6500, 0.5);
+    onde(t, "triangle", 180, 0.3, 1.2, 1600);
+  },
+  croise: (t) => {
+    souffle(t, 2.2, 700, 2600, 0.35);
+    [392, 587.33, 783.99, 587.33, 440, 659.25, 880, 659.25].forEach((f, i) =>
+      noteDuTheme(t + i * 0.26, f, 0.4),
+    );
+  },
+  rebond: (t) => bois(t, 150, 0.8, 0.14),
+  ouvre: (t) => {
+    clac(t);
+    souffle(t + 0.08, 0.6, 600, 7000, 0.7);
+    metal(t + 0.12, 0.2);
+  },
+  arrive: (t) =>
+    [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5].forEach((f, i) =>
+      noteDuTheme(t + [0, 0.12, 0.24, 0.36, 0.56, 0.68][i], f, 0.6),
+    ),
+  shiny: (t) => [0, 0.09, 0.18, 0.3].forEach((d, i) => metal(t + d, 0.1 + i * 0.03)),
+};
+
+export function sonEchange(quoi: SonEchange) {
+  if (!actif) return;
+  try {
+    ECHANGE[quoi](pret().currentTime + 0.005);
+  } catch {
+    /* pas de sortie audio */
+  }
+}
+
 export function sonSucces(rang: keyof typeof MONTEES) {
   if (!actif) return;
   try {
     const t = pret().currentTime + 0.02;
-    const note = {
-      nuit: corde,
-      pixel: (d: number, f: number, v: number) => bip(d, f, v, 0.16),
-      console: bois,
-    }[theme]!;
     const montee = MONTEES[rang];
-    montee.forEach((f, i) => note(t + i * 0.09, f, 0.8));
+    montee.forEach((f, i) => noteDuTheme(t + i * 0.09, f, 0.8));
     // La dernière note reste en l'air.
     const fin = t + (montee.length - 1) * 0.09;
     onde(fin, "sine", montee[montee.length - 1], 0.5, 1.3);

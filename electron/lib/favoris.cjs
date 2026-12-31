@@ -98,4 +98,4 @@ function tirage({ id, famille, niveau, starters, especes, favoris }) {
   };
 }
 
-module.exports = { MAX, combien, plafond, refus, valider, tirage };
+module.exports = { MAX, ORIGINE, combien, plafond, refus, valider, tirage };

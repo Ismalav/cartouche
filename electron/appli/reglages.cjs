@@ -10,16 +10,20 @@ const fReglages = path.join(chemins.base, "reglages.json");
 const DEFAUTS = {
   son: true,
   fenetre: false,
-  volume: "moyen",
+  volume: 45,
   theme: "nuit",
+  /** Par thème, ce que le joueur a changé : { accent, fond, lumiere }. */
+  couleurs: {},
   disposition: "large",
   commandes: "auto",
   obs: false,
+  discord: true,
   rendu: "auto",
   langue: "auto",
   fiche: true,
   images: "3d",
   favoris: [],
+  prereglagesCaches: [],
   ordre: [],
   prevenir: true,
   succes: "son",
@@ -44,11 +48,11 @@ const PERMIS = {
   fenetre: [true, false],
   fiche: [true, false],
   images: ["3d", "2d"],
-  volume: ["faible", "moyen", "fort"],
   theme: ["nuit", "console", "pixel"],
   disposition: ["large", "cote", "hybride", "unique"],
   commandes: ["auto", "clavier", "manette"],
   obs: [true, false],
+  discord: [true, false],
   prevenir: [true, false],
   succes: ["son", "muet", "non"],
   trackerTheme: ["classique", "violet", "clair"],
@@ -69,10 +73,20 @@ const PERMIS = {
   langue: ["auto", "fr", "en"],
 };
 
+/** De 0 à 100. Avant la 1.17.0, il n'y avait que trois niveaux. */
+const ANCIENS_VOLUMES = { faible: 20, moyen: 45, fort: 100 };
+const estVolume = (valeur) => Number.isInteger(valeur) && valeur >= 0 && valeur <= 100;
+
+const estPermis = (cle, valeur) => (cle === "volume" ? estVolume(valeur) : !!PERMIS[cle]?.includes(valeur));
+
 const FONDS = ["auto", "image", "partie", "perso", "dessin"];
 
 /** Ce qui est écrit dans le fichier, complété par les valeurs de départ. */
-const enregistres = () => ({ ...DEFAUTS, ...lire(fReglages, {}) });
+function enregistres() {
+  const choisis = { ...DEFAUTS, ...lire(fReglages, {}) };
+  const volume = ANCIENS_VOLUMES[choisis.volume] ?? choisis.volume;
+  return { ...choisis, volume: estVolume(volume) ? volume : DEFAUTS.volume };
+}
 
 const enregistrer = (changes) => ecrire(fReglages, { ...enregistres(), ...changes });
 
@@ -89,18 +103,16 @@ const langueVoulue = () => {
 
 const nouveautesNonLues = () => nouveautes.nonLues(reglages().versionLue, app.getVersion(), langueVoulue());
 
-const marquerNouveautesLues = () => enregistrer({ versionLue: app.getVersion() });
-
 const dossierCaptures = () => path.join(app.getPath("pictures"), "Cartouche");
 
 module.exports = {
   PERMIS,
+  estPermis,
   FONDS,
   enregistres,
   enregistrer,
   reglages,
   langueVoulue,
   nouveautesNonLues,
-  marquerNouveautesLues,
   dossierCaptures,
 };

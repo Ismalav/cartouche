@@ -1,4 +1,3 @@
-import { useEffect, useState } from "react";
 import { IconeType, TYPES } from "../types";
 import { t } from "../../electron/lib/langue.cjs";
 
@@ -38,38 +37,6 @@ export function Pixels({ nom, texte }: { nom: string; texte?: string }) {
         ),
       )}
     </svg>
-  );
-}
-
-/** Le Pokémon, en 3D ou en petit dessin. L'ancien reste affiché jusqu'à ce que le nouveau soit prêt. */
-export function Modele({
-  jeu,
-  nom,
-  texte,
-  style,
-}: {
-  jeu: string;
-  nom: string;
-  texte: string;
-  style: string;
-}) {
-  const src = `etat://modele/${jeu}/${nom}${style === "2d" ? "-2d" : ""}`;
-  const [affiche, setVu] = useState<{ src: string; petit: boolean } | null>(null);
-  useEffect(() => {
-    let monte = true;
-    const i = new Image();
-    // Un dessin de la console se reconnaît à sa taille : il s'agrandit sans flou.
-    i.onload = () => monte && setVu({ src, petit: i.naturalWidth <= 128 });
-    i.onerror = () => monte && setVu(null);
-    i.src = src;
-    return () => {
-      monte = false;
-    };
-  }, [src]);
-  return (
-    <span className="modele">
-      {affiche && <img src={affiche.src} alt={texte} className={affiche.petit ? "dessin" : undefined} />}
-    </span>
   );
 }
 

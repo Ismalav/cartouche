@@ -40,6 +40,21 @@ const GetWindowLongW = user32.func("int32_t __stdcall GetWindowLongW(void* h, in
 /** Une fenêtre ordinaire a une barre de titre ; en plein écran, elle n'en a plus. */
 const aBordure = (h) => (GetWindowLongW(h, -16) & 0x00c00000) !== 0;
 
+const GetWindow = user32.func("void* __stdcall GetWindow(void* h, uint32_t lien)");
+const MapWindowPoints = user32.func(
+  "int __stdcall MapWindowPoints(void* de, void* vers, _Inout_ int32_t* points, uint32_t n)",
+);
+const PREMIER_ENFANT = 5;
+
+/** Hauteur, en pixels, de ce que le programme affiche au-dessus de l'image du jeu. */
+function hauteurAuDessus(fenetre) {
+  const image = GetWindow(fenetre, PREMIER_ENFANT);
+  if (!image) return 0;
+  const coin = [0, 0];
+  MapWindowPoints(image, fenetre, coin, 1);
+  return coin[1];
+}
+
 /** Toutes les fenêtres visibles d'un programme, avec leur titre. */
 function toutes(cible) {
   const trouvees = [];
@@ -182,6 +197,7 @@ const F7 = 0x76;
 module.exports = {
   basEnfonce,
   aBordure,
+  hauteurAuDessus,
   toutes,
   titre,
   presser,

@@ -4,7 +4,7 @@ const { t: dire } = require("./langue.cjs");
 const catalogue = require("./catalogue.cjs");
 const ironmon = require("./ironmon.json");
 const { consoleDe, reglesDe } = require("./familles.cjs");
-const { TOUTES, active, conflits, completer, permis, remplie } = catalogue;
+const { TOUTES, active, conflits, completer, permis, remplie, startersChoisis } = catalogue;
 
 function valider(choisies) {
   if (!choisies || typeof choisies !== "object" || Array.isArray(choisies))
@@ -28,7 +28,7 @@ function traduire(choisies, famille) {
   for (const option of TOUTES) {
     if (!active(option, choisies, famille)) continue;
     const valeur = choisies[option.id];
-    if (option.moteur === "regle") continue;
+    if (option.moteur === "regle" || option.moteur === "starter") continue;
     if (option.moteur === "cartouche") reglagesCartouche.push(`${option.id}=${valeur}`);
     else if (option.moteur === "tweak") {
       if (valeur) reglagesFvx.push(`tweak:${option.id}=true`);
@@ -37,6 +37,8 @@ function traduire(choisies, famille) {
       if (option.actif && valeur) reglagesFvx.push(`${option.actif}=true`);
     }
   }
+  const starters = startersChoisis(choisies, famille);
+  if (starters.length) reglagesCartouche.push(`starters=${starters}`);
   // FVX ne relie que des Pokémon de même courbe d'expérience : sans courbe commune, il ne trouve parfois
   // aucune évolution.
   if (reglagesFvx.includes("EvolutionsMod=RANDOM")) reglagesFvx.push("StandardizeEXPCurves=true");

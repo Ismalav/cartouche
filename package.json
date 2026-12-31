@@ -1,20 +1,21 @@
 {
   "name": "cartouche",
-  "version": "1.14.0",
+  "version": "1.17.1",
   "description": "Menu de console pour jouer à ses propres jeux 3DS, DS et GBA et les randomiser",
   "main": "electron/main.cjs",
   "author": "Ismalav",
   "license": "GPL-3.0-or-later",
   "scripts": {
     "build:java": "node scripts/java.cjs",
+    "build:banque": "node scripts/banque.cjs",
     "build": "vite build",
     "typecheck": "tsc --noEmit",
     "lint": "eslint electron scripts && prettier --check electron src tests scripts",
     "test": "vitest run",
     "start": "vite build && electron .",
     "release": "node scripts/publier.cjs",
-    "dist": "npm run typecheck && npm run lint && npm test && vite build && electron-builder --win dir --config electron-builder.config.cjs && node scripts/installateur.cjs",
     "dist:mac": "install-electron && npm run typecheck && npm run lint && npm test && vite build && electron-builder --mac --publish never --config electron-builder.config.cjs"
+    "dist": "npm run typecheck && npm run lint && npm test && npm run build:banque && vite build && electron-builder --win dir --config electron-builder.config.cjs && node scripts/installateur.cjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
@@ -32,6 +33,7 @@
     "prettier": "^3.10.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "trystero": "^0.27.0",
     "typescript": "^7.1.2",
     "vite": "^8.4.6",
     "vitest": "^5.1.2"

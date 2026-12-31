@@ -1,9 +1,17 @@
 import { compter, region, t } from "../electron/lib/langue.cjs";
 import type { Options } from "../electron/lib/catalogue.cjs";
+import type { CouleursDuTheme } from "../electron/lib/couleurs.cjs";
 import type { Touches } from "../electron/lib/touches.cjs";
 import type { Combinaisons } from "../electron/lib/combinaisons.cjs";
 export type { Options };
-export type Emplacement = { n: number; date: number; temps: number; image: boolean; nom?: string };
+export type Emplacement = {
+  n: number;
+  date: number;
+  temps: number;
+  image: boolean;
+  nom?: string;
+  depassee: boolean;
+};
 export type Limite = { rang: number; total: number; niveau: number; nom: string | null; lieu: string };
 
 export type Run = {
@@ -13,6 +21,7 @@ export type Run = {
   numero?: number;
   prereglage?: string;
   nomPrereglage?: string;
+  mods?: string[];
   options: Options | null;
   strict?: boolean;
   strictLeve?: boolean;
@@ -67,11 +76,13 @@ export type Reglages = {
   son: boolean;
   /** Dans une fenêtre, au lieu du plein écran. */
   fenetre: boolean;
-  volume: "faible" | "moyen" | "fort";
+  volume: number;
   theme: "nuit" | "console" | "pixel";
+  couleurs: Partial<Record<"nuit" | "console" | "pixel", CouleursDuTheme>>;
   disposition: string;
   commandes: string;
   obs: boolean;
+  discord: boolean;
   rendu: string;
   fiche: boolean;
   images: "3d" | "2d";
@@ -79,6 +90,8 @@ export type Reglages = {
   touches: Touches;
   raccourcis: Combinaisons;
   favoris: number[];
+  /** Les préréglages fournis que le joueur a supprimés. */
+  prereglagesCaches: string[];
   /** Ordre des jeux choisi à la main. Vide : le plus joué en premier. */
   ordre: string[];
   trackerTheme: "classique" | "violet" | "clair";
@@ -128,15 +141,25 @@ export type Succes = {
 
 export type Nouveaute = { version: string; points: string[] };
 
+/** « cle » : le secret partagé avec cet ami. « vu » : la dernière fois qu'il était connecté. */
+export type Ami = { id: string; pseudo: string; cle: string; depuis: number; vu: number };
+
+export type EnLigne = { pseudo: string; visible: boolean; amis: Ami[] };
+
 export type Etat = {
+  enligne: EnLigne;
   reglages: Reglages;
   langue: "fr" | "en";
   version: string;
   maj: Maj;
   nouveautes: Nouveaute[];
+  /** Un cadeau attend d'être récupéré. */
+  cadeau: boolean;
   carte: { rendu: string; nom: string | null } | null;
   prets: boolean;
   tache: { texte: string; part: number | null; brasse?: boolean } | null;
+  /** Des touches changées en pleine partie, pas encore lues par l'émulateur. */
+  touchesAReprendre: boolean;
   session: {
     run: string;
     pret: boolean;
@@ -157,7 +180,7 @@ export type Etat = {
     console: "3ds" | "ds" | "gba";
   } | null;
   tirage: Tirage | null;
-  enchaine: boolean;
+  enchaine: { run: string; suivante: boolean } | null;
   mesPrereglages: Prereglage[];
   adresseObs: string;
   supprimees: { dossier: string; nom: string; jeu: string; date: number }[];
@@ -238,7 +261,12 @@ export type Fiche = {
   } | null;
 };
 
-export type Message = { texte: string; genre: "info" | "erreur" };
+export type Message = {
+  texte: string;
+  genre: "info" | "erreur";
+  /** Une partie arrêtée avec Vulkan : on propose de la relancer avec OpenGL. */
+  opengl?: string;
+};
 
 declare global {
   interface Window {
@@ -293,16 +321,28 @@ const ANCIENS: Record<string, string> = {
   hardcore: "Hardcore",
   chaos: "Chaos",
   personnalise: "Personnalisé",
-  normale: "Sans randomisation",
+  normale: "Vanilla",
+  "Sans randomisation": "Vanilla",
 };
 
-export const nomPrereglage = (r: Run) => t(r.nomPrereglage ?? ANCIENS[r.prereglage ?? ""] ?? "Personnalisé");
+export const nomPrereglage = ({ nomPrereglage: nom, prereglage }: Run) =>
+  t(ANCIENS[nom ?? prereglage ?? ""] ?? nom ?? "Personnalisé");
 
 export const quand = (t: number) =>
   new Date(t).toLocaleString(region(), { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
 
 export type Vue =
-  "accueil" | "randomiser" | "sauvegardes" | "options" | "touches" | "statistiques" | "succes";
+  | "accueil"
+  | "nouvelle"
+  | "sauvegardes"
+  | "options"
+  | "touches"
+  | "couleurs"
+  | "statistiques"
+  | "succes"
+  | "banque"
+  | "enligne"
+  | "echange";
 
 export const phraseEffacer = (noms: string[]) =>
   noms.length > 1

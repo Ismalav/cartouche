@@ -10,7 +10,7 @@ const path = require("path");
 const RACINE = path.join(__dirname, "..");
 const sortie = path.join(RACINE, "release");
 const fiche = path.join(sortie, "version.json");
-const { DEPOT } = require("../electron/lib/maj.cjs");
+const { DEPOT, plusRecent } = require("../electron/lib/maj.cjs");
 // « \\n » dans le texte = nouvelle ligne : npm coupe les vraies.
 const [genre, texteFr, texteEn] = process.argv.slice(2);
 const lignes = (texte) => (texte ?? "").replaceAll("\\n", "\n").split("\n").filter(Boolean);
@@ -53,6 +53,14 @@ const version = /^\d+\.\d+\.\d+$/.test(genre ?? "")
 if (!version || !fr.length || fr.length !== en.length) {
   console.error(
     'Utilisation : npm run release -- patch|minor|major|1.2.3 "Ce qui change" "What changed"  puis : npm run release -- envoyer',
+  );
+  process.exit(1);
+}
+
+const enAvance = require("../electron/lib/cadeaux.json").find((c) => plusRecent(c.version, version));
+if (enAvance) {
+  console.error(
+    `Le cadeau de la ${enAvance.version} ne sortirait pas : change sa version dans cadeaux.json.`,
   );
   process.exit(1);
 }

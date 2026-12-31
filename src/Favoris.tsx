@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { PetiteImage } from "./Pokemon";
 import { agir } from "./pont";
 import { combien, refus } from "../electron/lib/favoris.cjs";
 import { t } from "../electron/lib/langue.cjs";
@@ -48,7 +49,7 @@ export function Favoris({
   const plein = choisis.length >= max;
   const trouves = tout ? chercher(tout.l, texte, choisis) : [];
   const poser = (l: number[]) => agir("reglerFavoris", l);
-  const image = (e: Espece) => <img alt="" src={`etat://modele/${tout!.jeu}/${e.id}-0-0-0`} />;
+  const image = (e: Espece) => <PetiteImage jeu={tout!.jeu} nom={`${e.id}-0-0-0`} />;
   return (
     <dialog ref={boite} onClose={fermer} className="favoris">
       <h2>{t("Mes favoris IronMon")}</h2>

@@ -23,7 +23,6 @@ const LISSAGES: Record<string, () => Lissages> = {
   ],
   "3ds": () => [
     ["aucun", t("Aucun")],
-    ["anime4k", "Anime4K"],
     ["bicubique", t("Bicubique")],
     ["scaleforce", "ScaleForce"],
     ["xbrz", "xBRZ"],

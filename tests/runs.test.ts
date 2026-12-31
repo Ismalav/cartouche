@@ -4,6 +4,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { base, req } from "./aide";
 
 const runs = req("../electron/lib/runs.cjs");
+const relance = req("../electron/lib/relance.cjs");
 
 describe("Isolation des runs", () => {
   const titre = "00040000001B5000";
@@ -45,6 +46,14 @@ describe("Isolation des runs", () => {
     });
     expect(() => runs.verifierEtat(b, 1)).toThrow(/autre version/);
   });
+  it("oublie la reprise quand son fichier disparaît ou quand le joueur la supprime", () => {
+    const run = runs.modifier("run-a", { reprise: true });
+    expect(runs.reprisePresente(run)).toBe(false);
+    poser(run, runs.REPRISE);
+    expect(runs.reprisePresente(run)).toBe(true);
+    runs.supprimerEtat(run, runs.REPRISE);
+    expect(runs.obtenir("run-a").reprise).toBe(false);
+  });
   it("renomme une sauvegarde sans la rendre illisible", () => {
     runs.renommerEtat(a, 1, "  Avant l'arène  ");
     expect(runs.emplacements(a)[0].nom).toBe("Avant l'arène");
@@ -58,6 +67,28 @@ describe("Isolation des runs", () => {
     expect(runs.lister().length).toBe(1);
     runs.restaurer(runs.supprimees()[0].dossier);
     expect(runs.verifierEtat(runs.obtenir("run-a"), 1)).toBeTruthy();
+  });
+  it("montre les autres runs quand l'une d'elles est abîmée", () => {
+    const abimee = path.join(base, "runs/run-abimee");
+    fs.mkdirSync(abimee);
+    fs.writeFileSync(path.join(abimee, "run.json"), "\0\0\0");
+    expect(runs.lister().map((r: any) => r.id)).toEqual(expect.arrayContaining(["run-a", "run-b"]));
+    expect(() => runs.obtenir("run-abimee")).toThrow(/illisible/);
+    fs.rmSync(abimee, { recursive: true });
+  });
+  it("prend la sauvegarde la plus récente quand la ROM a été renommée", () => {
+    const run = { id: "run-gba", jeu: "emeraude", titre: "BPE" };
+    const saves = path.join(runs.dossierUser(run.id), "saves");
+    expect(relance.fichierSauvegarde(run)).toBe(null);
+    fs.mkdirSync(saves, { recursive: true });
+    for (const [nom, date] of [
+      ["ancienne.sav", 1000],
+      ["jeu.sav", 2000],
+    ] as const) {
+      fs.writeFileSync(path.join(saves, nom), "");
+      fs.utimesSync(path.join(saves, nom), date, date);
+    }
+    expect(relance.fichierSauvegarde(run)).toBe(path.join(saves, "jeu.sav"));
   });
   it("refuse un identifiant qui sort du dossier", () => expect(() => runs.dossier("../x")).toThrow());
 });

@@ -6,18 +6,18 @@
 
 <p align="center">Tes jeux Pokémon 3DS, DS et GBA dans un menu de console, sur Windows et Mac.<br>Une run randomisée en un clic, l'IronMon avec sa fiche à côté du jeu, à la manette ou au clavier.</p>
 
-<p align="center"><a href="https://discord.gg/yMKKBxzg2J"><b>Rejoindre le Discord</b></a></p>
+<p align="center"><a href="https://discord.gg/yXTdvHwZBx"><b>Rejoindre le Discord</b></a></p>
 
 > [!IMPORTANT]
 > **Cartouche ne contient aucun jeu ni aucune ROM, et n'en fournira jamais.** Il te faut la copie d'un jeu que tu possèdes. Merci de ne pas demander de ROM ni de lien ici.
 
 ![L'accueil de Cartouche, thème Nuit violette](docs/fr/accueil.jpg)
 
-| En jeu | En combat |
-| --- | --- |
+| En jeu                                                 | En combat                                                      |
+| ------------------------------------------------------ | -------------------------------------------------------------- |
 | ![Le jeu avec la fiche du Pokémon](docs/fr/partie.jpg) | ![Un combat avec la fiche de l'adversaire](docs/fr/combat.jpg) |
-| **Randomiser** | **Le menu, avec les règles** |
-| ![L'écran Randomiser](docs/fr/randomiser.jpg) | ![Le menu pendant une partie](docs/fr/menu.jpg) |
+| **Nouvelle partie**                                    | **Le menu, avec les règles**                                   |
+| ![L'écran Nouvelle partie](docs/fr/randomiser.jpg)     | ![Le menu pendant une partie](docs/fr/menu.jpg)                |
 
 ## Installer
 
@@ -40,28 +40,33 @@ Fichiers acceptés : `.gba` pour la Game Boy Advance, `.nds` pour la DS, `.3ds`,
 ## Ce que fait Cartouche
 
 - **Un dossier, tous tes jeux.** Cartouche fouille les sous-dossiers et range ce qu'il trouve par console. Un jeu n'apparaît que si sa ROM est là.
-- **Une run en un clic.** Léger, Nuzlocke, Hardcore, Chaos ou IronMon. Plus de 100 réglages se cachent derrière « Régler en détail » : espèces, types, attaques, dresseurs, objets, dialogues, bâtiments, taux de shiny.
+- **Le jeu d'origine ou randomisé.** Vanilla pour jouer sans rien changer. Sinon Léger, Nuzlocke, Hardcore, Chaos ou IronMon. Plus de 100 réglages se cachent derrière « Régler en détail » : espèces, types, attaques, dresseurs, objets, dialogues, bâtiments, taux de shiny.
 - **Tes préréglages.** Modifie les nôtres ou crée les tiens. Un code les envoie à un ami : mêmes réglages, mais chacun sa run.
 - **Le jeu dans l'application.** Échap ouvre le menu par-dessus la partie : sauvegardes, vitesse, son, nouvelle tentative.
 - **L'image au choix.** Celle de la console, ou plus nette et lissée. Chaque jeu a son réglage, modifiable en pleine partie.
 - **Des runs bien rangées.** Chaque run a son dossier. Les sauvegardes ne se mélangent jamais.
+- **Tes anciennes sauvegardes.** Importe celles d'un autre émulateur et reprends où tu en étais.
+- **Des mods 3DS.** Ajoute les tiens en créant une partie.
+- **Une banque.** Vois les Pokémon de toutes tes parties, garde ceux que tu veux dans des boîtes à part, et envoie-les dans un jeu de la même génération ou plus récent. Une copie de la sauvegarde est faite avant chaque envoi.
+- **Des cadeaux.** Certaines mises à jour offrent un Pokémon, en hommage aux distributions d'autrefois.
+- **En ligne.** Échange des Pokémon de ta banque avec un ami, grâce à un code. Ni compte ni serveur : vos deux PC se parlent directement.
 - **Pour les vidéos.** Tentatives, chrono, morts, mode strict, et un affichage pour OBS.
-- **À ta façon.** Trois thèmes, français ou anglais, touches au choix. En bas de chaque menu, les touches utiles sont toujours affichées.
+- **À ta façon.** Trois thèmes avec tes propres couleurs, français ou anglais, touches au choix, statut Discord. En bas de chaque menu, les touches utiles sont toujours affichées.
 
-| Thème Console | Thème Pixel |
-| --- | --- |
+| Thème Console                                            | Thème Pixel                                          |
+| -------------------------------------------------------- | ---------------------------------------------------- |
 | ![L'accueil, thème Console](docs/fr/accueil-console.jpg) | ![L'accueil, thème Pixel](docs/fr/accueil-pixel.jpg) |
 
 ## IronMon
 
 Presque tout est au hasard, les adversaires sont bien plus forts et la mort est définitive. Cartouche reprend les réglages de la communauté pour chaque jeu, et rappelle les règles pendant la partie.
 
-| Difficulté | En bref |
-| --- | --- |
-| Standard | Une capture par route, la mort est définitive |
-| Ultimate | 6 Pokémon pour toute la run, des arènes sans retour |
-| Kaizo | Un seul Pokémon à la fois, aucun K.O. sauvage |
-| Survival | Kaizo, avec 10 soins au Centre Pokémon en tout |
+| Difficulté | En bref                                             |
+| ---------- | --------------------------------------------------- |
+| Standard   | Une capture par route, la mort est définitive       |
+| Ultimate   | 6 Pokémon pour toute la run, des arènes sans retour |
+| Kaizo      | Un seul Pokémon à la fois, aucun K.O. sauvage       |
+| Survival   | Kaizo, avec 10 soins au Centre Pokémon en tout      |
 
 - **La fiche** reprend l'affichage d'Ironmon-Tracker, le tracker d'origine de l'IronMon, pour les jeux GBA, DS et 3DS : statistiques, nature, talent, objet, soins du sac, attaques et badges. Le lieu et les Pokémon sauvages que tu y as vus, tes favoris et tes notes y sont aussi. En combat, l'adversaire prend sa place, avec ses attaques au fur et à mesure. Clique sur un Pokémon ou une attaque pour ses détails.
 - **Tes favoris** : 4 à 7 selon le jeu, dont un seul légendaire. Si l'un d'eux est proposé comme starter, Cartouche te le dit. Sinon, le hasard choisit, sans rien révéler.
@@ -74,15 +79,15 @@ Presque tout est au hasard, les adversaires sont bien plus forts et la mort est 
 
 ## Jeux
 
-| Jeu | État |
-| --- | --- |
-| **3DS** : Soleil, Ultra-Soleil, Y, Rubis Oméga | Essayés |
-| **3DS** : Lune, Ultra-Lune, X, Saphir Alpha | Devraient marcher, pas encore essayés |
-| **DS** : Platine, Noir, Noir 2 | Essayés |
-| **DS** : Diamant, Perle, HeartGold, SoulSilver, Blanc, Blanc 2 | Devraient marcher, pas encore essayés |
-| **GBA** : Émeraude, Rouge Feu | Essayés |
-| **GBA** : Rubis, Saphir, Vert Feuille | Devraient marcher, pas encore essayés |
-| Game Boy, Switch | Reconnus et rangés dans le menu, pas encore jouables |
+| Jeu                                                            | État                                                 |
+| -------------------------------------------------------------- | ---------------------------------------------------- |
+| **3DS** : Soleil, Ultra-Soleil, Y, Rubis Oméga                 | Essayés                                              |
+| **3DS** : Lune, Ultra-Lune, X, Saphir Alpha                    | Devraient marcher, pas encore essayés                |
+| **DS** : Platine, Noir, Noir 2                                 | Essayés                                              |
+| **DS** : Diamant, Perle, HeartGold, SoulSilver, Blanc, Blanc 2 | Devraient marcher, pas encore essayés                |
+| **GBA** : Émeraude, Rouge Feu                                  | Essayés                                              |
+| **GBA** : Rubis, Saphir, Vert Feuille                          | Devraient marcher, pas encore essayés                |
+| Game Boy, Switch                                               | Reconnus et rangés dans le menu, pas encore jouables |
 
 ## En savoir plus
 
@@ -99,9 +104,14 @@ Téléchargés au premier lancement depuis leurs dépôts officiels, et vérifi�
 - [Azahar](https://github.com/azahar-emu/azahar), émulateur 3DS, GPL-3.0
 - [melonDS](https://github.com/melonDS-emu/melonDS), émulateur DS, GPL-3.0
 - [mGBA](https://github.com/mgba-emu/mgba), émulateur GBA, MPL-2.0
+- [7-Zip](https://github.com/ip7z/7zip) d'Igor Pavlov, LGPL-2.1, ouvre l'archive de mGBA sur Windows 10
 - [Universal Pokemon Randomizer FVX](https://github.com/upr-fvx/universal-pokemon-randomizer-fvx), GPL-3.0
 
 Le mélange des bâtiments et des dialogues et le taux de shiny sont propres à Cartouche.
+
+## Contributeurs
+
+- [ErwanH7](https://github.com/ErwanH7) : aide sur le projet et auprès des joueurs.
 
 ## Remerciements
 
@@ -110,6 +120,8 @@ Le mélange des bâtiments et des dialogues et le taux de shiny sont propres à 
 - [Citra-Tracker-v2](https://github.com/kcblack42/Citra-Tracker-v2) de kcblack42 a aidé à trouver où les jeux rangent l'équipe, les combats et les badges en mémoire.
 - [NDS-Ironmon-Tracker](https://github.com/Brian0255/NDS-Ironmon-Tracker) de Brian0255 a aidé à faire de même pour la DS, et à savoir où est le joueur.
 - [PKForge](https://github.com/sofianeelhor/PKForge) de sofianeelhor a inspiré le thème Pixel et la barre des touches.
+- [PKHeX](https://github.com/kwsch/PKHeX) de Kaphotics et ses contributeurs, licence GPL-3.0, lit les sauvegardes et y pose les Pokémon pour la banque.
+- [Trystero](https://github.com/dmotz/trystero) de Dan Motzenbecker, licence MIT, relie les deux joueurs en ligne.
 - Polices : [Archivo](https://github.com/Omnibus-Type/Archivo) et [M PLUS Rounded 1c](https://fonts.google.com/specimen/M+PLUS+Rounded+1c), [DotGothic16](https://fonts.google.com/specimen/DotGothic16) et [Jersey 10](https://fonts.google.com/specimen/Jersey+10), licence OFL.
 - Construit avec [Electron](https://github.com/electron/electron), [React](https://github.com/facebook/react), [Vite](https://github.com/vitejs/vite) et [Koffi](https://koffi.dev).
 - [SPICA](https://github.com/gdkchan/SPICA) de gdkchan a permis de comprendre les modèles 3D des jeux.
@@ -117,7 +129,7 @@ Le mélange des bâtiments et des dialogues et le taux de shiny sont propres à 
 
 ## Compiler
 
-Node 24 et un JDK 25 (dossier `.jdk` ou variable `CARTOUCHE_JDK`).
+Node 24 et un JDK 25 (dossier `.jdk` ou variable `CARTOUCHE_JDK`). Pour la banque, le SDK .NET 10 (dossier `.dotnet` ou installé).
 
 ```
 npm install
@@ -127,6 +139,8 @@ npm test           # vérifier
 npm run build:java # recompiler l'outil Java
 npm run dist       # fabriquer l'installateur Windows
 npm run dist:mac   # fabriquer le .dmg, sur un Mac
+npm run build:banque # compiler l'outil de la banque
+npm run dist       # fabriquer l'installateur
 npm run release -- minor "Ce qui change" "What changed"  # nouvelle version, proposée par l'appli installée sur ce PC
 npm run release -- envoyer                # la mettre en ligne sur GitHub
 ```

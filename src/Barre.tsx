@@ -11,6 +11,8 @@ const SUIVIS = [
   "data-y",
   "data-start",
   "data-pages",
+  "data-onglets",
+  "data-cri",
   "data-retour",
   "data-couche",
 ];
@@ -59,7 +61,7 @@ export function Barre({ entree, langue }: { entree: Entree; langue: string }) {
       {liste
         .filter((a) => !manette || a.boutons.length)
         .map((aide) => (
-          <span key={aide.texte} onClick={() => aide.faire()}>
+          <span key={aide.touches[0]} onClick={() => aide.faire()}>
             {(manette ? aide.boutons.map(nomBouton) : aide.touches.map(nomTouche)).map((k) => (
               <kbd key={k}>{k}</kbd>
             ))}

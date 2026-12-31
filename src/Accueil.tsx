@@ -1,10 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { agir, duree, nomPrereglage, pluriel, type Etat, type Jeu, type Question, type Vue } from "./pont";
+import { agir, duree, nomPrereglage, pluriel, type Etat, type Jeu, type Vue } from "./pont";
 import { t } from "../electron/lib/langue.cjs";
 import { adresseLogo, court, Vignette } from "./Vignette";
 import { jeuxDe } from "./Dossier";
 import { Icone } from "./icones";
-import { commencerRun } from "./nouvelleRun";
 import { son } from "./sons";
 
 export function Accueil({
@@ -12,37 +11,24 @@ export function Accueil({
   jeu,
   setCle,
   aller,
-  demander,
   choisir,
 }: {
   etat: Etat;
   jeu: Jeu;
   setCle: (c: string) => void;
   aller: (v: Vue) => void;
-  demander: (q: Question) => void;
   choisir: () => void;
 }) {
   const runs = etat.runs.filter((r) => r.jeu === jeu.cle);
   const jouables = runs.filter((x) => !x.allegee);
   const derniere = [...jouables].sort((a, b) => (b.jouee ?? 0) - (a.jouee ?? 0))[0];
-  const modele = runs.filter((x) => x.options).sort((a, b) => (b.jouee ?? b.creee) - (a.jouee ?? a.creee))[0];
   const tentatives = Math.max(0, ...runs.map((x) => (x.options ? (x.numero ?? 0) : 0)));
-  const nouvelle = () => {
-    if (!modele?.options) return aller("randomiser");
-    commencerRun({
-      etat,
-      cle: jeu.cle,
-      options: modele.options,
-      prereglage: nomPrereglage(modele),
-      demander,
-      toujoursConfirmer: true,
-    });
-  };
   const actions: [string, string, boolean, () => void][] = [
     ["continuer", t("Continuer"), !!derniere, () => agir("jouer", derniere.id)],
-    ["nouvelle", t("Nouvelle run"), true, nouvelle],
-    ["randomiser", t("Randomiser"), true, () => aller("randomiser")],
-    ["sauvegardes", t("Sauvegardes"), !!jouables.length, () => aller("sauvegardes")],
+    ["nouvelle", t("Nouvelle partie"), true, () => aller("nouvelle")],
+    ["sauvegardes", t("Sauvegardes"), true, () => aller("sauvegardes")],
+    ["banque", t("Banque"), true, () => aller("banque")],
+    ["enligne", t("En ligne"), true, () => aller("enligne")],
     ...(etat.reglages.succes === "non"
       ? []
       : [["succes", t("Succès"), true, () => aller("succes")] as [string, string, boolean, () => void]]),
@@ -58,7 +44,7 @@ export function Accueil({
         </h1>
         <p>
           {derniere
-            ? t`${derniere.nom}, ${nomPrereglage(derniere)}, ${duree(derniere.temps)} de jeu, ${pluriel(derniere.morts, "mort")}`
+            ? t`${derniere.options ? `${derniere.nom}, ${nomPrereglage(derniere)}` : derniere.nom}, ${duree(derniere.temps)} de jeu, ${pluriel(derniere.morts, "mort")}`
             : t("Aucune partie pour le moment")}
         </p>
         {tentatives > 1 && <p>{t`${tentatives} tentatives sur ce jeu`}</p>}
@@ -187,7 +173,9 @@ function Tuiles({ etat, jeu, setCle }: { etat: Etat; jeu: Jeu; setCle: (c: strin
  */
 export function Machine({ etat, jeu, theme }: { etat: Etat; jeu?: Jeu; theme: string }) {
   const session = etat.session;
-  const sien = etat.jeux.find((j) => j.cle === etat.runs.find((x) => x.id === session?.run)?.jeu) ?? jeu;
+  const run = session?.run ?? etat.enchaine?.run;
+  const sien = etat.jeux.find((j) => j.cle === etat.runs.find((x) => x.id === run)?.jeu) ?? jeu;
+  const attente = etat.enchaine?.suivante ? t("Nouvelle tentative") : t("Reprise de la partie");
   useEffect(() => {
     if (session && !session.fin) son("insere");
   }, [!!session]);
@@ -208,7 +196,7 @@ export function Machine({ etat, jeu, theme }: { etat: Etat; jeu?: Jeu; theme: st
             ? t("Sauvegarde et fermeture du jeu")
             : session
               ? t("Le jeu démarre")
-              : (etat.tache?.texte ?? t("Nouvelle tentative"))}
+              : (etat.tache?.texte ?? attente)}
         </h2>
         <progress max={1} value={session?.pret === false ? 1 : (etat.tache?.part ?? undefined)} />
       </div>

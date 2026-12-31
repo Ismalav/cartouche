@@ -67,6 +67,18 @@ const total = (s) => s.reduce((a, b) => a + b, 0);
  */
 const ancienne = (famille, ironmon) => generation(famille) < 6 && (!ironmon || ironmon === "non");
 
+/** Les jeux d'avant Noir et Blanc ne rangent pas ces formes parmi leurs espèces. */
+const TYPES_DE_MORPHEO = { "351-1": ["FIRE"], "351-2": ["WATER"], "351-3": ["ICE"] };
+
+/** Une forme prise au combat apprend les mêmes attaques que le Pokémon : le jeu ne les répète pas toujours. */
+function ficheDe(donnees, { espece, forme = 0 }) {
+  const base = donnees.especes[espece];
+  const nom = `${espece}-${forme}`;
+  const deLaForme = donnees.especes[nom];
+  if (deLaForme) return deLaForme.a?.length ? deLaForme : { ...deLaForme, a: base?.a };
+  return base && TYPES_DE_MORPHEO[nom] ? { ...base, t: TYPES_DE_MORPHEO[nom] } : base;
+}
+
 const efficaciteDe = (vieux) => (a, d) =>
   efficacite(a, d) * (vieux && (a === "GHOST" || a === "DARK") && d.includes("STEEL") ? 0.5 : 1);
 
@@ -216,8 +228,7 @@ function decrire(
   { objets, rencontres = {}, famille, ironmon, chromatiques, badges = null, lieu = null, lieux = {} } = {},
 ) {
   const colonne = langue() === "en" ? 1 : 0;
-  const ficheDe = (p) => donnees.especes[`${p.espece}-${p.forme ?? 0}`] ?? donnees.especes[p.espece];
-  const nom = (p) => ficheDe(p)?.n[colonne] ?? `n° ${p.espece}`;
+  const nom = (p) => ficheDe(donnees, p)?.n[colonne] ?? `n° ${p.espece}`;
   const effet = efficaciteDe(ancienne(famille, ironmon));
   const attaque = (lue, contre) => {
     const infos = donnees.attaques[lue.id];
@@ -245,8 +256,10 @@ function decrire(
   if (!pokemon) return null;
   const combattant = combat?.moi[i];
   const adversaire = combat?.eux[surLeTerrain(memoire, 1, combat.eux)];
-  const fiche = ficheDe(pokemon);
-  const ficheAdverse = adversaire && ficheDe(adversaire);
+  const visible = { ...pokemon, forme: combattant?.forme ?? pokemon.forme };
+  const fiche = ficheDe(donnees, visible);
+  const ficheHorsCombat = ficheDe(donnees, pokemon);
+  const ficheAdverse = adversaire && ficheDe(donnees, adversaire);
   const apprend = (x, niveau) =>
     sur && x?.a
       ? {
@@ -295,7 +308,7 @@ function decrire(
       .map((x) => {
         const place = equipe.indexOf(x);
         return {
-          image: image(x),
+          image: image({ ...x, forme: combat?.moi[place]?.forme ?? x.forme }),
           nom: nom(x),
           niveau: combat?.moi[place]?.niveau ?? x.niveau,
           pv: combat?.moi[place]?.pv ?? x.pv,
@@ -305,14 +318,14 @@ function decrire(
       }),
     moi: {
       sexe: sexe(pokemon),
-      image: image(pokemon),
+      image: image(visible),
       nom: nom(pokemon),
       niveau: combattant?.niveau ?? pokemon.niveau,
       pv: combattant?.pv ?? pokemon.pv,
       pvMax,
       types: sur ? (fiche?.t ?? []) : [],
       talent: donnees.talents[combattant?.talent ?? pokemon.talent]?.[colonne] ?? "",
-      stats: [pvMax, ...pokemon.stats.slice(1)],
+      stats: combattant?.stats ?? [pvMax, ...pokemon.stats.slice(1)],
       base: sur && fiche ? fiche.s : null,
       total: sur && fiche ? total(fiche.s) : null,
       nature: nature(pokemon.nature),
@@ -323,14 +336,14 @@ function decrire(
       defenses: defensesDe(fiche),
       ...apprend(fiche, combattant?.niveau ?? pokemon.niveau),
       alerte:
-        sur && fiche
+        sur && ficheHorsCombat
           ? alerte({
               famille,
               niveau: ironmon,
-              talent: combattant?.talent ?? pokemon.talent,
-              nomTalent: donnees.talents[combattant?.talent ?? pokemon.talent]?.[colonne] ?? "",
-              total: total(fiche.s),
-              evolue: !!fiche.e?.length,
+              talent: pokemon.talent,
+              nomTalent: donnees.talents[pokemon.talent]?.[colonne] ?? "",
+              total: total(ficheHorsCombat.s),
+              evolue: !!ficheHorsCombat.e?.length,
             })
           : null,
       objet: objet ? (objets?.objets[objet]?.[colonne] ?? null) : null,
@@ -372,10 +385,7 @@ function decrire(
   };
 }
 
-const nomDe = (p, donnees) =>
-  (donnees.especes[`${p.espece}-${p.forme ?? 0}`] ?? donnees.especes[p.espece])?.n[
-    langue() === "en" ? 1 : 0
-  ] ?? "";
+const nomDe = (p, donnees) => ficheDe(donnees, p)?.n[langue() === "en" ? 1 : 0] ?? "";
 
 /**
  * Les Pokémon tombés depuis le dernier passage, une seule fois chacun. « deja » : ceux déjà comptés dans
@@ -425,6 +435,7 @@ module.exports = {
   TABLE,
   efficacite,
   efficaciteDe,
+  ficheDe,
   ancienne,
   nature,
   nouvelle,

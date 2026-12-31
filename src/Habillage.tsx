@@ -3,6 +3,7 @@ import { son } from "./sons";
 import { animer } from "./scene";
 import { region, t } from "../electron/lib/langue.cjs";
 import { agir, type Etat, type Nouveaute, type Question } from "./pont";
+import { Cadeau, useCadeaux } from "./Cadeau";
 import { Dialogue } from "./Dossier";
 
 const calme = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -49,6 +50,7 @@ export const phraseMaj = (maj: Etat["maj"]) =>
 
 /** Ce que la mise à jour a changé, montré une fois au premier lancement. */
 export function QuoiDeNeuf({ versions, fermer }: { versions: Nouveaute[]; fermer: () => void }) {
+  const { offerts, reste, recuperer } = useCadeaux();
   return (
     <Dialogue fermer={fermer}>
       {(clore) => (
@@ -58,6 +60,11 @@ export function QuoiDeNeuf({ versions, fermer }: { versions: Nouveaute[]; fermer
             {versions.map(({ version, points }) => (
               <section key={version}>
                 <h3>{t`Version ${version}`}</h3>
+                {offerts
+                  .filter((cadeau) => cadeau.version === version)
+                  .map((cadeau) => (
+                    <Cadeau key={version} cadeau={cadeau} recuperer={() => recuperer(version)} />
+                  ))}
                 <ul>
                   {points.map((point) => (
                     <li key={point}>{point}</li>
@@ -67,8 +74,8 @@ export function QuoiDeNeuf({ versions, fermer }: { versions: Nouveaute[]; fermer
             ))}
           </div>
           <div className="barre">
-            <button data-premier data-retour className="fort" onClick={clore}>
-              {t("Fermer")}
+            <button data-premier data-retour className={reste ? undefined : "fort"} onClick={clore}>
+              {reste ? t("Plus tard") : t("Fermer")}
             </button>
           </div>
         </>

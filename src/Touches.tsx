@@ -62,7 +62,7 @@ export function PageTouches({ etat, fermer }: { etat: Etat; fermer: () => void }
           {t("Remettre d'origine")}
         </button>
       </div>
-      <p className="consigne">{t("Au prochain lancement du jeu.")}</p>
+      {!etat.session && <p className="consigne">{t("Au prochain lancement du jeu.")}</p>}
       {mode === "manette" && (
         <div className="ligne">
           <div>
@@ -126,6 +126,15 @@ export function PageTouches({ etat, fermer }: { etat: Etat; fermer: () => void }
         <button data-retour onClick={fermer}>
           {t("Retour")}
         </button>
+        {etat.touchesAReprendre && (
+          <button
+            className="fort"
+            data-start={t("Appliquer les touches")}
+            onClick={() => agir("appliquerReglages")}
+          >
+            {t("Appliquer les touches")}
+          </button>
+        )}
       </div>
       {attente && (
         <Attente
@@ -134,7 +143,9 @@ export function PageTouches({ etat, fermer }: { etat: Etat; fermer: () => void }
           lire={(evenement) => {
             const code = codeClavier(evenement);
             if (code === null) return { souci: reserve(evenement.key) };
-            const pris = Object.values(etat.reglages.raccourcis.clavier).some((k) => enJeu(k, { v: code }));
+            const pris = Object.values(etat.reglages.raccourcis.clavier).some(
+              (k) => k && enJeu(k, { v: code }),
+            );
             return pris ? { souci: t("Cette touche sert déjà à un raccourci.") } : { v: code };
           }}
           refuser={(n) => (croix && n >= 12 && n <= 15 ? t("La croix sert déjà à te déplacer.") : null)}

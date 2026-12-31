@@ -7,7 +7,7 @@ const session = require("../../lib/session.cjs");
 const { Souci } = require("../../lib/util.cjs");
 const commun = require("../commun.cjs");
 const { direVitesse } = require("../messages.cjs");
-const { charger, relancer } = require("../parties.cjs");
+const { charger, redemarrer, relancer } = require("../parties.cjs");
 const { EN_JEU, executer } = require("../raccourcis.cjs");
 const { puisPousser } = require("./envoi.cjs");
 
@@ -36,8 +36,23 @@ function garderDepart() {
   relance.garderDepart(run, rom.famille(run.jeu));
 }
 
+/**
+ * Quand l'émulateur lit lui-même la manette, on joue même si une autre fenêtre est devant : le raccourci
+ * doit marcher aussi. Le jeu repasse devant, car l'émulateur n'écoute Cartouche qu'à cette place.
+ */
+async function raccourciManette(nom) {
+  const partie = session.courante();
+  if (!partie || !Object.hasOwn(EN_JEU, nom)) return;
+  if (!jeuDevant()) {
+    if (partie.relais || partie.menu) return;
+    await cadre.viser();
+  }
+  await executer(nom);
+}
+
 module.exports = {
   charger,
+  redemarrer,
   relancer,
   saisir,
   sauver,
@@ -46,9 +61,7 @@ module.exports = {
     commun.manette = !!sert;
   },
   quitter: () => session.quitter(),
-  raccourci: (nom) => {
-    if (Object.hasOwn(EN_JEU, nom) && jeuDevant()) executer(nom);
-  },
+  raccourci: raccourciManette,
   reprendre: () => session.reprendre(),
   vitesse: (voulue) => direVitesse(session.changerVitesse(voulue)),
   ...puisPousser({ garderDepart }),

@@ -3,7 +3,7 @@ import { type Fiche, type Reglages } from "../pont";
 import { type Ennemi } from "./commun";
 import { t } from "../../electron/lib/langue.cjs";
 import { IconeType, TYPES } from "../types";
-import { Modele } from "./pictogrammes";
+import { Modele } from "../Pokemon";
 
 /**
  * Le lieu, les badges, la note sur l'adversaire et la dernière attaque reçue, chacun son tour. Un clic
@@ -76,11 +76,11 @@ export function Barre({
   return nombre ? <div className="cadre barre-t">{lignes[tour % nombre]}</div> : null;
 }
 
-export const MonEquipe = ({ fiche, style }: { fiche: Fiche; style: string }) => (
+export const MonEquipe = ({ fiche }: { fiche: Fiche }) => (
   <div className="cadre equipe-t">
     {fiche.equipe.map((x, i) => (
       <span key={i} className={x.pv ? (x.actif ? "actif" : undefined) : "ko"} title={x.nom}>
-        <Modele jeu={fiche.jeu} nom={x.image} texte={x.nom} style={style} />
+        <Modele jeu={fiche.jeu} nom={x.image} texte={x.nom} />
         {x.niveau}
       </span>
     ))}

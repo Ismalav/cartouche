@@ -3,7 +3,7 @@
 // « pour » : familles de jeux concernées (familles.cjs). Sans « pour », l'option existe partout.
 const { categories, prereglages, conflits: CONFLITS } = require("./catalogue.json");
 const { prereglages: officiels } = require("./ironmon.json");
-const { generation, reglesDe } = require("./familles.cjs");
+const { dernierPokemon, generation, reglesDe } = require("./familles.cjs");
 const TOUTES = categories.flatMap((c) => c.options.map((o) => ({ ...o, pour: o.pour ?? c.pour })));
 const parId = new Map(TOUTES.map((o) => [o.id, o]));
 const defaut = (o) => (o.type === "choix" ? o.choix[0][0] : o.defaut);
@@ -93,8 +93,16 @@ function remplie(si, choisies, famille) {
  * Associations que FVX ne supporte pas (il plante ou tourne sans fin) : l'appli les refuse avant de
  * commencer.
  */
-const conflits = (o, famille) =>
-  CONFLITS.filter((c) => c.si.every((s) => remplie(s, o, famille))).map((c) => c.texte);
+const conflits = (o, famille) => [
+  ...CONFLITS.filter((c) => c.si.every((s) => remplie(s, o, famille))).map((c) => c.texte),
+  ...(startersChoisis(o, famille).some((numero) => numero > dernierPokemon(famille))
+    ? ["Un de tes starters n'existe pas dans ce jeu. Choisis-en un autre."]
+    : []),
+];
+
+/** Les numéros des starters choisis par le joueur, 0 pour une place au hasard. */
+const startersChoisis = (choisies, famille) =>
+  TOUTES.filter((o) => o.moteur === "starter" && active(o, choisies, famille)).map((o) => choisies[o.id]);
 
 module.exports = {
   IRONMON,
@@ -109,4 +117,5 @@ module.exports = {
   active,
   remplie,
   conflits,
+  startersChoisis,
 };

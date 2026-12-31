@@ -1,25 +1,20 @@
 const fs = require("fs");
-const { app, dialog } = require("electron");
+const { app } = require("electron");
 const chemins = require("../../lib/chemins.cjs");
 const ordre = require("../../lib/ordre.cjs");
 const outils = require("../../lib/outils.cjs");
 const visuels = require("../../lib/visuels.cjs");
 const { t } = require("../../lib/langue.cjs");
 const { Souci, ecrire } = require("../../lib/util.cjs");
-const commun = require("../commun.cjs");
+const { demanderChemin } = require("../dialogues.cjs");
 const { ajouterRom, lireDossier, rattraperVisuels } = require("../dossier.cjs");
 const { reglerGraphismes } = require("../graphismes.cjs");
 const { consolesUtiles, fDossier, jeu, jeux, leDossier } = require("../jeux.cjs");
+const mods = require("../mods.cjs");
 const { travail } = require("../messages.cjs");
-const { appliquerGraphismes } = require("../parties.cjs");
+const { appliquerReglages } = require("../parties.cjs");
 const { FONDS, dossierCaptures, enregistrer, enregistres } = require("../reglages.cjs");
 const { puisPousser } = require("./envoi.cjs");
-
-/** Le chemin choisi dans la fenêtre de Windows, ou null si le joueur annule. */
-async function demanderChemin(options) {
-  const { canceled, filePaths } = await dialog.showOpenDialog(commun.fen, options);
-  return canceled ? null : filePaths[0];
-}
 
 async function choisirRom() {
   const fichier = await demanderChemin({
@@ -80,9 +75,14 @@ async function choisirFond(cle, fond) {
 
 module.exports = {
   ajouterRom,
-  appliquerGraphismes,
+  appliquerReglages,
   choisirDossier,
   choisirRom,
+  mods: mods.lister,
+  activerMod: mods.activer,
+  ajouterArchiveMod: mods.ajouterArchive,
+  ajouterDossierMod: mods.ajouterDossier,
+  supprimerMod: mods.supprimer,
   rattraperVisuels,
   relireDossier,
   installer: () =>

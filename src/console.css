@@ -8,6 +8,7 @@
   --anneau: #19b3d6;
   --trait: #d5dae1;
   --coque: #3b414b;
+  --encre: #fff;
   --police: "M PLUS Rounded 1c", sans-serif;
   --rebond: cubic-bezier(0.34, 1.56, 0.64, 1);
   color-scheme: light;
@@ -81,7 +82,7 @@
   .fort {
     background: var(--accent);
     color: #fff;
-    box-shadow: 0 3px 0 #076c86;
+    box-shadow: 0 3px 0 color-mix(in srgb, var(--accent) 75%, #000);
   }
   /* Anneau de sélection : il claque en place, puis reste fixe. */
   button:focus,
@@ -203,14 +204,17 @@
   .a-nouvelle {
     --c: #e08a00;
   }
-  .a-randomiser {
-    --c: #7a5bd6;
-  }
   .a-sauvegardes {
     --c: #1c9a5b;
   }
   .a-succes {
     --c: #c2489b;
+  }
+  .a-banque {
+    --c: #1f7fd0;
+  }
+  .a-enligne {
+    --c: #7a5bd0;
   }
   .a-options {
     --c: #66707e;
@@ -242,6 +246,9 @@
   }
   .preset strong {
     color: var(--c);
+  }
+  .p-vanilla {
+    --c: #2b6fb8;
   }
   .p-leger {
     --c: #14804a;
@@ -301,6 +308,9 @@
   .fixe {
     border-top: 2px solid var(--trait);
   }
+  .fixe .champ {
+    background: var(--plan);
+  }
   .sous {
     border-left: 5px solid var(--trait);
     padding-left: 22px;
@@ -308,7 +318,7 @@
   [role="switch"][aria-checked="true"] {
     background: var(--accent);
     color: #fff;
-    box-shadow: 0 3px 0 #076c86;
+    box-shadow: 0 3px 0 color-mix(in srgb, var(--accent) 75%, #000);
   }
   .segments {
     border-radius: 26px;
@@ -332,7 +342,7 @@
   .runs [aria-current="true"] {
     background: var(--accent);
     color: #fff;
-    box-shadow: 0 3px 0 #076c86;
+    box-shadow: 0 3px 0 color-mix(in srgb, var(--accent) 75%, #000);
   }
   .etat img,
   .sansimage {
@@ -529,5 +539,10 @@
       width: 62px;
       height: 62px;
     }
+  }
+}
+@media (max-height: 740px) {
+  [data-theme="console"] .contenu:has(.tuiles) .accueil {
+    padding-top: calc(62vh - 27vh - 86px);
   }
 }

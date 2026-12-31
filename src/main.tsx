@@ -10,5 +10,8 @@ import "./nuit.css";
 import "./console.css";
 import "./pixel.css";
 import "./tracker.css";
+import "./banque/banque.css";
+import "./enligne/enligne.css";
+import "./enligne/scene.css";
 import { App } from "./App";
 createRoot(document.getElementById("root")!).render(<App />);

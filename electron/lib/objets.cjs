@@ -237,4 +237,4 @@ function compter(contenu, soins, pvMax) {
   return total;
 }
 
-module.exports = { deListe, textes, lire, donnees, sac, compter };
+module.exports = { PLACES, deListe, textes, lire, donnees, sac, compter };

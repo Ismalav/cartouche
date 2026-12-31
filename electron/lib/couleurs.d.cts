@@ -1,0 +1,10 @@
+type Theme = "nuit" | "console" | "pixel";
+export type CouleursDuTheme = { accent: string; fond: string; lumiere: number };
+type Couleurs = Partial<Record<Theme, CouleursDuTheme>>;
+export const THEMES: Record<Theme, CouleursDuTheme>;
+export const NUANCES: string[];
+export const NEUTRE: string;
+export function choisies(theme: Theme, couleurs?: Couleurs): CouleursDuTheme;
+export function changer(couleurs: Couleurs, theme: Theme, changes: Partial<CouleursDuTheme>): Couleurs;
+export function contraste(a: string, b: string): number;
+export function palette(theme: Theme, couleurs?: Couleurs): Record<string, string> | null;

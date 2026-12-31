@@ -4,20 +4,22 @@ const { spawn } = require("child_process");
 const fs = require("fs");
 const path = require("path");
 if (!process.env.CARTOUCHE_DATA_DIR) throw new Error("CARTOUCHE_DATA_DIR est obligatoire pour les essais.");
+/** Deux essais en même temps, par exemple pour un échange, prennent deux ports. */
+const PORT = process.env.CARTOUCHE_PORT || 9333;
 const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
 
 (async () => {
   const exe = process.env.CARTOUCHE_EXE; // pour essayer la version installée
   const appli = spawn(
     exe || require("electron"),
-    [...(exe ? [] : [path.join(__dirname, "..")]), "--remote-debugging-port=9333"],
+    [...(exe ? [] : [path.join(__dirname, "..")]), `--remote-debugging-port=${PORT}`],
     { stdio: "inherit" },
   );
   let page;
   for (let i = 0; i < 60 && !page; i++) {
     await attendre(300);
     try {
-      page = (await (await fetch("http://127.0.0.1:9333/json")).json()).find((x) => x.type === "page");
+      page = (await (await fetch(`http://127.0.0.1:${PORT}/json`)).json()).find((x) => x.type === "page");
     } catch {}
   }
   const socket = new WebSocket(page.webSocketDebuggerUrl);
@@ -55,6 +57,7 @@ const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
   await attendre(1000);
   try {
     await require(path.resolve(process.argv[2]))({
+      appli,
       cdp,
       js,
       cliquer,

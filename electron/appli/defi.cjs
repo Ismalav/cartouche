@@ -84,12 +84,14 @@ function tirageDe(choix) {
 }
 
 /**
- * Tous les Pokémon, pour choisir ses favoris : de préférence d'un jeu de la génération 7, qui les
- * connaît tous.
+ * Tous les Pokémon d'un jeu. Sans jeu, pour choisir ses favoris : de préférence un jeu de la génération
+ * 7, qui les connaît tous.
  */
-async function especes() {
+async function especes(cle) {
   const presents = jeux().filter((j) => fs.existsSync(j.chemin));
-  const reference = presents.find((x) => ["sm", "usum"].includes(rom.famille(x.cle))) ?? presents[0];
+  const reference = cle
+    ? presents.find((jeu) => jeu.cle === cle)
+    : (presents.find((x) => ["sm", "usum"].includes(rom.famille(x.cle))) ?? presents[0]);
   if (!reference) throw new Souci("Ajoute d'abord un jeu.");
   const fichier = path.join(chemins.commun, `fiche-${rom.famille(reference.cle)}.json`);
   await fvx.ficheOrigine(reference.chemin, rom.famille(reference.cle), fichier);

@@ -6,11 +6,15 @@ const ORIGINE = { nettete: 1, filtre: "aucun", contours: 0 };
 
 const PERMIS = {
   nettete: [1, 2, 3, 4, 6, 8],
-  filtre: ["aucun", "anime4k", "bicubique", "scaleforce", "xbrz", "mmpx"],
+  filtre: ["aucun", "bicubique", "scaleforce", "xbrz", "mmpx"],
   contours: [0, 2, 4, 8],
 };
 
-const graphismesDe = (cle) => ({ ...ORIGINE, ...enregistres().graphismes?.[cle] });
+/** Un lissage retiré depuis (Anime4K faisait planter Azahar) redevient celui d'origine. */
+function graphismesDe(cle) {
+  const graphismes = { ...ORIGINE, ...enregistres().graphismes?.[cle] };
+  return PERMIS.filtre.includes(graphismes.filtre) ? graphismes : { ...graphismes, filtre: ORIGINE.filtre };
+}
 
 /** « choix » : un ou plusieurs des trois réglages. Ils servent au prochain lancement du jeu. */
 function reglerGraphismes(cle, choix) {

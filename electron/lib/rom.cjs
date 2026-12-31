@@ -202,4 +202,15 @@ function controler(jeu) {
     );
 }
 
-module.exports = { TOUS, analyser, controler, famille, consoleDe, ordre, JEUX, JEUX_DS, JEUX_GBA };
+module.exports = {
+  TITRES_3DS: Object.keys(JEUX),
+  TOUS,
+  analyser,
+  controler,
+  famille,
+  consoleDe,
+  ordre,
+  JEUX,
+  JEUX_DS,
+  JEUX_GBA,
+};

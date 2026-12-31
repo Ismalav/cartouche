@@ -1,0 +1,434 @@
+/* L'animation d'échange. Les moments sont posés par Scene.tsx dans « data-moment ». */
+body:has(.scene-e[open]) footer {
+  display: none;
+}
+[data-theme] dialog.scene-e {
+  --sol: 66%;
+  --type: var(--t, var(--accent));
+  --eclat-e: color-mix(in srgb, var(--type) 68%, #fff);
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  overflow: hidden;
+  color: #fff;
+  background:
+    radial-gradient(ellipse at 50% 60%, color-mix(in srgb, var(--type) 34%, transparent), transparent 62%),
+    #06040d;
+  animation: s-fondu 0.4s;
+}
+[data-theme="console"] dialog.scene-e {
+  --eclat-e: #fff;
+  background: radial-gradient(ellipse at 50% 55%, color-mix(in srgb, var(--type) 62%, #fff), var(--type) 75%);
+}
+.scene-e > canvas,
+.scene-e .plateau {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+[data-theme="pixel"] .scene-e > canvas {
+  image-rendering: pixelated;
+}
+.scene-e .sol {
+  position: absolute;
+  left: 50%;
+  top: var(--sol);
+  width: 44vh;
+  height: 7vh;
+  translate: -50% -50%;
+  background: radial-gradient(closest-side, rgb(0 0 0 / 0.55), transparent);
+  transition: opacity 0.3s;
+}
+.scene-e:is([data-moment="envol"], [data-moment="croise"]) .sol {
+  opacity: 0;
+}
+
+/* Les Pokémon */
+.acteur {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% - var(--sol));
+  width: 50vh;
+  height: 46vh;
+  margin-left: -25vh;
+  display: grid;
+  place-items: end center;
+  transform-origin: 50% 88%;
+  opacity: 0;
+}
+.acteur .vivant {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+.scene-e .vivant canvas {
+  inset: -33.3%;
+  width: 166.7%;
+  height: 166.7%;
+  cursor: default;
+}
+.acteur .modele img,
+.acteur > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: bottom;
+}
+.acteur .dessin {
+  image-rendering: pixelated;
+}
+.acteur > .oeuf {
+  height: 70%;
+  fill: #fff6dc;
+}
+.acteur > span {
+  font-size: 40px;
+  font-weight: 800;
+}
+[data-moment="adieu"] .donne {
+  opacity: 1;
+  animation: s-entre 0.6s;
+}
+[data-moment="rentre"] .donne {
+  animation: s-rentre 0.8s ease-in both;
+}
+[data-moment="arrive"] .recu {
+  opacity: 1;
+  animation: s-sort 0.75s cubic-bezier(0.2, 1.1, 0.4, 1) both;
+}
+
+/* Les Ball */
+.vol {
+  --type: var(--t, var(--accent));
+  position: absolute;
+  left: 50%;
+  top: var(--sol);
+  width: 23vh;
+  height: 23vh;
+  margin: -22vh 0 0 -11.5vh;
+  opacity: 0;
+}
+.ball .lueur {
+  position: absolute;
+  inset: -55%;
+  background: radial-gradient(closest-side, var(--eclat-e, #fff), transparent);
+  opacity: 0.4;
+}
+/* Le faisceau qui sort de la Ball ouverte */
+.ball .faisceau {
+  position: absolute;
+  left: -60%;
+  bottom: 44%;
+  width: 220%;
+  height: 260%;
+  clip-path: polygon(0 0, 100% 0, 70% 100%, 30% 100%);
+  background: linear-gradient(to top, #fff, var(--eclat-e, #fff) 25%, transparent);
+  mask: linear-gradient(to right, transparent 5%, #000 50%, transparent 95%);
+  transform-origin: 50% 100%;
+  opacity: 0;
+}
+[data-moment="rentre"] .part .faisceau {
+  animation: s-faisceau 0.85s both;
+}
+[data-moment="ouvre"] .vient .faisceau {
+  animation: s-faisceau 0.6s 0.6s both;
+}
+/* La toile voit plus large que la Ball, pour le couvercle ouvert : voir VUE dans ball3d.ts. */
+.ball canvas {
+  position: absolute;
+  inset: -80%;
+  width: 260%;
+  height: 260%;
+  color: var(--type);
+}
+[data-theme="pixel"] .ball canvas {
+  image-rendering: pixelated;
+}
+[data-moment="rentre"] .part {
+  opacity: 1;
+  animation: s-parait 0.2s both;
+}
+[data-moment="envol"] .part {
+  opacity: 1;
+  animation: s-envol 1.3s both;
+}
+[data-moment="croise"] .part {
+  opacity: 1;
+  animation: s-loin 2.5s ease-out both;
+}
+[data-moment="croise"] .vient {
+  opacity: 1;
+  animation: s-pres 2.5s ease-in both;
+}
+[data-moment="chute"] .vient {
+  opacity: 1;
+  animation: s-tombe 1.7s both;
+}
+[data-moment="ouvre"] .vient {
+  opacity: 1;
+}
+[data-moment="arrive"] .vient {
+  animation: s-efface 0.5s both;
+}
+
+/* L'éclair de l'ouverture */
+.scene-e .eclair {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: #fff;
+  opacity: 0;
+}
+[data-moment="ouvre"] .eclair {
+  animation: s-eclair 1.05s both;
+}
+[data-moment="arrive"] .eclair {
+  animation: s-eteint 0.7s both;
+}
+[data-moment="croise"] .eclair {
+  animation: s-eteint 0.35s both;
+}
+.scene-e .eclats {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% - var(--sol));
+  width: 60vh;
+  height: 46vh;
+  translate: -50%;
+  pointer-events: none;
+}
+.scene-e .eclats::before,
+.scene-e .eclats::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  --etoile-e: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath fill='%23ffe07a' d='M50 0C53 34 66 47 100 50C66 53 53 66 50 100C47 66 34 53 0 50C34 47 47 34 50 0Z'/%3E%3C/svg%3E");
+  background:
+    var(--etoile-e) 14% 26% / 7vh 7vh no-repeat,
+    var(--etoile-e) 84% 14% / 10vh 10vh no-repeat,
+    var(--etoile-e) 78% 72% / 6vh 6vh no-repeat,
+    var(--etoile-e) 24% 80% / 6vh 6vh no-repeat;
+  filter: drop-shadow(0 0 1.2vh #ffd34a);
+  animation: s-brille 0.9s 0.5s 3 both;
+}
+.scene-e .eclats::after {
+  scale: -0.8 0.8;
+  animation-delay: 0.8s;
+}
+
+/* Les mots et le bouton */
+.scene-e .recit {
+  position: absolute;
+  inset: auto 0 6vh;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  text-align: center;
+}
+.scene-e .recit p {
+  max-width: none;
+  min-height: 1.2em;
+  margin: 0;
+  padding: 0 24px;
+  font-size: clamp(26px, 4.4vh, 46px);
+  font-weight: 900;
+  line-height: 1.2;
+  color: #fff;
+  animation: s-ecrit 0.4s;
+}
+.scene-e .recit small {
+  font-size: clamp(16px, 2.2vh, 21px);
+  color: rgb(255 255 255 / 0.8);
+}
+[data-theme="nuit"] .scene-e .recit p {
+  font-stretch: 118%;
+}
+.scene-e .passer {
+  position: absolute;
+  color: var(--texte);
+  right: clamp(20px, 3vw, 48px);
+  bottom: 5vh;
+}
+[data-moment="arrive"] .recit {
+  animation: s-attend 0.9s both;
+}
+
+@keyframes s-fondu {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes s-entre {
+  from {
+    opacity: 0;
+    transform: translateY(5%);
+  }
+}
+@keyframes s-rentre {
+  0% {
+    opacity: 1;
+    filter: none;
+  }
+  35% {
+    opacity: 1;
+    filter: brightness(0) invert(1);
+    transform: none;
+  }
+  100% {
+    opacity: 1;
+    filter: brightness(0) invert(1);
+    transform: scale(0.02);
+  }
+}
+@keyframes s-sort {
+  0% {
+    filter: brightness(0) invert(1);
+    transform: scale(0.04);
+  }
+  60% {
+    filter: brightness(0) invert(1);
+    transform: none;
+  }
+  100% {
+    filter: none;
+  }
+}
+@keyframes s-parait {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
+@keyframes s-faisceau {
+  0%,
+  100% {
+    opacity: 0;
+    transform: scale(0.3, 0);
+  }
+  40%,
+  70% {
+    opacity: 0.6;
+    transform: none;
+  }
+}
+@keyframes s-envol {
+  0%,
+  38% {
+    transform: none;
+  }
+  52% {
+    transform: translateY(2.5vh);
+    animation-timing-function: cubic-bezier(0.6, 0, 1, 0.6);
+  }
+  100% {
+    transform: translateY(-95vh);
+  }
+}
+@keyframes s-loin {
+  from {
+    transform: translate(-52vw, 42vh) scale(2.6);
+  }
+  to {
+    transform: translate(0, -9vh) scale(0.05);
+  }
+}
+@keyframes s-pres {
+  from {
+    transform: translate(0, -9vh) scale(0.05);
+  }
+  to {
+    transform: translate(56vw, -52vh) scale(3);
+  }
+}
+@keyframes s-tombe {
+  0% {
+    transform: translateY(-85vh);
+    animation-timing-function: ease-in;
+  }
+  32% {
+    transform: none;
+    animation-timing-function: ease-out;
+  }
+  47% {
+    transform: translateY(-20vh);
+    animation-timing-function: ease-in;
+  }
+  62% {
+    transform: none;
+    animation-timing-function: ease-out;
+  }
+  72% {
+    transform: translateY(-7vh);
+    animation-timing-function: ease-in;
+  }
+  82%,
+  100% {
+    transform: none;
+  }
+}
+@keyframes s-efface {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.3);
+  }
+}
+@keyframes s-eclair {
+  0%,
+  80% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 0.95;
+  }
+}
+@keyframes s-eteint {
+  from {
+    opacity: 0.95;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@keyframes s-brille {
+  0%,
+  100% {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+  50% {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes s-ecrit {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+@keyframes s-attend {
+  0%,
+  55% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scene-e *,
+  .scene-e {
+    animation: none !important;
+    transition: none !important;
+  }
+}

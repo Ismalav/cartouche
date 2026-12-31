@@ -1,7 +1,8 @@
-import { type Attaque, type Fiche, type Reglages } from "../pont";
+import { type Attaque, type Fiche } from "../pont";
 import { Ligne, Retour, RIEN, type Ennemi, type Moi } from "./commun";
 import { t } from "../../electron/lib/langue.cjs";
-import { Modele, Pixels, Types } from "./pictogrammes";
+import { Modele } from "../Pokemon";
+import { Pixels, Types } from "./pictogrammes";
 import { GENRES } from "../types";
 
 const MULTIPLES: [number, string][] = [
@@ -15,12 +16,10 @@ const MULTIPLES: [number, string][] = [
 export function PagePokemon({
   fiche,
   pokemon,
-  reglages,
   fermer,
 }: {
   fiche: Fiche;
   pokemon: Moi | Ennemi;
-  reglages: Reglages;
   fermer: () => void;
 }) {
   const evolue = pokemon.evolution.map((x) => (Number(x) ? t`au niveau ${x}` : t("autrement")));
@@ -39,7 +38,7 @@ export function PagePokemon({
           )}
         </div>
         <div className="portrait">
-          <Modele jeu={fiche.jeu} nom={pokemon.image} texte="" style={reglages.images} />
+          <Modele jeu={fiche.jeu} nom={pokemon.image} texte="" />
           <Types types={pokemon.types} />
         </div>
       </div>
@@ -81,7 +80,7 @@ export function PagePokemon({
 }
 
 /** Les Pokémon sauvages déjà vus à cet endroit pendant la run. */
-export function PageLieu({ fiche, style, fermer }: { fiche: Fiche; style: string; fermer: () => void }) {
+export function PageLieu({ fiche, fermer }: { fiche: Fiche; fermer: () => void }) {
   return (
     <div className="cadre page-t">
       <h3>{fiche.lieu!.nom}</h3>
@@ -89,7 +88,7 @@ export function PageLieu({ fiche, style, fermer }: { fiche: Fiche; style: string
       <div className="vus-t">
         {fiche.lieu!.vus.map((x) => (
           <p key={x.image}>
-            <Modele jeu={fiche.jeu} nom={x.image} texte="" style={style} />
+            <Modele jeu={fiche.jeu} nom={x.image} texte="" />
             <span>{x.nom}</span>
             <b>{t`N. ${[...new Set(x.niveaux)].join("–")}`}</b>
           </p>

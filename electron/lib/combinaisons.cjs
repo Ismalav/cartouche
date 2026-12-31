@@ -12,6 +12,7 @@ const ACTIONS = [
   ["capture", "Capture", "F8", 2],
   ["mort", "Compter une mort", "F2", 13],
   ["boss", "Boss battu, limite suivante", "Shift+F2", 12],
+  ["redemarrer", "Redémarrer le jeu (deux fois)", "Shift+F9", 11],
   ["relancer", "Nouvelle tentative (deux fois)", "Shift+F1", 15],
   ["menu", "Retour à l'accueil", "F1", null],
   ["disposition", "Changer la disposition", "F10", null],
@@ -51,28 +52,44 @@ const NOMS = { Shift: "Maj", Escape: "Échap" };
 const morceaux = (k) => k.split("+").map((x) => NOMS[x] ?? x);
 
 /**
+ * Une action arrivée avec une mise à jour n'a pas encore de touche : elle prend la sienne, sauf si le
+ * joueur s'en sert déjà pour autre chose.
+ */
+function ajouterNouvelles(choisis, depart) {
+  if (!choisis) return depart;
+  const prises = Object.values(choisis);
+  const nouvelles = Object.keys(depart).filter((id) => choisis[id] === undefined);
+  return {
+    ...choisis,
+    ...Object.fromEntries(nouvelles.map((id) => [id, prises.includes(depart[id]) ? null : depart[id]])),
+  };
+}
+
+/**
  * Reprend ce qui est lisible. Une touche en double, ou devenue une touche du jeu, fait revenir au
  * départ.
  */
 function completer(choisis, touches) {
   const { clavier: clavierDepart, manette: manetteDepart } = DEPART;
+  const auClavier = ajouterNouvelles(choisis?.clavier, clavierDepart);
+  const aLaManette = ajouterNouvelles(choisis?.manette, manetteDepart);
   const clavier = Object.fromEntries(
     Object.keys(clavierDepart).map((id) => {
-      const k = choisis?.clavier?.[id];
-      return [id, permise(k) && !enJeu(k, touches) ? k : clavierDepart[id]];
+      const k = auClavier[id];
+      return [id, k === null || (permise(k) && !enJeu(k, touches)) ? k : clavierDepart[id]];
     }),
   );
   const bouton = (b) => b === null || (Number.isInteger(b) && b >= 0 && b < 16 && b !== SELECT);
   const manette = Object.fromEntries(
-    Object.keys(manetteDepart).map((id) => [
-      id,
-      bouton(choisis?.manette?.[id]) ? choisis.manette[id] : manetteDepart[id],
-    ]),
+    Object.keys(manetteDepart).map((id) => [id, bouton(aLaManette[id]) ? aLaManette[id] : manetteDepart[id]]),
   );
-  const unique = (l) => new Set(l).size === l.length;
+  const unique = (carte) => {
+    const prises = Object.values(carte).filter((touche) => touche !== null);
+    return new Set(prises).size === prises.length;
+  };
   return {
-    clavier: unique(Object.values(clavier)) ? clavier : clavierDepart,
-    manette: unique(Object.values(manette).filter((b) => b !== null)) ? manette : manetteDepart,
+    clavier: unique(clavier) ? clavier : clavierDepart,
+    manette: unique(manette) ? manette : manetteDepart,
   };
 }
 

@@ -101,8 +101,17 @@ function decrire(bloc) {
  * « equipe » : premier emplacement. Combat, génération 7 : une seule liste, les adversaires à partir de
  * la place 12. Génération 6 : une liste par sorte de combat, les adversaires juste après l'équipe.
  */
-const SIX = { pas: 580, tout: 24, boosts: 0xf8, attaques: 0x10a };
-const SEPT = { pas: 0x330, tout: 18, boosts: 0x1de, attaques: 0x1f0, rang: 12 };
+const SIX = { pas: 580, tout: 24, stats: 0xea, boosts: 0xf8, attaques: 0x10a, talent: 0x142, forme: 0x147 };
+const SEPT = {
+  pas: 0x330,
+  tout: 18,
+  stats: 0x1ce,
+  boosts: 0x1de,
+  attaques: 0x1f0,
+  talent: 0x228,
+  forme: 0x22d,
+  rang: 12,
+};
 
 /**
  * « lieu » : le numéro de la carte où se trouve le joueur. En génération 7, il est suivi de la position
@@ -170,10 +179,13 @@ function combattant(b, i, format) {
   // Ordre du jeu : attaque, défense, att. spé., déf. spé., vitesse, précision, esquive. 0 = neutre.
   return {
     espece: u16(0),
+    // Une Méga-Évolution change la forme, le talent et les statistiques, seulement pendant le combat.
+    forme: bloc[format.forme],
     pv: pvLus,
     pvMax,
-    objet: u16(8),
-    talent: u16(10),
+    stats: [pvMax, ...[0, 2, 4, 6, 8].map((o) => u16(format.stats + o))],
+    objet: u16(6),
+    talent: u16(format.talent),
     niveau,
     boosts: boosts.map((x) => x - 6),
     attaques,

@@ -17,27 +17,39 @@ Cartouche cherche dans le dossier et tous ses sous-dossiers. Tes fichiers sont s
 - Les nouveaux jeux du dossier s'ajoutent au démarrage de Cartouche et quand tu reviens sur sa fenêtre, ou avec « Chercher maintenant » dans Options.
 - Le jeu le plus joué est en premier. Pour les ranger autrement, tire une icône à la souris. « Le plus joué en premier », dans Options, rend l'ordre de départ.
 - Un jeu dont la ROM a disparu quitte le menu. Il revient avec ses runs quand la ROM revient, même rangée ailleurs dans le dossier.
-- Les jeux GBA, Game Boy et Switch sont rangés dans leur onglet, mais ne se lancent pas encore. Ceux de la Switch sont reconnus au nom du fichier.
+- Les jeux Game Boy et Switch sont rangés dans leur onglet, mais ne se lancent pas encore. Ceux de la Switch sont reconnus au nom du fichier.
 - Un jeu dans une archive (zip, 7z, rar) doit être décompressé d'abord.
 
-## Commencer une run
+## Commencer une partie
 
-1. Choisis ton jeu, puis Randomiser.
-2. Prends un préréglage : Léger, Nuzlocke, Hardcore, Chaos ou IronMon.
+1. Choisis ton jeu, puis Nouvelle partie.
+2. Prends Vanilla pour le jeu d'origine, sans aucun changement, ou un préréglage randomisé : Léger, Nuzlocke, Hardcore, Chaos ou IronMon.
 3. Si tu veux, « Régler en détail » ouvre tous les réglages, par catégorie. Le nombre à côté d'une catégorie dit combien de choses y changent.
-4. « Créer la run et jouer ».
+4. « Créer la run et jouer », ou « Commencer » pour Vanilla.
 
-La fois suivante, « Nouvelle run » reprend les mêmes réglages avec un nouveau hasard. L'ancienne run reste dans Sauvegardes, sauf en IronMon : il n'y a qu'une run IronMon à la fois par jeu. Elle est effacée quand tu en lances une autre, après confirmation, ou quand tu quittes après une défaite. Ses statistiques restent. Tes autres parties du même jeu (normale, Nuzlocke) ne bougent pas. Pour garder une run IronMon, renomme-la dans Sauvegardes ou choisis « Garder cette run » après la défaite. « Ne plus demander » passe la confirmation ; elle se remet dans Options.
+La fois suivante, tes derniers réglages sont déjà choisis : il ne reste qu'à lancer, avec un nouveau hasard. L'ancienne run reste dans Sauvegardes, sauf en IronMon : il n'y a qu'une run IronMon à la fois par jeu. Elle est effacée quand tu en lances une autre, après confirmation, ou quand tu quittes après une défaite. Ses statistiques restent. Tes autres parties du même jeu (Vanilla, Nuzlocke) ne bougent pas. Pour garder une run IronMon, renomme-la dans Sauvegardes ou choisis « Garder cette run » après la défaite. « Ne plus demander » passe la confirmation ; elle se remet dans Options.
 
 **Les shiny.** « Taux de shiny » va de celui du jeu à 1 sur 2, et vaut aussi pour les Pokémon des dresseurs. Il est fixé à la création de la run.
 
+**Des dresseurs plus forts.** « Toujours au dernier stade », dans Dresseurs, fait évoluer tous leurs Pokémon à partir du niveau 20, 30, 40 ou 50.
+
+## Reprendre une partie d'un autre émulateur
+
+Sauvegarde d'abord dans le jeu, avec son menu : les sauvegardes rapides de l'émulateur ne se reprennent pas. Ensuite, Sauvegardes, puis « Importer une sauvegarde ». Cartouche montre celles d'Azahar, Citra, Lime3DS et RetroArch, et celles rangées à côté de tes jeux. « Choisir un fichier » en prend une autre : `.sav`, `.srm`, `.dsv`, ou `main` sur 3DS. Tu peux aussi la glisser dans la fenêtre. Clique sur le jeu : une nouvelle partie apparaît dans Sauvegardes. Ton fichier n'est jamais modifié.
+
+Il faut une sauvegarde faite dans le jeu, pas une sauvegarde instantanée, et une partie du jeu d'origine : un jeu randomisé ailleurs ne peut pas être repris.
+
+## Ajouter un mod 3DS
+
+Dans Nouvelle partie, « Mods » ajoute un dossier ou une archive à ce jeu. Le mod doit contenir un dossier `romfs` ou `exefs`. Ceux qui sont activés vont dans tes prochaines parties ; celles déjà commencées ne changent pas. Dans une partie randomisée, un fichier changé par la randomisation garde sa version. Les succès restent actifs.
+
 ## Garder tes réglages
 
-Dans Randomiser, « Créer le mien » enregistre les réglages affichés sous le nom que tu veux. Il apparaît à côté des autres, pour tous tes jeux. Léger, Nuzlocke, Hardcore et Chaos se modifient aussi : change ce que tu veux, puis « Enregistrer dans ». « Rendre l'original » annule tout. Les quatre IronMon gardent leurs réglages officiels, mais tu peux en faire une copie.
+Dans Nouvelle partie, « Créer le mien » enregistre les réglages affichés sous le nom que tu veux. Il apparaît à côté des autres, pour tous tes jeux. Léger, Nuzlocke, Hardcore et Chaos se modifient aussi : change ce que tu veux, puis « Enregistrer dans ». « Rendre l'original » annule tout. La croix d'un préréglage le supprime, et « Remettre ceux d'origine » fait revenir ceux de Cartouche. Les quatre IronMon gardent leurs réglages officiels, mais tu peux en faire une copie.
 
 ## Partager tes réglages
 
-Dans Randomiser, « Partager un code » copie un code à envoyer par message. Ton ami ouvre Randomiser, puis « Entrer un code ». Il a les mêmes réglages que toi et peut les changer, mais sa propre run : le code ne contient jamais le hasard, donc vous n'avez ni les mêmes starters ni les mêmes Pokémon.
+Dans Nouvelle partie, « Partager un code » copie un code à envoyer par message. Ton ami ouvre Nouvelle partie, puis « Entrer un code ». Il a les mêmes réglages que toi et peut les changer, mais sa propre run : le code ne contient jamais le hasard, donc vous n'avez ni les mêmes starters ni les mêmes Pokémon.
 
 ## Faire un Nuzlocke
 
@@ -52,7 +64,7 @@ Dans Soleil, Lune, Ultra-Soleil et Ultra-Lune, les boss sont les Pokémon domina
 
 IronMon est un défi très dur : presque tout est au hasard, les adversaires sont bien plus forts et la mort est définitive. On perd souvent, et on recommence.
 
-1. Dans Randomiser, prends IronMon, puis une difficulté : Standard, Ultimate, Kaizo ou Survival. Les réglages sont ceux de la communauté pour ton jeu. Commence par Standard.
+1. Dans Nouvelle partie, prends IronMon, puis une difficulté : Standard, Ultimate, Kaizo ou Survival. Les réglages sont ceux de la communauté pour ton jeu. Commence par Standard.
 2. En jeu, Échap affiche les règles de ton niveau. Cartouche les rappelle, à toi de les respecter. Un lien ouvre les règles officielles.
 3. Quand toute ton équipe est K.O., Cartouche le voit et te propose « Nouvelle tentative ». Tu peux aussi relancer à tout moment avec Maj + F1, deux fois.
 
@@ -65,6 +77,8 @@ IronMon est un défi très dur : presque tout est au hasard, les adversaires son
 **Statistiques.** Dans Sauvegardes, « Statistiques » montre tes tentatives, ton temps de jeu et tes morts.
 
 **Succès.** Le bouton « Succès » de l'accueil montre ceux du jeu choisi et ceux qui comptent tous les jeux. Ils se débloquent en jouant, en partie normale comme en randomisé, et restent même si tu supprimes la run. À la première ouverture, ton temps de jeu et tes runs déjà jouées comptent. Un badge gagné avant se débloque quand tu relances la partie ; une Ligue déjà terminée, non. Dans Options, « Succès » enlève le son ou les désactive. « Repartir de zéro », en bas de la page, efface ceux du jeu ou de tous les jeux : ensuite, seules tes nouvelles parties comptent.
+
+**Choisir tes starters.** Dans Nouvelle partie, « Régler en détail », « Starters et cadeaux », mets Starters sur « Je choisis ». Prends jusqu'à trois Pokémon parmi ceux qui existent dans le jeu, légendaires compris. Une place laissée « Au hasard » reçoit un Pokémon surprise, jamais légendaire. Les starters offerts plus tard dans X, Y, Rubis Oméga et Saphir Alpha sont aussi tirés au hasard.
 
 **Sauter l'introduction.** Sauvegarde dans le jeu juste avant de choisir ton starter, puis Échap et « Sauter l'intro ». Toutes tes nouvelles tentatives sur ce jeu commenceront là, avec un nouveau hasard.
 
@@ -96,11 +110,64 @@ Un Pokémon K.O. est compté comme une mort tout seul, une fois. Tu peux corrige
 
 La fiche s'affiche seulement pendant une run IronMon. Pour la cacher : Échap, Paramètres. Une run créée avant la version 1.3.0 affiche une fiche réduite.
 
-L'image du Pokémon vient de ta cartouche. En 3D, c'est son vrai modèle : sexe, forme et couleurs chromatiques compris. L'adversaire est toujours montré sous sa forme de base, car Cartouche ne sait pas lire la sienne.
+L'image du Pokémon vient de ta cartouche. En 3D, c'est son vrai modèle : sexe, forme et couleurs chromatiques compris. Une Méga-Évolution ou un changement de forme en plein combat met aussitôt à jour l'image, les types, le talent et les statistiques, pour toi comme pour l'adversaire.
 
 ## L'arrière-plan de l'accueil
 
+Dans Options, « Images des Pokémon » met tous les Pokémon des menus, de la banque et de la fiche en 3D ou en 2D.
+
 Dans Options, « Arrière-plan » se règle pour chaque jeu : le légendaire en 3D, l'illustration 2D du jeu, ta dernière partie, ton image, ou un simple paysage.
+
+## La banque
+
+Sur l'accueil, « Banque » montre les Pokémon de tes parties, équipe et boîtes. Une partie apparaît quand tu as sauvegardé dans le jeu : les sauvegardes rapides ne comptent pas.
+
+- Tes jeux sont en bas, en cartouches. Valide un jeu pour l'ouvrir : toutes ses parties sont sur une ligne, et celle qui est ouverte se renomme sur place.
+- **Déposer**, ou glisser un Pokémon sur « Ta banque », le range dans la banque : il quitte son jeu. « Déposer la boîte » les prend tous. Ton équipe garde toujours un Pokémon en forme.
+- Valide un Pokémon pour le prendre, puis une autre place pour le poser. À la souris, tu peux aussi le tirer. Tu peux nommer les boîtes.
+- **Décor** change le fond d'une boîte, ou de toutes : ceux de tes jeux, lus dans tes ROM, et huit dessins de Cartouche.
+- Pour envoyer un Pokémon, glisse-le sur un jeu : il va dans la dernière partie jouée, ou dans celle que tu choisis sur la ligne. **Envoyer** fait pareil, pour lui ou toute sa boîte. Il quitte la banque et garde son niveau.
+- Un Pokémon n'est qu'à un seul endroit. **Annuler**, juste après, le remet où il était.
+- Pour un Pokémon envoyé avant la 1.17.0, une ombre et le nom du jeu montrent où il se trouve.
+- **Chercher** trouve un Pokémon dans la banque et tous tes jeux : nom, type, attaque, talent, « shiny ».
+- **Importer** et **Exporter** lisent et écrivent les fichiers `.pk3` à `.pk7`, les mêmes que PKHeX et PKForge. Un Pokémon que tu as déjà, ou que tu as donné en échange, ne s'importe pas.
+- **Relâcher** le retire de la banque pour toujours.
+- **C**, ou le stick droit enfoncé, joue son cri.
+
+La banque reste même si tu supprimes la run. Le cri vient de ton jeu. La description du Pokédex vient d'un de tes jeux 3DS : sans jeu 3DS, elle n'apparaît pas.
+
+### Envoyer vers un jeu
+
+- Le jeu doit être de la même génération ou plus récent. Les runs IronMon et en mode strict ne reçoivent rien.
+- Dans un jeu randomisé, le Pokémon prend les types, talents et statistiques de ce jeu. Il garde son niveau.
+- Une attaque de CS peut être oubliée en passant à une génération plus récente, comme dans les vrais jeux.
+- « Continuer » repart ensuite de ta sauvegarde faite dans le jeu. Les sauvegardes instantanées d'avant un envoi ou un dépôt ne peuvent plus être chargées : elles mettraient un Pokémon en double, ou en feraient disparaître un.
+- Avant chaque envoi ou dépôt, la sauvegarde est copiée dans `copies/banque`, dans le dossier de données de Cartouche.
+
+## Les cadeaux
+
+Certaines mises à jour offrent un Pokémon, en hommage à une distribution d'autrefois. « Récupérer », dans « Quoi de neuf », le range dans ta banque.
+
+- Chaque cadeau se prend une seule fois. Pas pris tout de suite ? Une icône de cadeau se secoue en haut de l'écran.
+- Tu peux l'échanger ou l'envoyer dans un jeu, comme les autres.
+- Il a un sceau et des reflets à lui. Cartouche le reconnaît à son identité : en capturer un et le renommer ne suffit pas.
+- Son dresseur est Cartouche. Les jeux GBA et DS n'acceptent que sept lettres : ils affichent CRTOUCH.
+
+## En ligne
+
+Sur l'accueil, « En ligne » sert à échanger des Pokémon de ta banque avec un autre joueur.
+
+1. Choisis un pseudo.
+2. L'un crée un salon et donne le code, l'autre le tape et rejoint. La fois d'après, vous êtes dans la liste d'amis : plus besoin de code si vous avez tous les deux Cartouche ouvert.
+3. Chacun propose un Pokémon et regarde la fiche de l'autre. L'échange part quand les deux ont validé. Échap passe l'animation.
+
+- Le Pokémon reçu est contrôlé, et la banque est copiée dans `copies/banque/echanges` avant chaque échange.
+- Si la connexion coupe au dernier moment, l'échange reste en attente. Il se termine tout seul quand vous êtes de nouveau connectés tous les deux.
+- Vous devez avoir tous les deux la 1.17.0 ou une version plus récente.
+- Seuls le Pokémon et ton pseudo sont envoyés. Un Pokémon porte le nom et le numéro de son dresseur, comme dans le jeu. Aucune ROM ni sauvegarde ne part.
+- Des relais publics servent à vous trouver, puis vos deux PC se parlent directement : l'autre joueur peut voir ton adresse IP. Joue avec des gens de confiance.
+- « Visible par tes amis » sur Non : tes amis ne te voient plus connecté.
+- Certaines connexions bloquent la liaison directe. Essaie alors un autre réseau, comme le partage d'un téléphone.
 
 ## Les deux écrans
 
@@ -143,9 +210,17 @@ La barre du bas montre toujours les touches qui servent sur l'écran affiché, a
 
 Options, « Thème » : Nuit violette, Console ou Pixel. Le bouton rond en haut à droite passe de l'un à l'autre.
 
+« Changer les couleurs » règle la couleur principale, le fond et sa luminosité. Chaque thème garde les siennes. La fiche IronMon ne change pas.
+
+## Statut Discord
+
+Quand Discord est ouvert, tes amis voient le jeu auquel tu joues, le défi et depuis quand. Les noms que tu écris ne sont jamais montrés. Options, « Statut Discord » le coupe.
+
 ## Changer les touches
 
 Options, puis « Changer les touches ». Choisis une action, appuie sur la touche ou le bouton voulu. À la manette, tu choisis aussi avec quoi te déplacer : stick gauche, stick droit ou croix.
+
+En pleine partie : Échap, Paramètres, « Changer les touches », puis « Appliquer les touches ». Le jeu redémarre au même endroit.
 
 ## Mettre à jour
 
@@ -167,6 +242,7 @@ Quand une nouvelle version existe, un bandeau « Mettre à jour » apparaît. Ca
 | Capture | F8 | X |
 | Chargement rapide | F9 | LB |
 | Menu du jeu | Échap | Start |
+| Redémarrer le jeu (deux fois) | Maj + F9 | Stick droit enfoncé |
 | Nouvelle tentative (deux fois) | Maj + F1 | Croix droite |
 | Retour à l'accueil | F1 | |
 | Inverser les écrans | F7 | |
@@ -187,7 +263,7 @@ Tous ces raccourcis se changent, au clavier comme à la manette : clique sur une
 
 - **Affichage OBS** : active-le dans Options. Dans OBS, ajoute une source « Navigateur » avec l'adresse `http://127.0.0.1:47823/`. La tentative, le chrono, les morts et la limite de niveau s'affichent sur fond transparent.
 - **Filmer le jeu** : dans OBS, prends une « Capture d'écran ». Une « Capture de fenêtre » ne prendrait que le jeu ou que la fiche.
-- **Mode strict** : dans Randomiser, « Règles de la run ». Charger une sauvegarde instantanée devient impossible. Quitter et reprendre où tu en étais marche toujours.
+- **Mode strict** : dans Nouvelle partie, « Règles de la run ». Le préréglage Nuzlocke l'active. Charger une sauvegarde instantanée devient impossible, sauf si tu choisis « Lever le mode strict » dans le menu du jeu ou dans Sauvegardes : c'est définitif. Quitter et reprendre où tu en étais marche toujours.
 - **Journal** : dans Sauvegardes. Il contient toutes les rencontres et toutes les équipes, donc des spoilers. Cartouche ne le montre jamais sans te prévenir.
 
 ## Sur Mac
@@ -204,6 +280,7 @@ Cartouche demande un Mac Apple Silicon (M1 ou plus récent). Quelques différenc
 
 ## En cas de souci
 
+- **Un bug ou un plantage ?** Après un plantage, Cartouche pose tout seul un rapport, un fichier texte, sur ton Bureau. Pour un autre bug, fais-le dans Options, « Créer un rapport ». Envoie-le sur le Discord. Il contient ta version, ton matériel, tes réglages et les dernières erreurs, mais pas ton nom, et rien ne part tout seul.
 - **Je suis bloqué par un bâtiment mélangé.** Sauvegarde dans le jeu, quitte, puis dans Sauvegardes choisis « Je suis bloqué ». Les bâtiments reprennent leur place, le reste de la run ne change pas.
 - **La ROM est refusée.** Le message dit pourquoi : chiffrée, incomplète ou jeu non reconnu.
 - **L'image du jeu est noire ou abîmée.** Mets à jour le pilote de ta carte graphique (Nvidia, AMD ou Intel). Sinon, dans Options, passe « Carte graphique » sur OpenGL.

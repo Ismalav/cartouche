@@ -14,8 +14,9 @@ const { Souci } = require("../lib/util.cjs");
 const { t } = require("../lib/langue.cjs");
 const { reglages, langueVoulue } = require("./reglages.cjs");
 const { jeu } = require("./jeux.cjs");
-const { travail } = require("./messages.cjs");
+const { dire, travail } = require("./messages.cjs");
 const { optionsDe } = require("./defi.cjs");
+const mods = require("./mods.cjs");
 const commun = require("./commun.cjs");
 const { graphismesDe } = require("./graphismes.cjs");
 
@@ -47,11 +48,50 @@ async function randomiser(unJeu, id, choisies, seed) {
   });
 }
 
-/**
+/** La fiche d'une partie neuve, avec les mods du joueur. « options » null : le jeu d'origine. */
+function ficheDeRun({
+  id,
+  unJeu,
+  numero,
+  nom,
+  nomPrereglage = "Vanilla",
+  options: choisies = null,
+  version = {},
+}) {
+  const { mods: sesMods } = mods.poser(unJeu.cle, runs.dossierMod(id, unJeu.titre));
+  const emulateur = { "3ds": "azahar", ds: "melonds", gba: "mgba" }[rom.consoleDe(unJeu.cle)];
+  return {
+    id,
+    jeu: unJeu.cle,
+    titre: unJeu.titre,
+    nom: runs.nomPropre(nom) || (choisies ? `Run ${numero}` : `Vanilla ${numero}`),
+    numero,
+    nomPrereglage,
+    options: choisies,
+    strict: !!choisies?.strict,
+    morts: 0,
+    dresseurs: 0,
+    seed: version.seed ?? null,
+    niveaux: version.niveaux,
+    boss: 0,
+    outils: {
+      [emulateur]: outils.outils[emulateur].version,
+      fvx: outils.outils.fvx.version,
+    },
+    mods: sesMods,
+    mod: runs.empreinteMod(id, unJeu.titre),
+    creee: Date.now(),
+    jouee: null,
+    temps: 0,
+    reprise: false,
+  };
+}
+
+/** « nom » : facultatif, sinon la partie prend un numéro.
  * « remplace » : les runs IronMon que celle-ci efface, avec l'accord du joueur. Seule une run IronMon en
  * remplace une autre.
  */
-async function nouvelleRun({ cle, options: choix, prereglage, normale, remplace = [] }) {
+async function nouvelleRun({ cle, options: choix, prereglage, normale, nom, remplace = [] }) {
   if (session.courante()) throw new Souci("Ferme d'abord la partie en cours.");
   const unJeu = jeu(cle);
   const famille = rom.famille(cle);
@@ -60,7 +100,7 @@ async function nouvelleRun({ cle, options: choix, prereglage, normale, remplace 
   const effacees = runs
     .lister()
     .filter((r) => r.jeu === cle && runs.estIronmon(opts) && runs.estEphemere(r) && remplace.includes(r.id));
-  const nomPrereglage = normale ? "Sans randomisation" : String(prereglage || "Personnalisé").slice(0, 30);
+  const nomPrereglage = normale ? "Vanilla" : String(prereglage || "Personnalisé").slice(0, 30);
   if (opts) options.traduire(opts, famille); // refuse tout de suite une association impossible
   const run = await travail("Préparation de la nouvelle run", async (avance) => {
     await outils.installer(avance, rom.consoleDe(cle));
@@ -94,31 +134,9 @@ async function nouvelleRun({ cle, options: choix, prereglage, normale, remplace 
         }
       }
       fs.mkdirSync(dossier, { recursive: true });
-      const emulateur = { "3ds": "azahar", ds: "melonds", gba: "mgba" }[rom.consoleDe(cle)];
-      const nouvelle = runs.enregistrer({
-        id,
-        jeu: cle,
-        titre: unJeu.titre,
-        nom: normale ? t`Partie normale ${numero}` : `Run ${numero}`,
-        numero,
-        nomPrereglage,
-        options: opts,
-        strict: !!opts?.strict,
-        morts: 0,
-        dresseurs: 0,
-        seed: version.seed ?? null,
-        niveaux: version.niveaux,
-        boss: 0,
-        outils: {
-          [emulateur]: outils.outils[emulateur].version,
-          fvx: outils.outils.fvx.version,
-        },
-        mod: runs.empreinteMod(id, unJeu.titre),
-        creee: Date.now(),
-        jouee: null,
-        temps: 0,
-        reprise: false,
-      });
+      const nouvelle = runs.enregistrer(
+        ficheDeRun({ id, unJeu, numero, nom, nomPrereglage, options: opts, version }),
+      );
       if (!normale) relance.poserDepart(nouvelle);
       return nouvelle;
     } catch (erreur) {
@@ -157,20 +175,22 @@ async function relancer() {
   if (!courante?.pret || courante.fin) throw new Souci("Le jeu n'est pas encore prêt.");
   const run = runs.obtenir(courante.run);
   if (!run.options) throw new Souci("La relance rapide sert aux runs randomisées.");
-  commun.enchaine = true;
+  commun.enchaine = { run: run.id, suivante: true };
   try {
     await session.quitter({ reprise: !run.finie });
     await nouvelleRun({
       cle: run.jeu,
       options: optionsDe(run),
       prereglage: run.nomPrereglage,
+      nom: run.nom === `Run ${run.numero}` ? null : run.nom,
       remplace: [run.id],
     });
   } finally {
-    commun.enchaine = false;
+    commun.enchaine = null;
   }
 }
 
+const DELAI_SECOND_APPUI = 4000;
 let demandeRelance = 0;
 
 /** En jeu, la touche demande un second appui : sauf si la run est finie, une erreur coûterait trop cher. */
@@ -178,7 +198,7 @@ async function relancerEnJeu() {
   const run = runs.obtenir(session.courante().run);
   const maintenant = Date.now();
   if (!run.options) throw new Souci("La relance rapide sert aux runs randomisées.");
-  if (!run.finie && maintenant - demandeRelance > 4000) {
+  if (!run.finie && maintenant - demandeRelance > DELAI_SECOND_APPUI) {
     demandeRelance = maintenant;
     return runs.estEphemere(run)
       ? t`Appuie encore une fois : ${run.nom} sera effacée`
@@ -240,7 +260,17 @@ async function batimentsOrigine(id) {
   });
 }
 
-async function jouer(id, emplacement) {
+let ouverture = null;
+
+/** Un double clic ne lance le jeu qu'une fois : le second attend le premier. */
+function jouer(id, emplacement) {
+  ouverture ??= ouvrir(id, emplacement).finally(() => {
+    ouverture = null;
+  });
+  return ouverture;
+}
+
+async function ouvrir(id, emplacement) {
   let run = runs.obtenir(id);
   const unJeu = jeu(run.jeu);
   if (run.allegee) throw new Souci("Cette run est terminée. Il n'en reste que les statistiques.");
@@ -249,34 +279,67 @@ async function jouer(id, emplacement) {
   rom.controler(unJeu);
   const c = rom.consoleDe(run.jeu);
   if (!outils.prets(c)) await travail("Installation des outils", (a) => outils.installer(a, c));
+  const reprise = runs.reprisePresente(run);
   await session.lancer(run, unJeu.chemin, {
     ...(await choixJeu(run.jeu)),
-    etat: emplacement ?? (run.reprise ? runs.REPRISE : null),
+    etat: emplacement ?? (reprise ? runs.REPRISE : null),
   });
+  if (emplacement === undefined && run.reprise && !reprise)
+    dire("La reprise est introuvable. Le jeu repart de ta dernière sauvegarde faite dans le jeu.");
   if (emplacement !== undefined && emplacement !== runs.REPRISE) reprendreRun(id);
 }
 
-/**
- * L'émulateur ne lit ses réglages d'image qu'au démarrage : on ferme et on rouvre le jeu au même
- * endroit.
- */
-async function appliquerGraphismes() {
+function partiePrete() {
   const courante = session.courante();
   if (!courante?.pret || courante.fin) throw new Souci("Le jeu n'est pas encore prêt.");
-  commun.enchaine = true;
+  return courante;
+}
+
+/** Ferme et rouvre l'émulateur : au même endroit avec la reprise, sinon à la sauvegarde du jeu. */
+async function rouvrir(id, { reprise }) {
+  commun.enchaine = { run: id, suivante: false };
   try {
-    await session.quitter();
-    await jouer(courante.run);
+    await session.quitter({ reprise });
+    await jouer(id);
   } finally {
-    commun.enchaine = false;
+    commun.enchaine = null;
   }
 }
 
+/** L'émulateur ne lit ses réglages d'image et ses touches qu'au démarrage. */
+const appliquerReglages = () => rouvrir(partiePrete().run, { reprise: true });
+
+/** Repart de la dernière sauvegarde faite dans le jeu, sans toucher à la run. */
+async function redemarrer() {
+  const { run: id } = partiePrete();
+  refuserStrict(runs.obtenir(id));
+  reprendreRun(id);
+  if (!(await session.redemarrer())) await rouvrir(id, { reprise: false });
+}
+
+let demandeRedemarrage = 0;
+
+/** En jeu, la touche demande un second appui : ce qui n'est pas sauvegardé serait perdu. */
+async function redemarrerEnJeu() {
+  refuserStrict(runs.obtenir(partiePrete().run));
+  const maintenant = Date.now();
+  if (maintenant - demandeRedemarrage > DELAI_SECOND_APPUI) {
+    demandeRedemarrage = maintenant;
+    return t("Appuie encore une fois pour redémarrer le jeu");
+  }
+  demandeRedemarrage = 0;
+  await redemarrer();
+  return t("Jeu redémarré");
+}
+
 module.exports = {
-  appliquerGraphismes,
+  ficheDeRun,
+  appliquerReglages,
   nouvelleRun,
   relancer,
   relancerEnJeu,
+  redemarrer,
+  redemarrerEnJeu,
   charger,
   batimentsOrigine,
   jouer,

@@ -563,8 +563,42 @@
       [
        "COMPLETELY_RANDOM",
        "Au hasard"
+      ],
+      [
+       "CUSTOM",
+       "Je choisis"
       ]
      ]
+    },
+    {
+     "id": "Starter1",
+     "nom": "Starter 1",
+     "type": "espece",
+     "moteur": "starter",
+     "defaut": 0,
+     "min": 0,
+     "max": 807,
+     "si": "StartersMod=CUSTOM"
+    },
+    {
+     "id": "Starter2",
+     "nom": "Starter 2",
+     "type": "espece",
+     "moteur": "starter",
+     "defaut": 0,
+     "min": 0,
+     "max": 807,
+     "si": "StartersMod=CUSTOM"
+    },
+    {
+     "id": "Starter3",
+     "nom": "Starter 3",
+     "type": "espece",
+     "moteur": "starter",
+     "defaut": 0,
+     "min": 0,
+     "max": 807,
+     "si": "StartersMod=CUSTOM"
     },
     {
      "id": "StartersTypeMod",
@@ -588,14 +622,20 @@
        "Tous différents"
       ]
      ],
-     "si": "StartersMod"
+     "si": "StartersMod",
+     "sauf": [
+      "StartersMod=CUSTOM"
+     ]
     },
     {
      "id": "StartersNoLegendaries",
      "nom": "Pas de starter légendaire",
      "type": "oui",
      "defaut": true,
-     "si": "StartersMod"
+     "si": "StartersMod",
+     "sauf": [
+      "StartersMod=CUSTOM"
+     ]
     },
     {
      "id": "RandomizeStartersHeldItems",
@@ -987,6 +1027,34 @@
      "nom": "Pokémon évolués dès que possible",
      "type": "oui",
      "defaut": false
+    },
+    {
+     "id": "evoluesDes",
+     "nom": "Toujours au dernier stade",
+     "type": "choix",
+     "choix": [
+      [
+       "non",
+       "Non"
+      ],
+      [
+       "20",
+       "Dès le niveau 20"
+      ],
+      [
+       "30",
+       "Dès le niveau 30"
+      ],
+      [
+       "40",
+       "Dès le niveau 40"
+      ],
+      [
+       "50",
+       "Dès le niveau 50"
+      ]
+     ],
+     "moteur": "cartouche"
     },
     {
      "id": "AdditionalBossTrainerPokemon",

@@ -3,7 +3,7 @@ import { base, req } from "./aide";
 
 describe("Fiche", () => {
   const s = req("../electron/lib/suivi.cjs");
-  const { trier } = req("../electron/lib/memoire.cjs");
+  const { trier, JEUX } = req("../electron/lib/memoire.cjs");
   const { plan } = req("../electron/lib/plan.cjs");
   const p = (x: any) => ({
     pid: 1,
@@ -23,6 +23,16 @@ describe("Fiche", () => {
     expect(s.efficacite("GROUND", ["FLYING", "ROCK"])).toBe(0);
     expect(s.efficacite("FAIRY", ["FIRE"])).toBe(0.5);
   });
+  it("montre la forme prise au combat", () => {
+    const especes = {
+      6: { t: ["FIRE", "FLYING"], a: [[1, 33]] },
+      "6-1": { t: ["FIRE", "DRAGON"], a: [] },
+      351: { t: ["NORMAL"], a: [[1, 33]] },
+    };
+    expect(s.ficheDe({ especes }, { espece: 6, forme: 1 })).toEqual({ t: ["FIRE", "DRAGON"], a: [[1, 33]] });
+    expect(s.ficheDe({ especes }, { espece: 351, forme: 2 }).t).toEqual(["WATER"]);
+    expect(s.ficheDe({ especes }, { espece: 6, forme: 9 })).toBe(especes[6]);
+  });
   it("compte chaque mort une seule fois", () => {
     const m = s.nouvelle();
     expect(s.tombes({ equipe: [p({ pv: 0 })] }, m, [])).toEqual([]);
@@ -36,7 +46,7 @@ describe("Fiche", () => {
     expect(s.fini({ equipe: [] })).toBe(false);
   });
   it("lit un combat, et s'arrête à la copie de la liste", () => {
-    const c = { pas: 580, boosts: 0xf8, attaques: 0x10a };
+    const c = JEUX.xy.combat;
     const b = Buffer.alloc(580 * 5);
     const poser = (i: number, e: number) => {
       const o = i * 580;
@@ -48,11 +58,14 @@ describe("Fiche", () => {
       b.writeUInt16LE(10, o + 0x10a);
       b[o + 0x10c] = 34;
       b[o + 0x10d] = 35;
+      b.writeUInt16LE(42, o + 0x142);
+      b[o + 0x147] = i;
     };
     [1, 7, 1, 7].forEach((e, i) => poser(i, e));
     const r = trier(b, c, [p({})]);
     expect(r.eux.map((x: any) => x.espece)).toEqual([7]);
     expect(r.moi[0].pv).toBe(9);
+    expect(r.eux[0]).toMatchObject({ forme: 1, talent: 42 });
     expect(trier(b, c, [p({ espece: 4 })])).toBe(null);
     b[12] = 200;
     expect(trier(b, c, [p({})])).toBe(null);

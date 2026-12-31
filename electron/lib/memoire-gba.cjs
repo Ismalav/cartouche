@@ -118,6 +118,22 @@ function decrire(bloc, donnees) {
   };
 }
 
+const MORPHEO = 351;
+/** Les formes de Morphéo, rangées par numéro de type du jeu. */
+const FORMES_DE_MORPHEO = {
+  10: { forme: 1, type: "FIRE" },
+  11: { forme: 2, type: "WATER" },
+  15: { forme: 3, type: "ICE" },
+};
+
+/** Le jeu ne note pas la forme de Morphéo près de lui, mais il lui donne le type de cette forme. */
+function formeAuCombat(espece, [premier, second], fiche) {
+  if (espece !== MORPHEO || premier !== second) return 0;
+  const prise = FORMES_DE_MORPHEO[premier];
+  const typeDeNaissance = fiche?.t.length === 1 && fiche.t[0] === prise?.type;
+  return prise && !typeDeNaissance ? prise.forme : 0;
+}
+
 const MORCEAU = 4096;
 
 /**
@@ -199,9 +215,11 @@ function creer(famille, titre, lire) {
   function terrain(octets, donnees) {
     const u16 = (i) => octets.readUInt16LE(i);
     const crans = [...octets.subarray(0x18, 0x20)].map((x) => x - 6);
+    const espece = donnees?.internes?.[u16(0)] ?? u16(0);
     const combattant = {
       pid: octets.readUInt32LE(0x48),
-      espece: donnees?.internes?.[u16(0)] ?? u16(0),
+      espece,
+      forme: formeAuCombat(espece, [octets[0x21], octets[0x22]], donnees?.especes[espece]),
       pv: u16(0x28),
       pvMax: u16(0x2c),
       objet: u16(0x2e),
@@ -286,4 +304,4 @@ function creer(famille, titre, lire) {
   };
 }
 
-module.exports = { creer, dechiffrer, decrire, JEUX };
+module.exports = { creer, dechiffrer, decrire, formeAuCombat, JEUX };

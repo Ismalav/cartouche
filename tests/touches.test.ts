@@ -95,6 +95,9 @@ describe("Raccourcis en jeu", () => {
       clavier: { ...r.DEPART.clavier, [id]: k },
     });
     expect(r.completer(avec("vitesse", "V"), jeu).clavier.vitesse).toBe("V");
+    const { redemarrer: _nouvelle, ...anciens } = r.DEPART.clavier;
+    const prise = r.completer({ ...r.DEPART, clavier: { ...anciens, vitesse: "Shift+F9" } }, jeu).clavier;
+    expect([prise.vitesse, prise.redemarrer]).toEqual(["Shift+F9", null]);
     expect(r.completer(avec("vitesse", "D"), jeu).clavier.vitesse).toBe("F6");
     expect(r.completer(avec("vitesse", "F5"), jeu).clavier).toEqual(r.DEPART.clavier);
   });

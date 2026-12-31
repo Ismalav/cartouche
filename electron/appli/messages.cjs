@@ -1,20 +1,27 @@
 // Les messages au joueur, dans la page ou par-dessus le jeu, et les opérations longues.
 const path = require("path");
 const { BrowserWindow } = require("electron");
+const { palette } = require("../lib/couleurs.cjs");
 const { t } = require("../lib/langue.cjs");
 const { Souci } = require("../lib/util.cjs");
 const { reglages } = require("./reglages.cjs");
 const { pousser } = require("./etat.cjs");
 const commun = require("./commun.cjs");
 
-const dire = (texte, genre = "info") => {
+const dire = (texte, genre = "info", suite = {}) => {
   if (commun.fen && !commun.fen.isDestroyed())
-    commun.fen.webContents.send("message", { texte: t(texte), genre });
+    commun.fen.webContents.send("message", { texte: t(texte), genre, ...suite });
 };
 
 /** Petit message par-dessus le jeu, dans le style de l'appli. Il ne prend ni le clavier ni la souris. */
 let pastille;
 let cachePastille;
+
+/** Les couleurs du joueur, s'il a changé celles du thème. */
+function teintes() {
+  const { fond, texte, accent } = palette(reglages().theme, reglages().couleurs) ?? {};
+  return fond ? { fond, texte, accent } : {};
+}
 
 /** Quand le message affiché aura fini. */
 let libre = 0;
@@ -41,7 +48,13 @@ function direEnJeu(texte, duree = 2300, rang = "") {
   pastille.setBounds({ x: x + Math.round((width - 460) / 2), y: y + 14, width: 460, height: 90 });
   pastille
     .loadFile(path.join(__dirname, "..", "pastille.html"), {
-      query: { texte: t(texte), theme: reglages().theme, rang, titre: rang && t("Succès débloqué") },
+      query: {
+        texte: t(texte),
+        theme: reglages().theme,
+        ...teintes(),
+        rang,
+        titre: rang && t("Succès débloqué"),
+      },
     })
     .then(() => {
       if (pastille && !pastille.isDestroyed()) pastille.showInactive();

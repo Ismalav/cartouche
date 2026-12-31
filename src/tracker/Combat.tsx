@@ -1,6 +1,7 @@
 import { t } from "../../electron/lib/langue.cjs";
 import { RIEN, STATS, type Ennemi, type Moi, type Page } from "./commun";
-import { Chevrons, Efficacite, Modele, Pixels, Types } from "./pictogrammes";
+import { Modele } from "../Pokemon";
+import { Chevrons, Efficacite, Pixels, Types } from "./pictogrammes";
 import { agir, type Attaque, type Fiche, type Reglages, type Run } from "../pont";
 import { GENRES } from "../types";
 import { Roue } from "./PageReglages";
@@ -232,7 +233,7 @@ export function Principal({
             aria-label={t`Détails de ${pokemon.nom}`}
             onClick={() => ouvrir({ genre: "pokemon" })}
           >
-            <Modele jeu={fiche.jeu} nom={pokemon.image} texte="" style={reglages.images} />
+            <Modele jeu={fiche.jeu} nom={pokemon.image} texte="" />
             <Types types={pokemon.types} />
           </button>
           <div className="infos">

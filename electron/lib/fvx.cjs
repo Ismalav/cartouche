@@ -7,7 +7,7 @@ const { traduire } = require("./options.cjs");
 const { consoleDe } = require("./familles.cjs");
 const { outils } = require("./outils.cjs");
 const boss = require("./boss.cjs");
-const { Souci, lire } = require("./util.cjs");
+const { Souci, deplacer, lire, nettoyer } = require("./util.cjs");
 const { t } = require("./langue.cjs");
 const { MAC } = require("./plateforme.cjs");
 
@@ -106,7 +106,7 @@ async function randomiser({ rom, titre, famille, options, seed, dossierRun, doss
   fs.rmSync(sortie, { recursive: true, force: true });
   // FVX laisse son dossier temporaire derrière lui quand il est interrompu.
   for (const f of fs.readdirSync(outils.fvx.dossier()))
-    if (f.startsWith("tmp_")) fs.rmSync(path.join(outils.fvx.dossier(), f), { recursive: true, force: true });
+    if (f.startsWith("tmp_")) nettoyer(path.join(outils.fvx.dossier(), f));
   const code = await lancer(
     calme,
     "randomiser",
@@ -131,10 +131,10 @@ async function randomiser({ rom, titre, famille, options, seed, dossierRun, doss
       "La randomisation a échoué. Les détails sont dans technique.log, dans le dossier de la run.",
     );
   fs.mkdirSync(ext ? dossierMod : path.dirname(dossierMod), { recursive: true });
-  fs.renameSync(produit, ext ? path.join(dossierMod, "jeu" + ext) : dossierMod);
-  fs.rmSync(sortie, { recursive: true, force: true });
+  await deplacer(produit, ext ? path.join(dossierMod, "jeu" + ext) : dossierMod);
+  nettoyer(sortie);
   if (fs.existsSync(sortie + ".log"))
-    fs.renameSync(sortie + ".log", path.join(dossierRun, "journal-spoilers.log"));
+    await deplacer(sortie + ".log", path.join(dossierRun, "journal-spoilers.log"));
   return (champ(code.out, "NIVEAUX") ?? "").split(",").map(Number);
 }
 

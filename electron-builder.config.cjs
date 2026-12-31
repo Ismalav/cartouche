@@ -12,8 +12,8 @@ module.exports = {
     "LICENCES-TIERCES.md",
     "!**/node_modules/**/*.{map,ts,mts,cts,md}",
   ],
-  // Java lit ce fichier directement : il doit rester hors de l'archive.
-  asarUnpack: ["electron/outil-cartouche.jar", "**/*.node"],
+  // Ces fichiers sont ouverts directement : ils doivent rester hors de l'archive.
+  asarUnpack: ["electron/outil-cartouche.jar", "electron/outil-banque.exe", "**/*.node"],
   electronLanguages: ["fr", "en-US"],
   mac: {
     target: [{ target: "dmg", arch: ["arm64"] }],

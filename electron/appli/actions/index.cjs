@@ -3,6 +3,8 @@ const { etat } = require("../etat.cjs");
 
 module.exports = {
   etat: () => etat(),
+  ...require("./banque.cjs"),
+  ...require("./enligne.cjs"),
   ...require("./jeux.cjs"),
   ...require("./partie.cjs"),
   ...require("./prereglages.cjs"),

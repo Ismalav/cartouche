@@ -3,7 +3,7 @@ import { agir, type Etat } from "../pont";
 import { famille, Retour, useClavier, useEspeces } from "./commun";
 import { combien, refus } from "../../electron/lib/favoris.cjs";
 import { t } from "../../electron/lib/langue.cjs";
-import { Modele } from "./pictogrammes";
+import { Modele } from "../Pokemon";
 import { chercher } from "../Favoris";
 
 /** Sur l'écran de départ, comme dans Ironmon-Tracker : un clic les change. */
@@ -14,7 +14,7 @@ export function MesFavoris({ etat, ouvrir }: { etat: Etat; ouvrir: () => void })
     <button className="cadre favoris-t" onClick={ouvrir}>
       {t("Mes favoris")}
       <span>
-        {tout && favoris.map((n) => <Modele key={n} jeu={tout.jeu} nom={`${n}-0-0-0`} texte="" style="3d" />)}
+        {tout && favoris.map((n) => <Modele key={n} jeu={tout.jeu} nom={`${n}-0-0-0`} texte="" />)}
         {!favoris.length && <i>+</i>}
       </span>
     </button>

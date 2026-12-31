@@ -1,5 +1,154 @@
 [
   {
+    "version": "1.17.1",
+    "fr": [
+      "Corrigé : un double clic sur « Continuer » lançait le jeu deux fois, et bloquait le changement de touches en jeu.",
+      "Corrigé : l'installation des outils échouait si l'antivirus bloquait un fichier (erreur EPERM).",
+      "Importer une sauvegarde : la fenêtre précise qu'il faut avoir sauvegardé dans le jeu."
+    ],
+    "en": [
+      "Fixed: double-clicking \"Continue\" started the game twice, and broke changing controls during a game.",
+      "Fixed: installing the tools failed if the antivirus was holding a file (EPERM error).",
+      "Import a save: the window now says you need to save from the game's own menu."
+    ]
+  },
+  {
+    "version": "1.17.0",
+    "fr": [
+      "Importe tes sauvegardes d'autres émulateurs, dans Sauvegardes.",
+      "Thèmes : choisis tes couleurs et la luminosité, dans Options.",
+      "Change tes touches en pleine partie.",
+      "Mods 3DS, dans Nouvelle partie.",
+      "Dresseurs : tous leurs Pokémon au dernier stade, dès le niveau que tu choisis.",
+      "Volume réglable de 0 à 100.",
+      "Statut Discord : tes amis voient le jeu auquel tu joues. À couper dans Options.",
+      "Banque et échanges : un Pokémon envoyé change vraiment de place, plus de double. Pour échanger, il faut tous les deux la 1.17.0.",
+      "Un cadeau : Pikachu Surf shiny, avec un talent impossible.",
+      "Corrigé : « Continuer » pouvait rester bloqué sur un emplacement vide.",
+      "Si un jeu 3DS plante, un bouton le relance avec OpenGL."
+    ],
+    "en": [
+      "Import your saves from other emulators, in Saves.",
+      "Themes: choose your colors and brightness, in Options.",
+      "Change your controls during a game.",
+      "3DS mods, in New game.",
+      "Trainers: all their Pokémon fully evolved, from the level you choose.",
+      "Volume from 0 to 100.",
+      "Discord status: your friends see which game you are playing. Turn it off in Options.",
+      "Bank and trades: a Pokémon you send really moves, no more duplicates. To trade, you both need 1.17.0.",
+      "A gift: shiny Surfing Pikachu, with an impossible ability.",
+      "Fixed: \"Continue\" could get stuck on an empty slot.",
+      "If a 3DS game crashes, a button restarts it with OpenGL."
+    ]
+  },
+  {
+    "version": "1.16.4",
+    "fr": [
+      "Corrigé : sur la fiche, l'image du Pokémon ne cache plus ses types."
+    ],
+    "en": [
+      "Fixed: on the tracker, the Pokémon picture no longer covers its types."
+    ]
+  },
+  {
+    "version": "1.16.3",
+    "fr": [
+      "Fiche : les méga-évolutions et les changements de forme en combat s'affichent aussitôt.",
+      "Redémarrer le jeu : repars de ta sauvegarde, dans le menu ou avec Maj + F9 deux fois.",
+      "Préréglages : supprime ceux que tu n'utilises pas, même ceux de Cartouche.",
+      "Rapport de bug : un fichier texte arrive sur ton Bureau après un plantage, ou depuis Options.",
+      "Corrigé : la vitesse du jeu ne changeait pas toujours sur 3DS.",
+      "Corrigé : les raccourcis à la manette ne partaient pas toujours.",
+      "Corrigé : une erreur pouvait s'afficher en quittant Cartouche."
+    ],
+    "en": [
+      "Tracker: Mega Evolutions and form changes in battle show up right away.",
+      "Restart the game: go back to your save, from the menu or with Shift + F9 twice.",
+      "Presets: delete the ones you don't use, even the built-in ones.",
+      "Bug report: a text file appears on your Desktop after a crash, or from Options.",
+      "Fixed: game speed did not always change on 3DS.",
+      "Fixed: controller shortcuts did not always work.",
+      "Fixed: an error could appear when closing Cartouche."
+    ]
+  },
+  {
+    "version": "1.16.2",
+    "fr": [
+      "Corrigé : mGBA ne s'installait pas sur Windows 10, les jeux GBA y marchent."
+    ],
+    "en": [
+      "Fixed: mGBA did not install on Windows 10, GBA games now work there."
+    ]
+  },
+  {
+    "version": "1.16.1",
+    "fr": [
+      "Corrigé : Cartouche ne s'ouvrait pas à la première installation.",
+      "Mode strict : le jeu dit que le chargement est bloqué, et tu peux le lever sur place."
+    ],
+    "en": [
+      "Fixed: Cartouche did not open on a first install.",
+      "Strict mode: the game says that loading is locked, and you can lift it right there."
+    ]
+  },
+  {
+    "version": "1.16.0",
+    "fr": [
+      "En ligne : échange des Pokémon de ta banque avec un ami, grâce à un code.",
+      "L'échange a son animation : ton Pokémon crie, rentre dans sa Ball et part, puis l'autre arrive.",
+      "Un cadeau : Zigzaton shiny, impossible à obtenir autrement.",
+      "Nouvelle banque : glisse un Pokémon sur un jeu pour l'envoyer, et vois dans quel jeu il est.",
+      "Choisis le décor de tes boîtes, avec ceux de tes jeux.",
+      "Donne un nom à une partie dès sa création, ou plus tard.",
+      "Thème nuit : le menu de l'accueil passe à l'horizontale.",
+      "Corrigé : la barre des tâches entre deux parties, et la barre de menus de l'émulateur GBA.",
+      "Mise à jour : un message clair quand Windows ou l'antivirus bloque l'installateur.",
+      "3DS : le lissage Anime4K est désactivé, il peut planter sur certaines cartes graphiques."
+    ],
+    "en": [
+      "Online: trade Pokémon from your bank with a friend, using a code.",
+      "Trades are animated: your Pokémon cries out, goes into its Ball and leaves, then the other one arrives.",
+      "A gift: shiny Zigzagoon, impossible to get any other way.",
+      "New bank: drag a Pokémon onto a game to send it, and see which game it is in.",
+      "Pick a backdrop for your boxes, including the ones from your games.",
+      "Name a save when you create it, or later.",
+      "Night theme: the home menu is now horizontal.",
+      "Fixed: the taskbar showing between runs, and the GBA emulator's menu bar.",
+      "Updates: a clear message when Windows or the antivirus blocks the installer.",
+      "3DS: Anime4K smoothing is disabled, it can crash on some graphics cards."
+    ]
+  },
+  {
+    "version": "1.15.1",
+    "fr": [
+      "Corrigé : le lien du Discord."
+    ],
+    "en": [
+      "Fixed: the Discord link."
+    ]
+  },
+  {
+    "version": "1.15.0",
+    "fr": [
+      "Banque de Pokémon : garde tes Pokémon hors de tes sauvegardes et envoie-les dans un autre jeu, de la même génération ou plus récent.",
+      "Les Pokémon de la banque bougent en 3D.",
+      "Nouvelle partie : Vanilla lance le jeu d'origine, sans randomiser.",
+      "Choisis toi-même tes trois starters.",
+      "Images 2D ou 3D : un seul réglage pour la banque, les favoris, les starters et la fiche.",
+      "Nouvel installateur, plus léger.",
+      "Corrigé : une partie ou une sauvegarde abîmée ne bloque plus l'accueil."
+    ],
+    "en": [
+      "Pokémon bank: keep your Pokémon outside your saves and send them to another game, of the same generation or newer.",
+      "Pokémon in the bank move in 3D.",
+      "New game: Vanilla starts the original game, without randomizing.",
+      "Choose your three starters yourself.",
+      "2D or 3D pictures: one setting for the bank, favorites, starters and tracker.",
+      "New, smaller installer.",
+      "Fixed: a damaged run or save no longer blocks the home screen."
+    ]
+  },
+  {
     "version": "1.14.0",
     "fr": [
       "Jeux GBA : Émeraude et Rouge Feu, avec le randomizer et la fiche IronMon. Rubis, Saphir et Vert Feuille devraient marcher aussi.",

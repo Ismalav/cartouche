@@ -1,0 +1,27 @@
+[
+  {
+    "version": "1.17.0",
+    "generation": 4,
+    "talent": 11,
+    "histoire": {
+      "fr": "Dans la version Jaune, un Pikachu qui connaissait Surf ouvrait un mini-jeu caché. Celui-ci est shiny et absorbe même l'eau. Pour les jeux DS et 3DS.",
+      "en": "In Pokémon Yellow, a Pikachu that knew Surf unlocked a hidden minigame. This one is shiny and even absorbs water. For DS and 3DS games."
+    },
+    "octets": {
+      "fr": "mrurcQAAr6kZAPMAkgSjzugDAABGCwADAAAAAAAAAAAAAAAAAAAAADkAVABiAFYADx4eFAAAAAA555wzAAAAIAEAAAAAAAMMOgEzATUBKwEtATIBPwH//wAAAAAAAAAMAAAAAAAAAAAtATwBPgE5AT8BLQEyAf//AAAAGwEBAAADDAAECgAAAA==",
+      "en": "mrurcQAAr6gZAPMAkgSjzugDAABGCwACAAAAAAAAAAAAAAAAAAAAADkAVABiAFYADx4eFAAAAAA555wzAAAAIAEAAAAAAAMMOgEzATUBKwEtATIBPwH//wAAAAAAAAAMAAAAAAAAAAAtATwBPgE5AT8BLQEyAf//AAAAGwEBAAADDAAECgAAAA=="
+    }
+  },
+  {
+    "version": "1.16.0",
+    "generation": 3,
+    "histoire": {
+      "fr": "En 2004, ce Zigzaton shiny était offert avec la correction du bug des baies de Rubis et Saphir.",
+      "en": "In 2004, this shiny Zigzagoon was given away with the fix for the Ruby and Sapphire berry glitch."
+    },
+    "octets": {
+      "fr": "h9ZkX4gEa43Uw8HUu87JyP8AAwK9zM7Jz73CAFUsAAAgAagAfQAAAABGAAAhAC0AJwAAACMoHgAAAAAAAAAAAAAAAAAA/4UgOeecMwAAAIE=",
+      "en": "h9ZkX4gEa43Uw8HUu8HJycj/AgK9zM7Jz73CAFUsAAAgAagAfQAAAABGAAAhAC0AJwAAACMoHgAAAAAAAAAAAAAAAAAA/4UgOeecMwAAAIE="
+    }
+  }
+]

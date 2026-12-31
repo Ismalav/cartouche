@@ -2,6 +2,8 @@ const { f32, texte, u16, u32, v3 } = require("./octets.cjs");
 const { commandes } = require("./commandes.cjs");
 const { BITS, image } = require("./textures.cjs");
 const { etages, etat, sommets } = require("./maillage.cjs");
+const { courbe } = require("./courbe.cjs");
+const { IMAGES } = require("./pose.cjs");
 
 function bch(brut) {
   const octets = Buffer.from(brut);
@@ -150,10 +152,10 @@ function modele6(brut) {
   return { os, parties };
 }
 
-/**
- * Animations de combat de la génération 6. « i » : rang de l'animation ; on n'en lit que la première
- * image.
- */
+/** Ici, les pentes sont données par seconde. */
+const IMAGES_PAR_SECONDE = 30;
+
+/** Animations de combat de la génération 6. « i » : rang de l'animation. */
 function pose6(octets, i) {
   if (!octets || octets.length < 16 || i + 1 >= u32(octets, 0)) return null;
   let place = u32(octets, 4);
@@ -173,26 +175,30 @@ function pose6(octets, i) {
   const oct = [];
   place += 4;
   let curseur = 0;
-  let cles = 0;
+  let nombreCles = 0;
   for (let k = 0; k < nombreOs; k++) {
     if (!(k & 7)) {
       curseur = octets.readUIntLE(place, 3);
       place += 3;
     }
     oct.push(curseur & 7);
-    if ((curseur & 7) > 5) cles++;
+    if ((curseur & 7) > 5) nombreCles++;
     curseur >>= 3;
   }
   const largeurCle = images > 255 ? 2 : 1;
-  const tailles = [];
+  const rythmes = [];
   if (largeurCle === 2) place += place & 1;
-  for (let k = 0; k < cles; k++) {
+  for (let k = 0; k < nombreCles; k++) {
     const x = largeurCle === 2 ? u16(octets, place) : octets[place];
-    tailles.push(x + 2);
-    place += largeurCle * (x + 1);
+    place += largeurCle;
+    const milieu = Array.from({ length: x }, (_, j) =>
+      largeurCle === 2 ? u16(octets, place + j * 2) : octets[place + j],
+    );
+    rythmes.push([0, ...milieu, images]);
+    place += largeurCle * x;
   }
   place = (place + 3) & ~3;
-  const pose = {};
+  const pose = { [IMAGES]: images };
   let canal = 0;
   let t = 0;
   for (let k = 2; k < nombreOs; k++) {
@@ -206,8 +212,14 @@ function pose6(octets, i) {
       valeur = f32(octets, place);
       place += 4;
     } else if (oct[k] > 5) {
-      valeur = f32(octets, place);
-      place += tailles[t++] * (oct[k] - 5) * 4;
+      const cles = rythmes[t++];
+      const pas = (oct[k] - 5) * 4;
+      valeur = courbe(
+        cles,
+        (j) => f32(octets, place + j * pas),
+        pas > 4 && ((j) => f32(octets, place + j * pas + 4) / IMAGES_PAR_SECONDE),
+      );
+      place += cles.length * pas;
     }
     if (os) {
       const p = (pose[os.nom] ??= { monde: !!(os.f & 8) });

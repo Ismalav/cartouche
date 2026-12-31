@@ -2,11 +2,14 @@
 import { useEffect, useState } from "react";
 import { placer } from "../electron/lib/plan.cjs";
 import { t } from "../electron/lib/langue.cjs";
+import { LeverStrict } from "./ModeStrict";
 import { nomEtat } from "./Sauvegardes";
 import { phraseEffacer, type Question } from "./pont";
 import { agir, chrono, type Etat, type Fiche, type Reglages } from "./pont";
 import { Choix } from "./Choix";
+import { Curseur } from "./Curseur";
 import { memeImage, ReglagesImage } from "./Graphismes";
+import { PageTouches } from "./Touches";
 import { premier } from "./navigation";
 import { Raccourcis } from "./Raccourcis";
 import { Starter } from "./tracker/Starter";
@@ -96,12 +99,23 @@ function Parametres({
   const enIronmon = !!run?.regles;
   const jeu = etat.jeux.find((j) => j.cle === run?.jeu);
   const [avant] = useState(jeu?.graphismes);
+  const [touches, setTouches] = useState(false);
   const ecrans: [string, string][] = [
     ["large", t("Grand et petit")],
     ["cote", t("Côte à côte")],
     ["hybride", session.console === "ds" ? t("L'un sur l'autre") : t("Hybride")],
     ["unique", t("Un seul")],
   ];
+  if (touches)
+    return (
+      <PageTouches
+        etat={etat}
+        fermer={() => {
+          setTouches(false);
+          requestAnimationFrame(premier);
+        }}
+      />
+    );
   return (
     <>
       <div>
@@ -116,16 +130,7 @@ function Parametres({
           ]}
           changer={(v) => regler("son", v)}
         />
-        <Choix
-          nom={t("Volume")}
-          valeur={reglages.volume}
-          choix={[
-            ["faible", t("Faible")],
-            ["moyen", t("Moyen")],
-            ["fort", t("Fort")],
-          ]}
-          changer={(v) => regler("volume", v)}
-        />
+        <Curseur nom={t("Volume")} valeur={reglages.volume} changer={(v) => regler("volume", v)} />
         <Choix
           nom={t("Affichage")}
           valeur={reglages.fenetre}
@@ -143,6 +148,12 @@ function Parametres({
             changer={(v) => regler("disposition", v)}
           />
         )}
+        <div className="ligne">
+          <div>
+            <strong>{t("Touches du jeu")}</strong>
+          </div>
+          <button onClick={() => setTouches(true)}>{t("Changer les touches")}</button>
+        </div>
         {jeu && <ReglagesImage jeu={jeu} />}
         {enIronmon && (
           <Choix
@@ -174,7 +185,7 @@ function Parametres({
             <button
               className="fort"
               data-start={t("Appliquer l'image")}
-              onClick={() => agir("appliquerGraphismes")}
+              onClick={() => agir("appliquerReglages")}
             >
               {t("Appliquer l'image")}
             </button>
@@ -222,6 +233,7 @@ function Menu({
     return !e ? nomEtat(x) : e.nom ? `${x}. ${e.nom}` : nomEtat(x);
   };
   const plein = run?.emplacements.some((e) => e.n === emplacement);
+  const chargeable = run?.emplacements.some((e) => e.n === emplacement && !e.depassee);
   const relancer = () => {
     const lancer = () => agir("relancer");
     if (run?.finie || (run?.ephemere && !reglages.prevenir)) return lancer();
@@ -233,6 +245,13 @@ function Menu({
       nePlus: run?.ephemere ? () => regler("prevenir", false) : undefined,
     });
   };
+  const redemarrer = () =>
+    demander({
+      titre: t("Redémarrer le jeu ?"),
+      texte: t("Tu repars de ta dernière sauvegarde faite dans le jeu."),
+      oui: t("Redémarrer"),
+      faire: () => agir("redemarrer"),
+    });
   return (
     <div className="pause">
       <img alt="" src={image} onLoad={() => setVu(true)} style={{ opacity: apercu ? undefined : 0 }} />
@@ -279,6 +298,7 @@ function Menu({
                 </button>
               )}
               {!run?.finie && run?.options && <button onClick={relancer}>{t("Nouvelle tentative")}</button>}
+              {!run?.strict && <button onClick={redemarrer}>{t("Redémarrer le jeu")}</button>}
               <button data-y={t("Paramètres")} onClick={() => setParametres(true)}>
                 {t("Paramètres")}
               </button>
@@ -390,11 +410,18 @@ function Menu({
                 ))}
               </div>
               <button onClick={sauvegarder}>{t("Sauvegarder")}</button>
-              <button disabled={!plein || run?.strict} onClick={() => agir("charger", emplacement)}>
+              <button disabled={!chargeable || run?.strict} onClick={() => agir("charger", emplacement)}>
                 {t("Charger")}
               </button>
             </div>
-            {run?.strict && <p>{t("Mode strict")}</p>}
+            {run?.strict && (
+              <div className="depart">
+                <p>{t("Mode strict : chargement bloqué.")}</p>
+                <div className="commandes">
+                  <LeverStrict run={run.id} demander={demander} />
+                </div>
+              </div>
+            )}
             {run?.options && (
               <div className="depart">
                 <p>

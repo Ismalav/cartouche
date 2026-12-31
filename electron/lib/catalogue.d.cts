@@ -4,7 +4,7 @@ export type Option = {
   id: string;
   nom: string;
   aide?: string;
-  type: "choix" | "oui" | "nombre";
+  type: "choix" | "oui" | "nombre" | "espece";
   choix?: [string, string][];
   defaut?: Valeur;
   min?: number;

@@ -128,18 +128,25 @@ async function verifierDossier() {
   }
 }
 
-/**
- * Image d'un Pokémon. Pour un jeu DS ou GBA, le modèle 3D vient d'un jeu 3DS du joueur, le plus récent
- * d'abord.
- */
-function imageDe(unJeu, nom) {
-  if (rom.consoleDe(unJeu.cle) === "3ds")
-    return modeles.image(visuels.dossier, unJeu, rom.famille(unJeu.cle), nom);
-  const autres = jeux()
-    .filter((x) => rom.consoleDe(x.cle) === "3ds" && fs.existsSync(x.chemin))
-    .sort((a, b) => rom.ordre(b.cle) - rom.ordre(a.cle))
-    .map((x) => [x, rom.famille(x.cle)]);
-  return modeles.imageDs(visuels.dossier, unJeu, nom, autres);
+/** Les jeux qui ont les modèles 3D : lui-même s'il est sur 3DS, sinon ceux du joueur, le plus récent d'abord. */
+function sourcesDe(unJeu) {
+  const enTroisD = (x) => rom.consoleDe(x.cle) === "3ds";
+  const sources = enTroisD(unJeu)
+    ? [unJeu]
+    : jeux()
+        .filter((x) => enTroisD(x) && fs.existsSync(x.chemin))
+        .sort((a, b) => rom.ordre(b.cle) - rom.ordre(a.cle));
+  return sources.map((x) => [x, rom.famille(x.cle)]);
 }
 
-module.exports = { lireDossier, ajouterRom, rattraperVisuels, verifierDossier, imageDe };
+/** Image d'un Pokémon. */
+function imageDe(unJeu, nom) {
+  const sources = sourcesDe(unJeu);
+  if (rom.consoleDe(unJeu.cle) === "3ds") return modeles.image(visuels.dossier, ...sources[0], nom);
+  return modeles.imageDs(visuels.dossier, unJeu, nom, sources);
+}
+
+/** Le même, avec son animation d'attente. */
+const animationDe = (unJeu, nom) => modeles.animation(sourcesDe(unJeu), nom);
+
+module.exports = { lireDossier, ajouterRom, rattraperVisuels, verifierDossier, animationDe, imageDe };

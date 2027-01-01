@@ -5,11 +5,15 @@ const { processus } = require("./plateforme/index.cjs");
 const { ORDRES, chiffre } = require("./memoire.cjs");
 const { bits } = require("./badges.cjs");
 const { generation } = require("./familles.cjs");
+const { attendre } = require("./util.cjs");
 const TAILLE = 0x400000;
 const TITRE = 0x3ffe00;
 const DEBUT = 8;
 const BLOC = 32;
 const FIN = DEBUT + 4 * BLOC;
+/** Une relecture après ce délai, au plus tant de lectures. Le jeu finit d'habitude en moins de 1 ms. */
+const DELAI = 5;
+const LECTURES = 6;
 
 /** Trouve la mémoire de la DS dans celle de melonDS : la console y garde l'en-tête de la cartouche. */
 function ouvrir(pid, code) {
@@ -24,14 +28,34 @@ function ouvrir(pid, code) {
   return null;
 }
 
+const vide = (brut) => !brut.readUInt32LE(0) && !brut.readUInt16LE(6);
+
 /**
- * Déchiffre un Pokémon des générations 4 et 5. Rend null si l'emplacement est vide ou en cours
- * d'écriture.
+ * La somme de contrôle ne couvre pas le niveau, les PV et les statistiques. Le jeu les déchiffre sur
+ * place un court instant : les déchiffrer une seconde fois donne n'importe quoi.
+ */
+function possible(clair) {
+  const u16 = (i) => clair.readUInt16LE(i);
+  const niveau = clair[0x8c];
+  const pvMax = u16(0x90);
+  return (
+    !u16(0x8a) && // le haut du statut, toujours vide
+    niveau > 0 &&
+    niveau <= 100 &&
+    pvMax > 0 &&
+    u16(0x8e) <= pvMax &&
+    [0x90, 0x92, 0x94, 0x96, 0x98, 0x9a].every((i) => u16(i) < 1000)
+  );
+}
+
+/**
+ * Déchiffre un Pokémon des générations 4 et 5. Rend null si l'emplacement est vide ou si le jeu est en
+ * train d'y toucher.
  */
 function dechiffrer(brut) {
   const pid = brut.readUInt32LE(0);
   const somme = brut.readUInt16LE(6);
-  if (!pid && !somme) return null;
+  if (vide(brut)) return null;
   const octets = Buffer.from(brut);
   const clair = Buffer.from(brut);
   chiffre(octets, DEBUT, FIN, somme);
@@ -43,8 +67,24 @@ function dechiffrer(brut) {
   let total = 0;
   for (let i = DEBUT; i < FIN; i += 2) total = (total + clair.readUInt16LE(i)) & 0xffff;
   const espece = clair.readUInt16LE(8);
-  const niveau = clair[0x8c];
-  return total === somme && espece > 0 && espece < 650 && niveau > 0 && niveau <= 100 ? clair : null;
+  return total === somme && espece > 0 && espece < 650 && possible(clair) ? clair : null;
+}
+
+/**
+ * Les Pokémon rangés à partir de « a », jusqu'à la première place vide. Si le jeu est en train d'en
+ * toucher un, on relit tout un peu plus tard. S'il n'en finit pas, la liste s'arrête avant lui.
+ */
+async function lireListe(lire, a, taille, nombre, gen) {
+  if (!nombre) return [];
+  for (let lecture = 1; ; lecture++) {
+    const octets = lire(a, taille * nombre);
+    const places = Array.from({ length: nombre }, (_, i) => octets.subarray(i * taille, (i + 1) * taille));
+    const clairs = places.map(dechiffrer);
+    const fin = clairs.indexOf(null);
+    if (fin < 0 || vide(places[fin]) || lecture === LECTURES)
+      return clairs.slice(0, fin < 0 ? nombre : fin).map((clair) => decrire(clair, gen));
+    await attendre(DELAI);
+  }
 }
 
 function decrire(bloc, gen) {
@@ -167,19 +207,9 @@ function quatre(adresses, lire) {
     const n = u32(b + adresses.equipe - 4);
     return n >= 1 && n <= 6 ? n : 0;
   };
-  const liste = (a, combien) => {
-    const octets = lire(a, POKE4 * combien);
-    const pokemons = [];
-    for (let i = 0; i < combien; i++) {
-      const clair = dechiffrer(octets.subarray(i * POKE4, (i + 1) * POKE4));
-      if (!clair) break;
-      pokemons.push(decrire(clair, 4));
-    }
-    return pokemons;
-  };
-  const bonne = (b) => enRam(b) && nombre(b) && liste(b + adresses.equipe, 1).length === 1;
+  const liste = (a, combien) => lireListe(lire, a, POKE4, combien, 4);
+  const bonne = (b) => enRam(b) && nombre(b) && !!dechiffrer(lire(b + adresses.equipe, POKE4));
   function trouver() {
-    if (base && bonne(base)) return base;
     base = 0;
     // La place du pointeur bouge un peu d'une langue à l'autre.
     for (const a of [adresses.pointeur, ...Array.from({ length: 0x60 }, (_, i) => 0xb00 + i * 4)]) {
@@ -213,17 +243,19 @@ function quatre(adresses, lire) {
     return plausible(combattant) ? combattant : null;
   }
   return {
-    equipe() {
+    async equipe() {
+      const connue = base ? await liste(base + adresses.equipe, nombre(base)) : [];
+      if (connue.length) return connue;
       const b = trouver();
       return b ? liste(b + adresses.equipe, nombre(b)) : [];
     },
-    combat(equipe, donnees) {
+    async combat(equipe, donnees) {
       if (!base) return null;
       const moi = terrain(0, donnees);
       const eux = terrain(1, donnees);
       if (!moi || !eux) return null;
-      const miens = liste(base + adresses.miens, equipe.length).map((p) => enReserve(p, donnees));
-      const adversaires = liste(base + adresses.eux, 6);
+      const miens = (await liste(base + adresses.miens, equipe.length)).map((p) => enReserve(p, donnees));
+      const adversaires = await liste(base + adresses.eux, 6);
       const equipeAdverse = adversaires.map((p) => enReserve(p, donnees));
       const i = adversaires.findIndex((p) => p.pid === eux.pid);
       const place = miens.findIndex((p) => p.pid === moi.pid);
@@ -279,28 +311,19 @@ function cinq(adresses, lire) {
   let ici = 0;
   const ram = (a) => a >= 0x02000000 && a < 0x02400000;
   const u32 = (a) => lire(a, 4).readUInt32LE(0);
-  const liste = (a, nombre) => {
-    const octets = lire(a, POKE5 * nombre);
-    const pokemons = [];
-    for (let i = 0; i < nombre; i++) {
-      const clair = dechiffrer(octets.subarray(i * POKE5, (i + 1) * POKE5));
-      if (!clair) break;
-      pokemons.push(decrire(clair, 5));
-    }
-    return pokemons;
-  };
-  const valable = (adresse) => {
+  const liste = (a, combien) => lireListe(lire, a, POKE5, combien, 5);
+  const nombre = (adresse) => {
     const octets = lire(adresse - 8, 8);
     const n = octets.readUInt32LE(4);
-    return octets.readUInt32LE(0) === 6 && n >= 1 && n <= 6 && liste(adresse, 1).length === 1;
+    return octets.readUInt32LE(0) === 6 && n >= 1 && n <= 6 ? n : 0;
   };
+  const valable = (adresse) => nombre(adresse) && !!dechiffrer(lire(adresse, POKE5));
   const attendue = () => {
     const p = adresses.pointeur ? u32(adresses.pointeur) : 0x02000000;
     return adresses.pointeur && !ram(p) ? 0 : p + adresses.equipe;
   };
   let prochain = 0;
   function trouver() {
-    if (ici && valable(ici)) return ici;
     ici = 0;
     const adresse = attendue();
     if (adresse && valable(adresse)) return (ici = adresse);
@@ -320,14 +343,13 @@ function cinq(adresses, lire) {
     return (ici = mieux);
   }
   const vers = (a) => ici - adresses.equipe + a;
-  function lireCombattant(adresse, donnees) {
+  async function lireCombattant(adresse, donnees) {
     if (!ram(adresse)) return null;
     const octets = lire(adresse, 0x144);
     const u16 = (i) => octets.readUInt16LE(i);
     const pk = octets.readUInt32LE(0);
-    const bloc = ram(pk) && dechiffrer(lire(pk, POKE5));
-    if (!bloc) return null;
-    const pokemon = decrire(bloc, 5);
+    const [pokemon] = ram(pk) ? await liste(pk, 1) : [];
+    if (!pokemon) return null;
     const combattant = {
       ...enReserve(pokemon, donnees),
       pv: u16(0x10),
@@ -345,20 +367,21 @@ function cinq(adresses, lire) {
       : null;
   }
   return {
-    equipe() {
+    async equipe() {
+      const connue = ici ? await liste(ici, nombre(ici)) : [];
+      if (connue.length) return connue;
       const a = trouver();
-      return a ? liste(a, u32(a - 4)) : [];
+      return a ? liste(a, nombre(a)) : [];
     },
-    combat(equipe, donnees) {
+    async combat(equipe, donnees) {
       if (!ici) return null;
       const t = lire(vers(adresses.combat), 0x38);
-      const lirePoche = (o) =>
-        Array.from({ length: 6 }, (_, i) => t.readUInt32LE(o + i * 4))
-          .filter(Boolean)
-          .map((a) => lireCombattant(a, donnees))
-          .filter(Boolean);
-      const miens = lirePoche(0);
-      const eux = lirePoche(0x1c);
+      const lirePoche = async (o) => {
+        const places = Array.from({ length: 6 }, (_, i) => t.readUInt32LE(o + i * 4)).filter(Boolean);
+        return (await Promise.all(places.map((a) => lireCombattant(a, donnees)))).filter(Boolean);
+      };
+      const miens = await lirePoche(0);
+      const eux = await lirePoche(0x1c);
       return miens.length ? monter(equipe, miens, eux, miens[0].pid, 0) : null;
     },
     sac() {

@@ -199,7 +199,7 @@ export function OptionsPage({
       {jeu && (
         <>
           <h2>{jeu.nom}</h2>
-          <ReglagesImage jeu={jeu} />
+          <ReglagesImage jeu={jeu} rendusDs={etat.rendusDs} />
           <Choix
             nom={t("Arrière-plan")}
             valeur={jeu.choixFond === "image" && !jeu.illustration ? "auto" : jeu.choixFond}

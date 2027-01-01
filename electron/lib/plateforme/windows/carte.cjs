@@ -21,4 +21,7 @@ const lister = () =>
 /** Les façons de dessiner qu'Azahar propose sur ce système. */
 const rendus = ["vulkan", "opengl"];
 
-module.exports = { lister, rendus };
+/** Les façons de dessiner que Cartouche propose pour les jeux DS. */
+const rendusDs = ["opengl"];
+
+module.exports = { lister, rendus, rendusDs };

@@ -30,17 +30,38 @@ const LISSAGES: Record<string, () => Lissages> = {
   ],
 };
 
-export const memeImage = (a: Graphismes, b: Graphismes) =>
-  a.nettete === b.nettete && a.filtre === b.filtre && a.contours === b.contours;
+const dessinDe = (x: Graphismes) => x.dessin ?? "opengl";
 
-export function ReglagesImage({ jeu }: { jeu: Jeu }) {
+export const memeImage = (a: Graphismes, b: Graphismes) =>
+  a.nettete === b.nettete &&
+  a.filtre === b.filtre &&
+  a.contours === b.contours &&
+  dessinDe(a) === dessinDe(b);
+
+export function ReglagesImage({ jeu, rendusDs }: { jeu: Jeu; rendusDs: string[] }) {
   const graphismes = jeu.graphismes;
   const regler = (choix: Partial<Graphismes>) => agir("reglerGraphismes", jeu.cle, choix);
   const style = Object.keys(STYLES).find((k) => memeImage(STYLES[k], graphismes)) ?? "";
   const gba = jeu.console === "gba";
+  // Le rendu logiciel de melonDS n'a qu'une résolution, celle de la console.
+  const logiciel = jeu.console === "ds" && dessinDe(graphismes) === "logiciel";
   return (
     <>
-      {!gba && (
+      {jeu.console === "ds" && rendusDs.length > 1 && (
+        <Choix
+          nom={t("Rendu")}
+          aide={t(
+            "Le rendu logiciel efface les petits traits noirs au sol, mais garde la résolution de la console.",
+          )}
+          valeur={dessinDe(graphismes)}
+          choix={[
+            ["opengl", "OpenGL"],
+            ["logiciel", t("Logiciel")],
+          ]}
+          changer={(v) => regler({ dessin: v })}
+        />
+      )}
+      {!gba && !logiciel && (
         <>
           <Choix
             nom={t("Style de l'image")}

@@ -11,4 +11,7 @@ const lister = async () => [
 /** Azahar n'a pas d'OpenGL sur Mac. */
 const rendus = ["vulkan"];
 
-module.exports = { lister, rendus };
+/** Avec l'OpenGL de melonDS, de petits traits noirs se voient au sol. Son rendu logiciel n'en a pas. */
+const rendusDs = ["opengl", "logiciel"];
+
+module.exports = { lister, rendus, rendusDs };

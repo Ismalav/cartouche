@@ -224,6 +224,11 @@ describe("Jeux DS", () => {
       [133, 5, 18, 20],
     ]);
   });
+  it("dessine en logiciel si le joueur le demande, et en OpenGL sinon", () => {
+    const { reglages } = req("../electron/lib/melon.cjs");
+    const rendu = (choix: object) => reglages(choix, "C:\\run")["3D"].Renderer;
+    expect([rendu({}), rendu({ dessin: "opengl" }), rendu({ dessin: "logiciel" })]).toEqual([1, 1, 0]);
+  });
   it("écrit des réglages sans micro ni raccourcis de melonDS", () => {
     const { reglages, toml } = req("../electron/lib/melon.cjs");
     const x = toml(reglages({ langue: "fr", nettete: 4 }, "C:\\run"));

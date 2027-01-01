@@ -32,7 +32,10 @@ const LANGUES = { fr: 2, en: 1 };
  * melonDS n'ouvre pas de micro, ne met pas en pause hors du premier plan et n'écrit rien par-dessus
  * l'image.
  */
-function reglages({ touches: choix, nettete = 4, filtre = "aucun", langue = "fr" }, dossier) {
+function reglages(
+  { touches: choix, nettete = 4, filtre = "aucun", dessin = "opengl", langue = "fr" },
+  dossier,
+) {
   const t = touches.completer(choix);
   const clavier = Object.fromEntries(touches.DS.map((x) => [x.nom, fenetre.numeroQt(t.clavier[x.clavier])]));
   const chemin = (d) => path.join(dossier, d).replaceAll("\\", "/");
@@ -67,7 +70,7 @@ function reglages({ touches: choix, nettete = 4, filtre = "aucun", langue = "fr"
     Audio: { BitDepth: 0, Interpolation: 0 },
     JIT: { Enable: true },
     Screen: { UseGL: true, VSync: false },
-    "3D": { Renderer: 1 },
+    "3D": { Renderer: dessin === "logiciel" ? 0 : 1 },
     "3D.GL": { ScaleFactor: nettete, BetterPolygons: nettete > 1, HiresCoordinates: true },
     Instance0: {
       SaveFilePath: chemin("saves"),

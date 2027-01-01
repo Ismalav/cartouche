@@ -43,7 +43,7 @@ export type Run = {
   meneur: { nom: string; niveau: number } | null;
 };
 
-export type Graphismes = { nettete: number; filtre: string; contours: number };
+export type Graphismes = { nettete: number; filtre: string; contours: number; dessin?: string };
 
 export type Jeu = {
   graphismes: Graphismes;
@@ -158,6 +158,7 @@ export type Etat = {
   carte: { rendu: string; nom: string | null } | null;
   /** Les rendus possibles sur ce système : la question ne se pose que s'il y en a plusieurs. */
   rendus: string[];
+  rendusDs: string[];
   prets: boolean;
   tache: { texte: string; part: number | null; brasse?: boolean } | null;
   /** Des touches changées en pleine partie, pas encore lues par l'émulateur. */

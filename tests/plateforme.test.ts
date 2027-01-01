@@ -122,6 +122,18 @@ describe("Couche plateforme", () => {
     );
   });
 
+  it("ne propose le rendu logiciel de la DS que sur Mac, et garde OpenGL sans choix du joueur", () => {
+    expect(SYSTEMES.map((s) => partie(s, "carte").rendusDs)).toEqual([["opengl"], ["opengl", "logiciel"]]);
+    const { graphismesDe, reglerGraphismes } = req("../electron/appli/graphismes.cjs");
+    const dessin = (possibles: string[]) => graphismesDe("platine", possibles).dessin;
+    expect(dessin(["opengl", "logiciel"])).toBeUndefined();
+    reglerGraphismes("platine", { dessin: "logiciel" }, ["opengl", "logiciel"]);
+    expect(dessin(["opengl", "logiciel"])).toBe("logiciel");
+    // Les mêmes données, relues sur un PC.
+    expect(dessin(["opengl"])).toBeUndefined();
+    expect(() => reglerGraphismes("platine", { dessin: "logiciel" }, ["opengl"])).toThrow();
+  });
+
   it("nomme l'outil de la banque comme son système", () => {
     const [windows, mac] = SYSTEMES.map((s) => partie(s, "programme").outil("outil-banque"));
     expect([windows, mac]).toEqual(["outil-banque.exe", "outil-banque"]);

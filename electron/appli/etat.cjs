@@ -9,7 +9,7 @@ const outils = require("../lib/outils.cjs");
 const session = require("../lib/session.cjs");
 const prereglages = require("../lib/prereglages.cjs");
 const obs = require("../lib/obs.cjs");
-const { rendus } = require("../lib/carte.cjs");
+const { rendus, rendusDs } = require("../lib/carte.cjs");
 const visuels = require("../lib/visuels.cjs");
 const rom = require("../lib/rom.cjs");
 const { trier } = require("../lib/ordre.cjs");
@@ -51,6 +51,7 @@ function etat() {
     cadeau: cadeaux.enAttente(),
     carte: commun.carte,
     rendus,
+    rendusDs,
     prets: consolesUtiles().every((c) => outils.prets(c)),
     tache: commun.tache && { ...commun.tache, texte: t(commun.tache.texte) },
     session: session.courante(),

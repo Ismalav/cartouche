@@ -1,9 +1,9 @@
 // Ce que l'appli fait quand une partie commence, change ou se termine.
+const { volume } = require("../lib/plateforme/index.cjs");
 const relance = require("../lib/relance.cjs");
 const rom = require("../lib/rom.cjs");
 const runs = require("../lib/runs.cjs");
 const session = require("../lib/session.cjs");
-const volume = require("../lib/volume.cjs");
 const commun = require("./commun.cjs");
 const { limiteDe, optionsDe, phraseLimite, reglesDe } = require("./defi.cjs");
 const { envoyerFiche, pousser } = require("./etat.cjs");

@@ -8,8 +8,8 @@ const chemins = require("./lib/chemins.cjs");
 const journal = require("./lib/journal.cjs");
 const langue = require("./lib/langue.cjs");
 const majs = require("./lib/maj.cjs");
+const { application, manette: manettes } = require("./lib/plateforme/index.cjs");
 const session = require("./lib/session.cjs");
-const xinput = require("./lib/xinput.cjs");
 const { Souci } = require("./lib/util.cjs");
 const commun = require("./appli/commun.cjs");
 const images = require("./appli/images.cjs");
@@ -73,11 +73,11 @@ function lireManette() {
     commun.fen.webContents.send("manette", manette);
   };
   commun.fen.webContents.on("did-finish-load", () => (dernier = undefined));
-  xinput.suivre(envoyer, () => !!session.courante() || (ouverte() && commun.fen.isFocused()));
+  manettes.suivre(envoyer, () => !!session.courante() || (ouverte() && commun.fen.isFocused()));
 }
 
 function demarrer() {
-  app.setAppUserModelId(ID);
+  application.identifier(app, ID);
   images.servir();
   langue.definir(langueVoulue());
   lancerObs();

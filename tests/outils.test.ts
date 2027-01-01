@@ -7,6 +7,7 @@ import { req } from "./aide";
 
 const { outils, extraire, mettreEnPlace } = req("../electron/lib/outils.cjs");
 const dossier = fs.mkdtempSync(path.join(os.tmpdir(), "cartouche-outils-"));
+const surWindows = process.platform === "win32";
 const windows = process.env.SystemRoot;
 const environnement = { ...process.env };
 
@@ -18,12 +19,13 @@ beforeAll(() => {
 });
 
 afterAll(() => {
-  process.env.SystemRoot = windows;
+  if (windows === undefined) delete process.env.SystemRoot;
+  else process.env.SystemRoot = windows;
   vi.unstubAllGlobals();
   fs.rmSync(dossier, { recursive: true, force: true });
 });
 
-it("Un .7z que Windows n'ouvre pas passe par 7-Zip", async () => {
+it.runIf(surWindows)("Un .7z que Windows n'ouvre pas passe par 7-Zip", async () => {
   const demandes: string[] = [];
   vi.stubGlobal("fetch", async (adresse: string) => {
     demandes.push(adresse);
@@ -62,26 +64,38 @@ const extrait = (nom: string) => {
   return { chemin, outil };
 };
 
-it("Attend que l'antivirus lâche un fichier, puis installe l'outil", async () => {
-  const { chemin, outil } = extrait("court");
-  const { fini } = await occuper(path.join(chemin, "outil.jar"), 2000);
-  await mettreEnPlace(outil, chemin);
-  expect(outil.pret()).toBe(true);
-  expect(fs.existsSync(chemin)).toBe(false);
-  await fini;
-}, 30_000);
+it.runIf(surWindows)(
+  "Attend que l'antivirus lâche un fichier, puis installe l'outil",
+  async () => {
+    const { chemin, outil } = extrait("court");
+    const { fini } = await occuper(path.join(chemin, "outil.jar"), 2000);
+    await mettreEnPlace(outil, chemin);
+    expect(outil.pret()).toBe(true);
+    expect(fs.existsSync(chemin)).toBe(false);
+    await fini;
+  },
+  30_000,
+);
 
-it("Copie l'outil si le fichier reste lu trop longtemps", async () => {
-  const { chemin, outil } = extrait("copie");
-  const { fini } = await occuper(path.join(chemin, "outil.jar"), 4000);
-  await mettreEnPlace(outil, chemin, 600);
-  expect(outil.pret()).toBe(true);
-  await fini;
-}, 30_000);
+it.runIf(surWindows)(
+  "Copie l'outil si le fichier reste lu trop longtemps",
+  async () => {
+    const { chemin, outil } = extrait("copie");
+    const { fini } = await occuper(path.join(chemin, "outil.jar"), 4000);
+    await mettreEnPlace(outil, chemin, 600);
+    expect(outil.pret()).toBe(true);
+    await fini;
+  },
+  30_000,
+);
 
-it("Dit clairement que l'installation est bloquée si le fichier n'est jamais lâché", async () => {
-  const { chemin, outil } = extrait("long");
-  const { fini } = await occuper(path.join(chemin, "outil.jar"), 4000, "None");
-  await expect(mettreEnPlace(outil, chemin, 600)).rejects.toThrow("Redémarre ton PC");
-  await fini;
-}, 30_000);
+it.runIf(surWindows)(
+  "Dit clairement que l'installation est bloquée si le fichier n'est jamais lâché",
+  async () => {
+    const { chemin, outil } = extrait("long");
+    const { fini } = await occuper(path.join(chemin, "outil.jar"), 4000, "None");
+    await expect(mettreEnPlace(outil, chemin, 600)).rejects.toThrow("Redémarre ton PC");
+    await fini;
+  },
+  30_000,
+);

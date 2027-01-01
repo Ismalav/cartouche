@@ -214,7 +214,7 @@ describe("Volume", () => {
 });
 
 it("lit ce que Windows note d'un arrêt, sans le nom du joueur", () => {
-  const { lireEvenements } = req("../electron/lib/plantage-windows.cjs");
+  const { lireEvenements } = req("../electron/lib/plateforme/windows/plantage.cjs");
   const xml =
     "<EventData><Data Name='AppName'>azahar.exe</Data><Data Name='ModuleName'>C:\\Users\\Camille\\nvoglv64.dll</Data><Data Name='ExceptionCode'>80000003</Data></EventData>";
   expect(lireEvenements(xml)).toEqual([

@@ -1,7 +1,7 @@
 // Où les autres émulateurs rangent leurs sauvegardes sur ce PC. Rien n'y est jamais écrit.
 const fs = require("fs");
-const os = require("os");
 const path = require("path");
+const { systeme } = require("./plateforme/index.cjs");
 const rom = require("./rom.cjs");
 
 const EXTENSIONS = [".sav", ".srm", ".dsv", ".sa1"];
@@ -41,14 +41,10 @@ const avecSousDossiers = (dossier) => [
 ];
 
 /** « jeux » : melonDS et mGBA écrivent à côté de la ROM. */
-function chercher(jeux, roaming = process.env.APPDATA ?? path.join(os.homedir(), "AppData", "Roaming")) {
+function chercher(jeux, donnees = systeme.donnees()) {
   const chemins = [
-    ...["Azahar", "Citra", "Lime3DS", "Mandarine"].flatMap((nom) => de3ds(path.join(roaming, nom))),
-    ...[
-      path.join(roaming, "RetroArch", "saves"),
-      "C:\\RetroArch-Win64\\saves",
-      "C:\\RetroArch\\saves",
-    ].flatMap(avecSousDossiers),
+    ...["Azahar", "Citra", "Lime3DS", "Mandarine"].flatMap((nom) => de3ds(path.join(donnees, nom))),
+    ...systeme.retroarch(donnees).flatMap(avecSousDossiers),
     ...new Set(jeux.map((jeu) => path.dirname(jeu.chemin))),
   ].flatMap((chemin) => (estSauvegarde(chemin) ? [chemin] : avecSousDossiers(chemin)));
   return [...new Set(chemins)]

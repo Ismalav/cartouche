@@ -1,6 +1,7 @@
 // Le statut affiché sur Discord, par le canal que Discord ouvre sur ce PC. Rien ne part si Discord est fermé.
 const crypto = require("crypto");
 const net = require("net");
+const { systeme } = require("./plateforme/index.cjs");
 
 /** L'application créée par Ismael sur le site de Discord. Ce numéro est public. */
 const APPLICATION = "1588032270172692552";
@@ -50,7 +51,7 @@ async function trouver(prefixe) {
   return null;
 }
 
-function creer({ prefixe = "\\\\.\\pipe\\discord-ipc-" } = {}) {
+function creer({ prefixe = systeme.discord() } = {}) {
   let prise = null;
   let pret = false;
   let cherche = false;

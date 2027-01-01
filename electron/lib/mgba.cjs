@@ -8,10 +8,8 @@ const path = require("path");
 const crypto = require("crypto");
 const { outils } = require("./outils.cjs");
 const runs = require("./runs.cjs");
-const fenetre = require("./premier-plan.cjs");
+const { fenetre, processus, programme, volume } = require("./plateforme/index.cjs");
 const cadre = require("./cadre.cjs");
-const processus = require("./processus.cjs");
-const volume = require("./volume.cjs");
 const touches = require("./touches.cjs");
 const memoire = require("./memoire-gba.cjs");
 const { suivreNom } = require("./melon.cjs");
@@ -19,11 +17,11 @@ const { png } = require("./rendu.cjs");
 const { attendre } = require("./util.cjs");
 
 /** Raccourcis de mGBA sur F13 à F17, absentes des claviers. */
-const PAUSE = 0x7c;
-const RAPIDE = 0x7d;
-const PLUS = 0x7e;
-const MOINS = 0x7f;
-const BARRE = 0x80;
+const PAUSE = fenetre.F(13);
+const RAPIDE = fenetre.F(14);
+const PLUS = fenetre.F(15);
+const MOINS = fenetre.F(16);
+const BARRE = fenetre.F(17);
 
 /** Les raccourcis d'origine de mGBA gêneraient les touches du jeu et ceux de Cartouche. */
 const SANS_TOUCHE = [
@@ -250,7 +248,7 @@ module.exports = {
   nom: "mGBA",
   console: "gba",
   vitesses: [1, 2, 3, 4, 5],
-  exe: "mGBA.exe",
+  exe: programme.exe("mGBA"),
   dossier: () => outils.mgba.dossier(),
   lien: "portable",
   reglages,
@@ -285,7 +283,7 @@ module.exports = {
     const { clavier } = touches.completer(choix.touches);
     return {
       tuyau,
-      carte: touches.DS.map((x) => (GBA.includes(x.nom) ? fenetre.versWindows(clavier[x.clavier]) : null)),
+      carte: touches.DS.map((x) => (GBA.includes(x.nom) ? fenetre.versSysteme(clavier[x.clavier]) : null)),
       enfonces: 0,
     };
   },
@@ -294,7 +292,7 @@ module.exports = {
     return fs.existsSync(f) ? f : origine;
   },
   args: (rom) => [rom],
-  /** Le son se règle dans le mélangeur de Windows, dès que mGBA y apparaît. */
+  /** Le son se règle par le système, dès que mGBA en a un. */
   async demarrer(moi, vivant) {
     while (vivant() && !volume.regler(moi.proc.pid, moi.volume / 100, moi.muet)) await attendre(30);
   },
@@ -327,7 +325,7 @@ module.exports = {
    * alors celle de la console.
    */
   async capture(moi) {
-    const image = cadre.visible() && processus.photographier(moi.fenetres[0]);
+    const image = cadre.visible() && (await processus.photographier(moi.fenetres[0]));
     if (image) {
       const pixels = Buffer.alloc(image.px.length);
       for (let i = 0; i < pixels.length; i += 4) {
@@ -370,7 +368,7 @@ module.exports = {
     const h = moi.fenetres?.[0];
     if (h) fenetre.tenir(h, moi, masque);
   },
-  fermer: (moi) => (moi.fenetres ? fenetre.fermerFenetre(moi.fenetres[0]) : moi.proc.kill()),
+  fermer: (moi) => (moi.fenetres ? fenetre.fermerFenetre(moi.fenetres[0]) : programme.arreter(moi.proc)),
   fini(run, moi) {
     moi.tuyau.fermer();
     // Le catalogue de jeux de mGBA, refait à chaque lancement : 2 Mo de trop par run.

@@ -7,7 +7,7 @@ const { outils } = require("./outils.cjs");
 const rpc = require("./rpc.cjs");
 const runs = require("./runs.cjs");
 const qt = require("./qtconfig.cjs");
-const fenetre = require("./premier-plan.cjs");
+const { fenetre, programme } = require("./plateforme/index.cjs");
 const consoles = require("./console.cjs");
 const memoire = require("./memoire.cjs");
 const objets = require("./objets.cjs");
@@ -40,10 +40,10 @@ function accorder(moi) {
   const { vitesse, reelle = 1 } = moi;
   if (vitesse === reelle || fenetre.pid() !== moi.proc.pid) return;
   moi.reelle = vitesse;
-  if (vitesse === 1) return touche(moi, fenetre.F20);
-  touche(moi, fenetre.F19);
+  if (vitesse === 1) return touche(moi, fenetre.F(20));
+  touche(moi, fenetre.F(19));
   const crans = (vitesse * 100 - moi.turbo) / 5;
-  if (crans) touche(moi, crans > 0 ? fenetre.F21 : fenetre.F22, Math.abs(crans));
+  if (crans) touche(moi, crans > 0 ? fenetre.F(21) : fenetre.F(22), Math.abs(crans));
   moi.turbo = vitesse * 100;
 }
 
@@ -72,7 +72,7 @@ module.exports = {
   nom: "Azahar",
   console: "3ds",
   vitesses: [1, 2, 3, 4, 5],
-  exe: "azahar.exe",
+  exe: programme.exe("azahar"),
   dossier: () => outils.azahar.dossier(),
   lien: "user",
   journal: (run) => path.join(runs.dossierUser(run.id), "log", "azahar_log.txt"),
@@ -99,7 +99,7 @@ module.exports = {
       rendu: choix.carte?.rendu,
       volumeNul: !son,
       relais,
-      carte: touches.TOUTES_3DS.map((id) => fenetre.versWindows(clavier[id])),
+      carte: touches.TOUTES_3DS.map((id) => fenetre.versSysteme(clavier[id])),
       enfonces: 0,
     };
   },
@@ -115,7 +115,7 @@ module.exports = {
     if (m?.fpsSysteme > 0 && moi.pret) accorder(moi);
     return m && { marche: m.fpsSysteme > 0 };
   },
-  pause: (moi) => touche(moi, fenetre.F4),
+  pause: (moi) => touche(moi, fenetre.F(4)),
   capture: (moi, grand) => rpc.capture(grand ? 0 : 1),
   sauver: async (moi, n, f) => (await rpc.sauverEtat(n)) && (await attendreFichier(f)),
   charger: (moi, n) => rpc.chargerEtat(n),
@@ -131,15 +131,15 @@ module.exports = {
   /** Lancé muet, Azahar est à volume zéro : il faut alors remonter le volume. */
   son(moi, actif) {
     if (actif && moi.volumeNul) {
-      touche(moi, fenetre.F18, qt.appuisPour(moi.volume));
+      touche(moi, fenetre.F(18), qt.appuisPour(moi.volume));
       moi.volumeNul = false;
       return;
     }
-    touche(moi, fenetre.F17);
+    touche(moi, fenetre.F(17));
     if (actif && moi.volumeEnAttente) {
       moi.volumeEnAttente = false;
-      touche(moi, fenetre.F24, 40);
-      touche(moi, fenetre.F18, qt.appuisPour(moi.volume));
+      touche(moi, fenetre.F(24), 40);
+      touche(moi, fenetre.F(18), qt.appuisPour(moi.volume));
     }
   },
   /**
@@ -152,14 +152,14 @@ module.exports = {
       moi.volumeEnAttente = true;
       return;
     }
-    touche(moi, fenetre.F24, 40);
-    touche(moi, fenetre.F18, qt.appuisPour(moi.volume));
+    touche(moi, fenetre.F(24), 40);
+    touche(moi, fenetre.F(18), qt.appuisPour(moi.volume));
   },
   vitesse(moi) {
     accorder(moi);
   },
-  disposition: (moi) => touche(moi, fenetre.F23),
-  inverser: (moi) => touche(moi, fenetre.F7),
+  disposition: (moi) => touche(moi, fenetre.F(23)),
+  inverser: (moi) => touche(moi, fenetre.F(7)),
   boutons(moi, masque) {
     const h = moi.relais && fenetre.principale(moi.proc.pid);
     if (h) fenetre.tenir(h, moi, masque);

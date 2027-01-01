@@ -1,7 +1,7 @@
 // Lit l'équipe, le combat et le sac des jeux DS dans la mémoire de melonDS. Rien n'y est écrit.
 // Places relevées dans NDS-Ironmon-Tracker (Brian0255, GPL-3.0) pour les cartouches américaines. Selon
 // la langue, tout se décale : le décalage est mesuré ici.
-const processus = require("./processus.cjs");
+const { processus } = require("./plateforme/index.cjs");
 const { ORDRES, chiffre } = require("./memoire.cjs");
 const { bits } = require("./badges.cjs");
 const { generation } = require("./familles.cjs");

@@ -3,6 +3,7 @@ const { palette } = require("../lib/couleurs.cjs");
 const langue = require("../lib/langue.cjs");
 const obs = require("../lib/obs.cjs");
 const runs = require("../lib/runs.cjs");
+const { application } = require("../lib/plateforme/index.cjs");
 const session = require("../lib/session.cjs");
 const { Souci } = require("../lib/util.cjs");
 const { enregistrer, estPermis, langueVoulue, reglages } = require("./reglages.cjs");
@@ -21,14 +22,14 @@ function regler(cle, valeur) {
   if (cle === "volume") session.mettreVolume(valeur);
   if (cle === "disposition") session.choisirDisposition(valeur);
   if (cle === "fiche") cadre.poser(true);
-  if (cle === "fenetre") commun.fen.setFullScreen(!valeur);
+  if (cle === "fenetre") application.mettrePleinEcran(commun.fen, !valeur);
   if (cle === "obs") lancerObs();
   if (cle === "langue") langue.definir(langueVoulue());
   if (cle === "discord" || cle === "langue") montrerStatut();
   pousser();
 }
 
-const basculerPleinEcran = () => regler("fenetre", commun.fen.isFullScreen());
+const basculerPleinEcran = () => regler("fenetre", application.estPleinEcran(commun.fen));
 
 const lancerObs = () =>
   obs.regler(

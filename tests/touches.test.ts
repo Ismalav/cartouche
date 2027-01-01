@@ -21,7 +21,7 @@ describe("Touches", () => {
     b[7] = 200;
     b.writeInt16LE(32767, 8);
     b.writeInt16LE(-32768, 10);
-    const m = req("../electron/lib/xinput.cjs").traduire(b);
+    const m = req("../electron/lib/plateforme/windows/manette.cjs").traduire(b);
     expect(m.boutons.flatMap((x: boolean, i: number) => (x ? [i] : []))).toEqual([1, 7, 12]);
     expect(m.axes.slice(0, 2)).toEqual([1, 1]);
   });

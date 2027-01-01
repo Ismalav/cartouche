@@ -6,7 +6,7 @@ const runs = require("../lib/runs.cjs");
 const cadre = require("../lib/cadre.cjs");
 const touches = require("../lib/touches.cjs");
 const combinaisons = require("../lib/combinaisons.cjs");
-const premierPlan = require("../lib/premier-plan.cjs");
+const { fenetre } = require("../lib/plateforme/index.cjs");
 const { t } = require("../lib/langue.cjs");
 const commun = require("./commun.cjs");
 const { charger, redemarrerEnJeu, relancerEnJeu } = require("./parties.cjs");
@@ -78,7 +78,7 @@ function surveiller() {
   cadre.poser();
   const c = session.courante();
   cadre.couvrirEcran(commun.fen, c?.pid);
-  const voulu = !!c && premierPlan.pid() === c.pid;
+  const voulu = !!c && fenetre.pid() === c.pid;
   if (voulu === raccourcisActifs) return;
   raccourcisActifs = voulu;
   if (!voulu) return globalShortcut.unregisterAll();

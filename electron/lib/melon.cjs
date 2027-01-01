@@ -6,10 +6,8 @@ const fs = require("fs");
 const path = require("path");
 const { outils } = require("./outils.cjs");
 const runs = require("./runs.cjs");
-const fenetre = require("./premier-plan.cjs");
+const { fenetre, processus, programme, volume } = require("./plateforme/index.cjs");
 const cadre = require("./cadre.cjs");
-const processus = require("./processus.cjs");
-const volume = require("./volume.cjs");
 const touches = require("./touches.cjs");
 const memoire = require("./memoire-ds.cjs");
 const { png } = require("./rendu.cjs");
@@ -17,15 +15,15 @@ const { attendre } = require("./util.cjs");
 
 /**
  * Raccourcis de melonDS sur F13 à F24, absentes des claviers : seul Cartouche peut les envoyer. [code
- * Windows, code Qt]
+ * du système, code Qt]
  */
-const F = (n) => [0x7c + n - 13, 16777276 + n - 13];
+const F = (n) => [fenetre.F(n), 16777276 + n - 13];
 const PAUSE = F(13);
 const REDEMARRER = F(14);
 const RAPIDE = F(19);
 const MAX = F(20);
 const PLEIN = F(24);
-const F8 = 0x77;
+const F8 = fenetre.F(8);
 const PLACE = 8;
 
 const LANGUES = { fr: 2, en: 1 };
@@ -36,7 +34,7 @@ const LANGUES = { fr: 2, en: 1 };
  */
 function reglages({ touches: choix, nettete = 4, filtre = "aucun", langue = "fr" }, dossier) {
   const t = touches.completer(choix);
-  const clavier = Object.fromEntries(touches.DS.map((x) => [x.nom, t.clavier[x.clavier]]));
+  const clavier = Object.fromEntries(touches.DS.map((x) => [x.nom, fenetre.numeroQt(t.clavier[x.clavier])]));
   const chemin = (d) => path.join(dossier, d).replaceAll("\\", "/");
   const fenetreDs = (numero) => ({
     [`Instance0.Window${numero}`]: {
@@ -190,9 +188,10 @@ function nomSimple(rom, dossier) {
 module.exports = {
   nom: "melonDS",
   vitesses: [1, 3, 5],
-  exe: "melonDS.exe",
+  exe: programme.exe("melonDS"),
   dossier: () => outils.melonds.dossier(),
   lien: "portable",
+  env: programme.envMelon,
   reglages,
   nomSimple,
   suivreNom,
@@ -210,7 +209,7 @@ module.exports = {
       fs.copyFileSync(runs.fichierEtat(run, choix.etat), etat);
     else if (!fs.existsSync(etat)) fs.writeFileSync(etat, "");
     const t = touches.completer(choix.touches);
-    return { base, carte: touches.DS.map((x) => fenetre.versWindows(t.clavier[x.clavier])), enfonces: 0 };
+    return { base, carte: touches.DS.map((x) => fenetre.versSysteme(t.clavier[x.clavier])), enfonces: 0 };
   },
   /** melonDS lit une ROM entière : celle de la run si elle est randomisée, sinon celle du joueur. */
   rom: (run, origine) => {
@@ -219,9 +218,9 @@ module.exports = {
   },
   // Lancé depuis le dossier de la ROM, melonDS n'a besoin que de son nom : un accent dans le chemin ne
   // gêne plus.
-  args: (rom) => [`.\\${path.basename(rom)}`],
+  args: (rom) => [`.${path.sep}${path.basename(rom)}`],
   depuis: (rom) => path.dirname(rom),
-  /** Le son se règle dans le mélangeur de Windows, dès que melonDS y apparaît. */
+  /** Le son se règle par le système, dès que melonDS en a un. */
   async demarrer(moi, vivant) {
     while (vivant() && !volume.regler(moi.proc.pid, moi.volume / 100, moi.muet)) await attendre(30);
   },
@@ -258,10 +257,8 @@ module.exports = {
   pause: (moi) => enFile(moi, () => appuyer(moi, PAUSE)),
   async capture(moi) {
     if (cadre.actif() && !cadre.visible()) return moi.image ?? null; // une fenêtre cachée ne se photographie pas
-    const images = moi.fenetres
-      .filter((h) => cadre.zone(h))
-      .map(processus.photographier)
-      .filter(visible);
+    const photos = moi.fenetres.filter((h) => cadre.zone(h)).map(processus.photographier);
+    const images = (await Promise.all(photos)).filter(visible);
     if (!images.length) throw new Error("Capture impossible");
     return composer(images);
   },
@@ -323,7 +320,7 @@ module.exports = {
     const h = moi.fenetres?.[0];
     if (h) fenetre.tenir(h, moi, masque);
   },
-  fermer: (moi) => (moi.fenetres ? fenetre.fermerFenetre(moi.fenetres[0]) : moi.proc.kill()),
+  fermer: (moi) => (moi.fenetres ? fenetre.fermerFenetre(moi.fenetres[0]) : programme.arreter(moi.proc)),
   fini(run, moi) {
     moi.lecteur?.fermer();
   },

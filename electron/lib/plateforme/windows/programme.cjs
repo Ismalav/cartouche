@@ -1,0 +1,25 @@
+const { execFile, spawn } = require("child_process");
+
+const ouvert = (exe) =>
+  new Promise((resoudre) =>
+    execFile(
+      "tasklist",
+      ["/FI", `IMAGENAME eq ${exe}`, "/NH", "/FO", "CSV"],
+      { windowsHide: true },
+      (e, out) => resoudre(String(out).toLowerCase().includes(exe.toLowerCase())),
+    ),
+  );
+
+const arreter = (processus) => processus.kill();
+
+module.exports = {
+  exe: (nom) => `${nom}.exe`,
+  /** Ce que melonDS doit recevoir en plus au lancement. */
+  envMelon: {},
+  ouvert,
+  lancer: spawn,
+  arreter,
+  forcer: arreter,
+  /** Rien à relever sur un programme figé : Windows n'a pas d'outil pour cela. */
+  examiner: async () => null,
+};

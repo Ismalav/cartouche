@@ -2,13 +2,14 @@
 // Une seule partie à la fois.
 const fs = require("fs");
 const path = require("path");
-const { spawn, execFile } = require("child_process");
 const { EventEmitter } = require("events");
 const rom = require("./rom.cjs");
 const runs = require("./runs.cjs");
 const journal = require("./journal.cjs");
 const qt = require("./qtconfig.cjs");
 const cadre = require("./cadre.cjs");
+const fermeture = require("./fermeture.cjs");
+const { programme } = require("./plateforme/index.cjs");
 const azahar = require("./azahar.cjs");
 const melon = require("./melon.cjs");
 const mgba = require("./mgba.cjs");
@@ -42,16 +43,6 @@ function brancher(run, pilote = piloteDe(run)) {
     throw new Souci("Impossible d'isoler la run. Le jeu n'a pas été lancé, pour protéger tes sauvegardes.");
 }
 
-const dejaOuvert = (exe) =>
-  new Promise((resoudre) =>
-    execFile(
-      "tasklist",
-      ["/FI", `IMAGENAME eq ${exe}`, "/NH", "/FO", "CSV"],
-      { windowsHide: true },
-      (e, out) => resoudre(String(out).toLowerCase().includes(exe.toLowerCase())),
-    ),
-  );
-
 /** Les choix d'image et de commandes, sans les touches : ce qu'il faut pour comprendre un plantage. */
 const prudent = ({ touches: _touches, fond: _fond, ...choix }) => choix;
 
@@ -83,7 +74,7 @@ async function lancer(run, origine, choix) {
 
 async function demarrer(run, origine, { etat = null, ...choix } = {}) {
   const pilote = piloteDe(run);
-  if (await dejaOuvert(pilote.exe))
+  if (await programme.ouvert(pilote.exe))
     throw new Souci(t`${pilote.nom} est déjà ouvert. Ferme-le, puis relance la partie.`);
   if (runs.empreinteMod(run.id, run.titre) !== run.mod)
     throw new Souci(
@@ -97,7 +88,7 @@ async function demarrer(run, origine, { etat = null, ...choix } = {}) {
   // La reprise automatique n'est valable qu'après un retour au menu : sinon elle pourrait être plus
   // vieille que la sauvegarde du jeu.
   run = runs.modifier(run.id, { jouee: Date.now(), reprise: false });
-  const proc = spawn(path.join(pilote.dossier(), pilote.exe), pilote.args(jeu, !!hote), {
+  const proc = programme.lancer(path.join(pilote.dossier(), pilote.exe), pilote.args(jeu, !!hote), {
     cwd: pilote.depuis?.(jeu) ?? pilote.dossier(),
     stdio: "ignore",
     env: { ...process.env, ...pilote.env },
@@ -484,8 +475,7 @@ async function quitter({ reprise = true } = {}) {
   cadre.cacher();
   await cadre.detacher();
   moi.pilote.fermer(moi);
-  for (let i = 0; i < 60 && partie === moi; i++) await attendre(250);
-  if (partie === moi) moi.proc.kill();
+  await fermeture.suivre({ nom: moi.pilote.nom, processus: moi.proc, ouvert: () => partie === moi });
 }
 
 const courante = () =>

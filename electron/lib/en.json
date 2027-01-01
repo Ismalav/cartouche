@@ -1342,5 +1342,7 @@
   "Il ne pourra pas revenir dans cette run.": "It won't be able to come back to this run.",
   "Il est bloqué dans une équipe de combat.": "It is locked in a battle team.",
   "Garde au moins un Pokémon en forme dans ton équipe.": "Keep at least one healthy Pokémon in your team.",
-  "La sauvegarde ou la banque a changé : on ne peut plus annuler.": "The save or the bank has changed: this can no longer be undone."
+  "La sauvegarde ou la banque a changé : on ne peut plus annuler.": "The save or the bank has changed: this can no longer be undone.",
+  "{0} n'est pas encore disponible pour Mac.": "{0} is not available for Mac yet.",
+  "Il manque un fichier à Cartouche pour lancer les jeux. Réinstalle-le.": "Cartouche is missing a file needed to start games. Reinstall it."
 }

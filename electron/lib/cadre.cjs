@@ -2,41 +2,11 @@
 // Azahar et mGBA en ont une, melonDS une par écran.
 // Dans celle d'Azahar, un trou au-dessus du petit écran laisse voir la page, où se trouve la fiche du
 // Pokémon.
-// Ici, seulement le calcul des places : les appels à Windows partent d'un autre fil (cadre-fil.cjs).
-const path = require("path");
-const { Worker } = require("worker_threads");
-const koffi = require("koffi");
-const { screen } = require("electron");
+// Ici, seulement le calcul des places : les appels au système sont dans plateforme/.
+const { application, cadre: systeme } = require("./plateforme/index.cjs");
 const { placer } = require("./plan.cjs");
 
-let fil = null;
-let dernierN = 0;
-const attentes = new Map();
-
-/** Les demandes sont faites dans l'ordre. La promesse se tient quand celle-ci est finie. */
-function demander(quoi, x) {
-  if (!fil) {
-    fil = new Worker(path.join(__dirname, "cadre-fil.cjs"));
-    fil.unref();
-    fil.on("message", (numero) => {
-      attentes.get(numero)?.();
-      attentes.delete(numero);
-    });
-    fil.on("error", (e) => {
-      console.error("Fenêtres :", e.message);
-      fil = null;
-      for (const f of attentes.values()) f();
-      attentes.clear();
-    });
-  }
-  return new Promise((ok) => {
-    attentes.set(++dernierN, ok);
-    fil.postMessage({ n: dernierN, quoi, ...x });
-  });
-}
-
-const poignee = (fen) => Number(fen.getNativeWindowHandle().readBigInt64LE());
-const adresse = (h) => Number(typeof h === "object" ? koffi.address(h) : h);
+const { adresse, demander, poignee, surEcran } = systeme;
 
 let cadre = null; // { fen, voir, visible, parent, jeux: [{ h, z }] }
 const actif = () => !!cadre;
@@ -48,7 +18,7 @@ const actif = () => !!cadre;
 function poser(forcer) {
   if (!cadre || cadre.fen.isDestroyed() || cadre.fen.isMinimized()) return;
   const contenu = cadre.fen.getContentBounds();
-  const physique = screen.dipToScreenRect(cadre.fen, contenu);
+  const physique = surEcran(cadre.fen, contenu);
   const k = physique.width / contenu.width;
   const enPixels = (v) => Math.round(v * k);
   const vue = cadre.voir();
@@ -57,7 +27,7 @@ function poser(forcer) {
   const fiche = plan.trou ? plan.fiche : null;
   // Certains pilotes donnent tout l'écran à un jeu OpenGL qui le remplit : nos messages passent alors
   // dessous. Un pixel de moins suffit à l'éviter.
-  const hauteurMax = physique.height - (vue.opengl && cadre.fen.isFullScreen() ? 1 : 0);
+  const hauteurMax = physique.height - (vue.opengl && application.estPleinEcran(cadre.fen) ? 1 : 0);
   const hauteur = (z) => Math.min(enPixels(z.h), hauteurMax - enPixels(z.y));
   const jeux = cadre.jeux.map((x, i) => {
     const z = (x.z = zones[i]);
@@ -111,7 +81,7 @@ const zone = (h) => cadre?.jeux.find((x) => x.h === h)?.z ?? null;
 function couvrirEcran(fen, emulateur) {
   if (!fen || fen.isDestroyed()) return;
   const parent = poignee(fen);
-  if (!emulateur || !fen.isFullScreen()) return demander("decouvrir", { parent });
+  if (!emulateur || !application.estPleinEcran(fen)) return demander("decouvrir", { parent });
   return demander("couvrir", { parent, programmes: [emulateur, process.pid] });
 }
 

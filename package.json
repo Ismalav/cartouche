@@ -7,6 +7,7 @@
   "license": "GPL-3.0-or-later",
   "scripts": {
     "build:java": "node scripts/java.cjs",
+    "build:agent": "node scripts/agent.cjs",
     "build:banque": "node scripts/banque.cjs",
     "build": "vite build",
     "typecheck": "tsc --noEmit",

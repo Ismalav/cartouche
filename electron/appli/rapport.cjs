@@ -11,7 +11,7 @@ const runs = require("../lib/runs.cjs");
 const session = require("../lib/session.cjs");
 const { outils } = require("../lib/outils.cjs");
 const { t } = require("../lib/langue.cjs");
-const plantageWindows = require("../lib/plantage-windows.cjs");
+const { plantage, programme, systeme } = require("../lib/plateforme/index.cjs");
 const { attendre, horodatage } = require("../lib/util.cjs");
 const commun = require("./commun.cjs");
 const { graphismesDe } = require("./graphismes.cjs");
@@ -31,9 +31,9 @@ function ordinateur() {
   const disque = fs.statfsSync(chemins.base);
   return [
     `Cartouche ${app.getVersion()}, ${langueVoulue()}`,
-    `Windows ${os.release()}`,
+    `${systeme.nom} ${systeme.version()}`,
     `Processeur : ${os.cpus()[0]?.model.trim()}`,
-    `Mémoire : ${enGo(os.totalmem())}, libre ${enGo(os.freemem())}`,
+    `Mémoire : ${enGo(os.totalmem())}, libre ${enGo(systeme.memoireLibre())}`,
     `Carte graphique : ${commun.carte?.nom ?? "inconnue"} (${commun.carte?.rendu ?? "?"})`,
     `Écrans : ${ecrans.join(" ; ")}`,
     `Disque : ${enGo(disque.bavail * disque.bsize)} libres`,
@@ -105,20 +105,18 @@ function ecrire() {
 
 const creer = () => shell.showItemInFolder(ecrire());
 
-const PROGRAMMES = ["azahar.exe", "melonDS.exe", "mGBA.exe", "Cartouche.exe"];
-/** Windows met quelques secondes à noter un arrêt. */
-const DELAI_WINDOWS = 6000;
+const PROGRAMMES = ["azahar", "melonDS", "mGBA", "Cartouche"].map(programme.exe);
+/** Le système met quelques secondes à noter un arrêt. */
+const DELAI_SYSTEME = 6000;
 
-/** Ajoute au rapport le fichier que Windows accuse, s'il en accuse un. */
+/** Ajoute au rapport le fichier que le système accuse, s'il en accuse un. */
 async function completer(fichier) {
-  await attendre(DELAI_WINDOWS);
-  const arrets = await plantageWindows.recents(PROGRAMMES);
+  await attendre(DELAI_SYSTEME);
+  const arrets = await plantage.recents(PROGRAMMES);
   if (!arrets.length || !fs.existsSync(fichier)) return;
-  const lignes = arrets.map(
-    ({ programme, module, version, code }) => `${programme} : ${module} ${version}, code ${code}`,
-  );
-  journal.noter("Vu par Windows :", lignes.join(" ; "));
-  fs.appendFileSync(fichier, `\r\n\r\n== Vu par Windows ==\r\n${lignes.join("\r\n")}`);
+  const lignes = arrets.map((x) => `${x.programme} : ${x.module} ${x.version}, code ${x.code}`);
+  journal.noter(`Vu par ${systeme.nom} :`, lignes.join(" ; "));
+  fs.appendFileSync(fichier, `\r\n\r\n== Vu par ${systeme.nom} ==\r\n${lignes.join("\r\n")}`);
 }
 
 const ECART_MIN = 60_000;

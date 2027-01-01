@@ -4,6 +4,7 @@ const path = require("path");
 const crypto = require("crypto");
 const { execFile } = require("child_process");
 const chemins = require("./chemins.cjs");
+const { paquets, systeme } = require("./plateforme/index.cjs");
 const { Souci, deplacer, insister, nettoyer } = require("./util.cjs");
 const { t } = require("./langue.cjs");
 
@@ -14,10 +15,7 @@ const outils = {
     licence: "GPL-3.0",
     depot: "https://github.com/azahar-emu/azahar",
     pour: "3ds",
-    url: "https://github.com/azahar-emu/azahar/releases/download/2127.1.1/azahar-windows-msvc-2127.1.1.zip",
-    sha256: "8112649fa70d582d3df3659991b369b50278c37782cd2881d52cc462fbad22d1",
-    racine: "azahar-windows-msvc-2127.1.1",
-    temoin: "azahar.exe",
+    ...paquets.azahar,
   },
   melonds: {
     nom: "melonDS",
@@ -25,10 +23,7 @@ const outils = {
     licence: "GPL-3.0",
     depot: "https://github.com/melonDS-emu/melonDS",
     pour: "ds",
-    url: "https://github.com/melonDS-emu/melonDS/releases/download/1.1/melonDS-1.1-windows-x86_64.zip",
-    sha256: "9f3f8a244103be20b5b657af5b0ed1b2a66bb20a7181476a6d294c9a53d4f8c8",
-    racine: "",
-    temoin: "melonDS.exe",
+    ...paquets.melonds,
   },
   mgba: {
     nom: "mGBA",
@@ -36,20 +31,14 @@ const outils = {
     licence: "MPL-2.0",
     depot: "https://github.com/mgba-emu/mgba",
     pour: "gba",
-    url: "https://github.com/mgba-emu/mgba/releases/download/0.11.0/mGBA-0.11.0-win64.7z",
-    sha256: "a8843824ae7bb27ad91f34319e4b7eda1968d3ced6b5ab00d744c20644db033a",
-    racine: "mGBA-0.11.0-win64",
-    temoin: "mGBA.exe",
+    ...paquets.mgba,
   },
   fvx: {
     nom: "UPR FVX",
     version: "1.6.3",
     licence: "GPL-3.0",
     depot: "https://github.com/upr-fvx/universal-pokemon-randomizer-fvx",
-    url: "https://github.com/upr-fvx/universal-pokemon-randomizer-fvx/releases/download/vFVX1.6.3/UPR_FVX-v1_6_3-Windows.zip",
-    sha256: "43bf2badbaa06b35bdab10ef438a1b2db4a78dd66d2683ec3c60e1f18edc60e9",
-    racine: "",
-    temoin: "UPR-FVX.jar",
+    ...paquets.fvx,
   },
 };
 
@@ -63,7 +52,7 @@ const PLACE_VOULUE = 500 * 1024 * 1024;
 
 for (const [id, outil] of Object.entries(outils)) {
   outil.dossier = () => path.join(chemins.outils, `${id}-${outil.version}`);
-  outil.pret = () => fs.existsSync(path.join(outil.dossier(), outil.temoin));
+  outil.pret = () => !!outil.temoin && fs.existsSync(path.join(outil.dossier(), outil.temoin));
 }
 
 async function telecharger(outil, zip, avance) {
@@ -104,9 +93,6 @@ const executer = (programme, args) =>
     execFile(programme, args, { windowsHide: true }, (erreur) => (erreur ? non(erreur) : resoudre())),
   );
 
-const avecWindows = (archive, vers) =>
-  executer(path.join(process.env.SystemRoot, "System32", "tar.exe"), ["-xf", archive, "-C", vers]);
-
 async function avecSeptZip(archive, vers) {
   const programme = path.join(chemins.outils, "7zr.exe");
   try {
@@ -124,7 +110,7 @@ const manqueDePlace = (dossier) => {
 
 async function extraire(outil, archive, vers) {
   try {
-    await avecWindows(archive, vers).catch((erreur) => {
+    await systeme.extraire(archive, vers).catch((erreur) => {
       if (!outil.url.endsWith(".7z")) throw erreur;
       return avecSeptZip(archive, vers);
     });
@@ -175,6 +161,7 @@ const utile = (o, console_) => !o.pour || o.pour === console_;
 async function installer(avance, console_) {
   for (const [id, outil] of Object.entries(outils)) {
     if (!utile(outil, console_) || outil.pret()) continue;
+    if (!outil.url) throw new Souci(t`${outil.nom} n'est pas encore disponible pour Mac.`);
     fs.mkdirSync(chemins.outils, { recursive: true });
     const zip = path.join(chemins.outils, `${id}.zip`);
     const tmp = path.join(chemins.outils, `${id}.tmp-${Date.now()}`);
@@ -193,7 +180,7 @@ async function installer(avance, console_) {
 }
 
 module.exports = {
-  ouvrirArchive: avecWindows,
+  ouvrirArchive: systeme.extraire,
   outils,
   extraire,
   mettreEnPlace,

@@ -1,5 +1,5 @@
 const cadre = require("../../lib/cadre.cjs");
-const premierPlan = require("../../lib/premier-plan.cjs");
+const { fenetre } = require("../../lib/plateforme/index.cjs");
 const relance = require("../../lib/relance.cjs");
 const rom = require("../../lib/rom.cjs");
 const runs = require("../../lib/runs.cjs");
@@ -13,7 +13,7 @@ const { puisPousser } = require("./envoi.cjs");
 
 const TOUS_LES_BOUTONS = 0x3fffff;
 
-const jeuDevant = () => premierPlan.pid() === session.courante()?.pid;
+const jeuDevant = () => fenetre.pid() === session.courante()?.pid;
 
 async function sauver(emplacement) {
   if (!Number.isInteger(emplacement) || emplacement < 0 || emplacement > 9)

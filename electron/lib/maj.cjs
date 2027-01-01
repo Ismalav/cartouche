@@ -9,6 +9,7 @@ const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const chemins = require("./chemins.cjs");
+const { systeme } = require("./plateforme/index.cjs");
 const { Souci } = require("./util.cjs");
 const { langue } = require("./langue.cjs");
 const DEPOT = "Ismalav/cartouche";
@@ -59,7 +60,7 @@ function creer({ version, installee, quitter, change }) {
   const surCePc = () => {
     try {
       const publiee = JSON.parse(fs.readFileSync(path.join(DOSSIER, "version.json"), "utf8"));
-      const f = path.join(DOSSIER, `Installer-Cartouche-${publiee.version}.exe`);
+      const f = path.join(DOSSIER, systeme.installateur.nom(publiee.version));
       return fs.existsSync(f) ? { version: publiee.version, notes: publiee.notes, fichier: f } : null;
     } catch {
       return null;
@@ -73,9 +74,7 @@ function creer({ version, installee, quitter, change }) {
       });
       if (!reponse.ok) return null;
       const publication = await reponse.json();
-      const installateur = (publication.assets ?? []).find((x) =>
-        /^Installer-Cartouche-.*\.exe$/i.test(x.name),
-      );
+      const installateur = (publication.assets ?? []).find((x) => systeme.installateur.motif.test(x.name));
       return installateur
         ? {
             version: String(publication.tag_name).replace(/^v/, ""),
@@ -88,7 +87,8 @@ function creer({ version, installee, quitter, change }) {
     }
   };
   async function verifier() {
-    if (etat.phase !== "repos") return;
+    // Sans installateur pour ce système, aucune version ne peut être proposée.
+    if (etat.phase !== "repos" || !systeme.installateur) return;
     const l = [surCePc(), await surGithub()].filter((s) => s && plusRecent(s.version, version));
     source = l.length === 2 && plusRecent(l[1].version, l[0].version) ? l[1] : (l[0] ?? null);
     poser({ version: source?.version ?? null, notes: source?.notes ?? "", vuLe: Date.now() });

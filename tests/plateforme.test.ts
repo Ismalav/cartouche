@@ -80,6 +80,14 @@ describe("Couche plateforme", () => {
     expect(partie("windows", "programme").envMelon).toEqual({});
     expect(partie("mac", "programme").envMelon).toEqual({ QT_ENABLE_REGEXP_JIT: "0" });
   });
+
+  it("nomme l'outil de la banque comme son système", () => {
+    const [windows, mac] = SYSTEMES.map((s) => partie(s, "programme").outil("outil-banque"));
+    expect([windows, mac]).toEqual(["outil-banque.exe", "outil-banque"]);
+    // Dans l'appli installée, un programme ne se lance pas depuis l'archive.
+    const { asarUnpack } = req("../electron-builder.config.cjs");
+    expect(asarUnpack).toEqual(expect.arrayContaining([`electron/${windows}`, `electron/${mac}`]));
+  });
 });
 
 describe("Touches sur Mac", () => {

@@ -14,6 +14,8 @@ const arreter = (processus) => processus.kill();
 
 module.exports = {
   exe: (nom) => `${nom}.exe`,
+  /** Un outil compilé avec Cartouche. */
+  outil: (nom) => `${nom}.exe`,
   /** Ce que melonDS doit recevoir en plus au lancement. */
   envMelon: {},
   ouvert,

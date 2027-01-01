@@ -60,6 +60,8 @@ async function examiner(processus, fichier) {
 
 module.exports = {
   exe: (nom) => path.join(`${nom}.app`, "Contents", "MacOS", nom),
+  /** Un outil compilé avec Cartouche. */
+  outil: (nom) => nom,
   /**
    * melonDS plante parfois en se fermant : il compile du code pour la DS, et Qt fait de même, sur le même
    * fil, pour ses expressions régulières. Sans la compilation de Qt, le plantage disparaît.

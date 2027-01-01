@@ -131,6 +131,8 @@ npm test           # check
 npm run build:java # rebuild the Java tool
 npm run build:banque # build the bank tool
 npm run dist       # build the installer
+npm run build:agent # on a Mac: build the emulator agent (Xcode tools)
+npm run dist:mac   # on a Mac: build the disk image for Apple Silicon
 ```
 
 License: GPL-3.0-or-later. Not affiliated with Nintendo, Game Freak or The Pokémon Company.

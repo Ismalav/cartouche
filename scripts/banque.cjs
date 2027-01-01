@@ -13,6 +13,8 @@ const nom = mac ? "outil-banque" : "outil-banque.exe";
 const copie = path.join(racine, "electron", nom);
 // Sans précision, le projet vise Windows.
 const cible = mac ? ["-r", `osx-${process.arch}`] : [];
+/** À sa première utilisation, .NET ajouterait sinon un certificat pour les sites web au trousseau. */
+const DISCRET = { DOTNET_CLI_TELEMETRY_OPTOUT: "1", DOTNET_GENERATE_ASPNET_CERTIFICATE: "false" };
 
 execFileSync(
   fs.existsSync(local) ? local : "dotnet",
@@ -20,7 +22,7 @@ execFileSync(
     ...["publish", path.join(racine, "banque"), "-c", "Release", ...cible],
     ...["-o", sortie, "--nologo", "-v", "quiet"],
   ],
-  { stdio: "inherit", env: { ...process.env, DOTNET_CLI_TELEMETRY_OPTOUT: "1" } },
+  { stdio: "inherit", env: { ...process.env, ...DISCRET } },
 );
 // macOS retient la signature d'un fichier : récrit sur place, le nouveau programme serait refusé.
 fs.rmSync(copie, { force: true });

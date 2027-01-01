@@ -141,6 +141,18 @@ describe("Couche plateforme", () => {
     const { asarUnpack } = req("../electron-builder.config.cjs");
     expect(asarUnpack).toEqual(expect.arrayContaining([`electron/${windows}`, `electron/${mac}`]));
   });
+
+  it("fabrique une application Mac signée localement, sans rien changer pour Windows", () => {
+    const { mac, win } = req("../electron-builder.config.cjs");
+    expect(win).toEqual({ target: ["dir"], icon: "build/icon.ico" });
+    expect(mac.identity).toBe("-");
+    // Avec une signature locale, le « hardened runtime » refuserait les bibliothèques d'Electron.
+    expect(mac.hardenedRuntime).toBe(false);
+    expect(fs.readFileSync(path.join("build", "icon.icns")).toString("latin1", 0, 4)).toBe("icns");
+    // L'agent ne se charge pas sur un macOS plus ancien que celui pour lequel il est compilé.
+    const agent = fs.readFileSync(path.join("scripts", "agent.cjs"), "utf8");
+    expect(agent).toContain(`-mmacosx-version-min=${mac.minimumSystemVersion}`);
+  });
 });
 
 describe("Retour à Cartouche quand son menu s'ouvre", () => {

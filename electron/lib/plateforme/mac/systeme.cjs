@@ -31,6 +31,8 @@ module.exports = {
   /** Aucune version n'est encore publiée pour Mac. */
   installateur: null,
   memoireLibre,
+  /** Java lit tous les noms. macOS écrit d'ailleurs souvent « é » en deux caractères. */
+  lisibleParJava: () => true,
   /** ditto garde les liens et les droits dont une application a besoin. */
   extraire: (archive, vers) =>
     new Promise((resoudre, non) =>

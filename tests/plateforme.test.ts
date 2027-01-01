@@ -53,6 +53,24 @@ describe("Couche plateforme", () => {
     expect(Object.keys(partie("windows", "paquets"))).toEqual(["azahar", "melonds", "mgba", "fvx"]);
   });
 
+  it("lance le Java livré avec le randomizer", () => {
+    const [windows, mac] = SYSTEMES.map((s) => partie(s, "paquets").fvx);
+    expect(windows).toMatchObject({ java: "java/bin/java.exe", argsJava: [] });
+    expect(windows.executable).toBeUndefined();
+    // Sur Mac, l'archive ne marque pas Java comme un programme.
+    expect(mac).toMatchObject({ java: "java/bin/java", executable: "java/bin/java" });
+    expect(mac.url).toContain(process.arch === "x64" ? "Mac_x86" : "Mac_ARM");
+  });
+
+  it("refuse seulement les chemins que Java ne lirait pas", () => {
+    const [windows, mac] = SYSTEMES.map((s) => partie(s, "systeme").lisibleParJava);
+    for (const lit of [windows, mac]) expect(lit("/jeux/Pokémon Diamant.nds")).toBe(true);
+    for (const nom of ["/jeux/Poke\u0301mon.nds", "/jeux/ポケモン.nds"]) {
+      expect(windows(nom)).toBe(false);
+      expect(mac(nom)).toBe(true);
+    }
+  });
+
   it("garde les codes Windows des touches F", () => {
     const { F } = partie("windows", "fenetre");
     expect([4, 7, 8, 13, 17, 24].map(F)).toEqual([0x73, 0x76, 0x77, 0x7c, 0x80, 0x87]);

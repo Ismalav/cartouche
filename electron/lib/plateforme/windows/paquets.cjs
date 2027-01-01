@@ -1,4 +1,5 @@
-// Où prendre chaque outil pour Windows. « temoin » : le fichier qui prouve qu'il est installé.
+// Où prendre chaque outil pour Windows. « temoin » : le fichier qui prouve qu'il est installé. « java » : le
+// Java livré avec le randomizer, et ce qu'il lui faut en plus.
 module.exports = {
   azahar: {
     url: "https://github.com/azahar-emu/azahar/releases/download/2127.1.1/azahar-windows-msvc-2127.1.1.zip",
@@ -23,5 +24,7 @@ module.exports = {
     sha256: "43bf2badbaa06b35bdab10ef438a1b2db4a78dd66d2683ec3c60e1f18edc60e9",
     racine: "",
     temoin: "UPR-FVX.jar",
+    java: "java/bin/java.exe",
+    argsJava: [],
   },
 };

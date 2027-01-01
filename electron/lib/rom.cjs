@@ -6,6 +6,7 @@ const crypto = require("crypto");
 const familles = require("./familles.cjs");
 const { Souci } = require("./util.cjs");
 const { t } = require("./langue.cjs");
+const { systeme } = require("./plateforme/index.cjs");
 
 // « famille » : jeux jumeaux, qui partagent leurs fichiers et leurs options.
 const JEUX = {
@@ -69,8 +70,7 @@ function analyser(fichier) {
     throw new Souci(
       "Ce fichier n'est pas une ROM 3DS, DS ou GBA. Formats acceptés : .3ds, .cci, .cxi, .nds ou .gba.",
     );
-  // Java reçoit ses arguments dans l'encodage Windows d'Europe de l'Ouest.
-  if (/[^\u0000-\u00ff]/.test(fichier))
+  if (!systeme.lisibleParJava(fichier))
     throw new Souci(
       "Le chemin de la ROM contient des caractères spéciaux que le randomizer ne sait pas lire. Déplace la ROM dans un dossier au nom simple.",
     );

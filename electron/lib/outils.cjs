@@ -171,6 +171,7 @@ async function installer(avance, console_) {
       effacerLesRestes(id);
       fs.mkdirSync(tmp);
       await extraire(outil, zip, tmp);
+      if (outil.executable) fs.chmodSync(path.join(tmp, outil.racine, outil.executable), 0o755);
       await mettreEnPlace(outil, path.join(tmp, outil.racine));
     } finally {
       nettoyer(zip);

@@ -25,6 +25,8 @@ module.exports = {
     motif: /^Installer-Cartouche-.*\.exe$/i,
   },
   memoireLibre: () => os.freemem(),
+  /** Java reçoit ses arguments dans l'encodage Windows d'Europe de l'Ouest. */
+  lisibleParJava: (chemin) => !/[^\u0000-\u00ff]/.test(chemin),
   extraire: (archive, vers) =>
     executer(path.join(process.env.SystemRoot, "System32", "tar.exe"), ["-xf", archive, "-C", vers]),
 };

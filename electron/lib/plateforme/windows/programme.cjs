@@ -21,6 +21,7 @@ module.exports = {
   envMgba: {},
   /** mGBA n'enlève la bordure de sa fenêtre qu'en plein écran. */
   pleinEcranMgba: 1,
+  pleinEcranAzahar: true,
   ouvert,
   lancer: spawn,
   arreter,

@@ -36,7 +36,13 @@ const actions = {
     await Promise.all(
       jeux.map(({ h, cible, decoupe }) =>
         cible
-          ? agents.deFenetre(h)?.demander("poser", { n: h, ...cible, sur: parent, visible: !!decoupe })
+          ? agents.deFenetre(h)?.demander("poser", {
+              n: h,
+              ...cible,
+              sur: parent,
+              visible: !!decoupe,
+              trou: decoupe?.trou ?? null,
+            })
           : voiler(h),
       ),
     );

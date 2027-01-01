@@ -18,4 +18,7 @@ let memo = null;
 
 const detecter = () => (memo ??= carte.lister().then(choisir));
 
-module.exports = { detecter, choisir };
+/** Le rendu demandé dans Options, s'il existe sur ce système. Sinon, celui que la carte permet. */
+const retenir = (voulu, detecte, possibles = carte.rendus) => (possibles.includes(voulu) ? voulu : detecte);
+
+module.exports = { detecter, choisir, retenir, rendus: carte.rendus };

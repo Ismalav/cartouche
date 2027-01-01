@@ -8,4 +8,7 @@ const lister = async () => [
   { version: VULKAN_1_1, genre: INTEGREE, nom: os.cpus()[0]?.model.trim() ?? "Mac" },
 ];
 
-module.exports = { lister };
+/** Azahar n'a pas d'OpenGL sur Mac. */
+const rendus = ["vulkan"];
+
+module.exports = { lister, rendus };

@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { base, req } from "./aide";
 
 const qt = req("../electron/lib/qtconfig.cjs");
+const { fenetre, programme } = req("../electron/lib/plateforme/index.cjs");
 const options = req("../electron/lib/options.cjs");
 
 describe("Réglages d'Azahar", () => {
@@ -17,6 +18,21 @@ describe("Réglages d'Azahar", () => {
   });
   it("coupe la touche de chargement d'Azahar", () =>
     expect(qt.imposes()).toContainEqual(["UI", "Shortcuts\\Main%20Window\\Quick%20Load\\KeySeq", ""]));
+  it("donne les touches sous le numéro que voit un programme Qt", () => {
+    const CTRL = 16777249;
+    const lignes = new Map(
+      qt.commandes("clavier", { clavier: { button_a: CTRL } }).map(([, k, v]: string[]) => [k, v]),
+    );
+    expect(lignes.get("profiles\\1\\button_a")).toBe(`"code:${fenetre.toucheQt(CTRL)},engine:keyboard"`);
+  });
+  it("suit le système pour le plein écran", () => {
+    const impose = qt.imposes().filter(([, k]: string[]) => k === "fullscreen");
+    expect(impose).toEqual(programme.pleinEcranAzahar ? [] : [["UI", "fullscreen", "false"]]);
+  });
+  it("ne demande le plein écran à Azahar que là où il le faut", () => {
+    const { args } = req("../electron/lib/azahar.cjs");
+    expect(args("jeu.3ds", true)).toEqual(programme.pleinEcranAzahar ? ["-f", "jeu.3ds"] : ["jeu.3ds"]);
+  });
 });
 
 it("préréglages valides", () => {

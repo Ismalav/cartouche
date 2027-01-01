@@ -104,7 +104,10 @@ module.exports = {
     };
   },
   rom: (run, origine) => origine,
-  args: (rom, hote) => [...(process.env.CARTOUCHE_FENETRE && !hote ? [] : ["-f"]), rom],
+  args: (rom, hote) => [
+    ...(programme.pleinEcranAzahar && (hote || !process.env.CARTOUCHE_FENETRE) ? ["-f"] : []),
+    rom,
+  ],
   demarrer() {},
   fenetres: async (moi) => {
     const h = fenetre.principale(moi.proc.pid);

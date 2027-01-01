@@ -52,7 +52,15 @@ describe("Couche plateforme", () => {
       expect(temoin).toBeTruthy();
     }
     expect(Object.keys(partie("windows", "paquets"))).toEqual(["azahar", "melonds", "mgba", "fvx"]);
-    expect(Object.keys(partie("mac", "paquets"))).toEqual(["melonds", "mgba", "fvx"]);
+    expect(Object.keys(partie("mac", "paquets"))).toEqual(["azahar", "melonds", "mgba", "fvx"]);
+  });
+
+  it("prend l'Azahar du processeur de ce Mac", () => {
+    const { azahar } = partie("mac", "paquets");
+    expect(azahar.url).toContain(process.arch === "x64" ? "macos-x86_64" : "macos-arm64");
+    expect(azahar.temoin).toBe(partie("mac", "programme").exe("azahar"));
+    // Un disque peut distinguer les majuscules.
+    expect(azahar.temoin).toBe("Azahar.app/Contents/MacOS/azahar");
   });
 
   it("sait où mGBA range ses effets", () => {
@@ -95,6 +103,25 @@ describe("Couche plateforme", () => {
     expect(mac.envMgba).toEqual({ SDL_JOYSTICK_MFI: "0", SDL_JOYSTICK_IOKIT: "0" });
   });
 
+  it("garde Azahar hors du plein écran de macOS", () => {
+    expect(SYSTEMES.map((s) => partie(s, "programme").pleinEcranAzahar)).toEqual([true, false]);
+  });
+
+  it("ne propose OpenGL que là où Azahar l'a", () => {
+    const [windows, mac] = SYSTEMES.map((s) => partie(s, "carte").rendus);
+    expect([windows, mac]).toEqual([["vulkan", "opengl"], ["vulkan"]]);
+    const { retenir } = req("../electron/lib/carte.cjs");
+    expect(["auto", "vulkan", "opengl"].map((x) => retenir(x, "opengl", windows))).toEqual([
+      "opengl",
+      "vulkan",
+      "opengl",
+    ]);
+    // Un réglage venu d'un PC ne doit pas empêcher le jeu de démarrer.
+    expect(["auto", "vulkan", "opengl"].map((x) => retenir(x, "vulkan", mac))).toEqual(
+      Array(3).fill("vulkan"),
+    );
+  });
+
   it("nomme l'outil de la banque comme son système", () => {
     const [windows, mac] = SYSTEMES.map((s) => partie(s, "programme").outil("outil-banque"));
     expect([windows, mac]).toEqual(["outil-banque.exe", "outil-banque"]);
@@ -129,6 +156,32 @@ describe("Retour à Cartouche quand son menu s'ouvre", () => {
     }
     expect(appels).toEqual(['{"steal":true}', "fenêtre", '{"steal":true}', "fenêtre"]);
   });
+});
+
+it("transmet à l'agent le trou où se voit la fiche", async () => {
+  const agents = partie("mac", "agents");
+  const cadre = partie("mac", "cadre");
+  const origine = agents.deFenetre;
+  const recus: { trou: unknown; visible: boolean }[] = [];
+  agents.deFenetre = () => ({ demander: async (_quoi: string, x: never) => void recus.push(x) });
+  const rien = () => undefined;
+  const fen = { getMediaSourceId: () => "window:9:0", on: rien, once: rien, isVisible: () => true };
+  const cible = { x: 0, y: 0, l: 800, h: 480 };
+  const poser = (decoupe: object | null) =>
+    cadre.demander("poser", { parent: 9, jeux: [{ h: 7, cible, decoupe }] });
+  try {
+    cadre.poignee({ ...fen, isDestroyed: () => false, isMinimized: () => false });
+    await poser({ l: 800, h: 480, trou: [600, 0, 800, 260] });
+    await poser({ l: 800, h: 480, trou: null });
+    await poser(null);
+  } finally {
+    agents.deFenetre = origine;
+  }
+  expect(recus.map(({ trou, visible }) => [trou, visible])).toEqual([
+    [[600, 0, 800, 260], true],
+    [null, true],
+    [null, false],
+  ]);
 });
 
 describe("Touches sur Mac", () => {
@@ -224,6 +277,18 @@ it("lit un arrêt noté par macOS, sans chemin ni nom du joueur", async () => {
   expect(await recents(["melonDS.app/Contents/MacOS/melonDS"], 60, dossier)).toEqual([attendu]);
   expect(await recents(["azahar.app/Contents/MacOS/azahar"], 60, dossier)).toEqual([]);
 });
+
+const AGENT = path.resolve("electron/agent.dylib");
+it.runIf(process.platform === "darwin" && fs.existsSync(AGENT))(
+  "fait croire à l'émulateur que macOS l'a lancé lui-même",
+  () => {
+    const dossier = path.resolve("node_modules/electron");
+    const electronSeul = path.join(dossier, "dist", fs.readFileSync(path.join(dossier, "path.txt"), "utf8"));
+    const env = { ...process.env, ELECTRON_RUN_AS_NODE: "1", DYLD_INSERT_LIBRARIES: AGENT };
+    const parent = execFileSync(electronSeul, ["-p", "process.ppid"], { env });
+    expect(String(parent).trim()).toBe("1");
+  },
+);
 
 describe("Fermeture d'un émulateur", () => {
   const fermeture = req("../electron/lib/fermeture.cjs");

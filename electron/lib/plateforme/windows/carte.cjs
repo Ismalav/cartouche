@@ -18,4 +18,7 @@ const lister = () =>
     ),
   );
 
-module.exports = { lister };
+/** Les façons de dessiner qu'Azahar propose sur ce système. */
+const rendus = ["vulkan", "opengl"];
+
+module.exports = { lister, rendus };

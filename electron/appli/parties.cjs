@@ -27,7 +27,7 @@ const choixJeu = async (cle) => {
     touches: choisis.touches,
     ...graphismesDe(cle),
     langue: langueVoulue(),
-    carte: { numero: vue.numero, rendu: choisis.rendu === "auto" ? vue.rendu : choisis.rendu },
+    carte: { numero: vue.numero, rendu: carte.retenir(choisis.rendu, vue.rendu) },
     son: choisis.son,
     volume: choisis.volume,
     disposition: choisis.disposition,

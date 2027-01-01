@@ -3,13 +3,14 @@ const fs = require("fs");
 const path = require("path");
 
 const touches = require("./touches.cjs");
+const { fenetre, programme } = require("./plateforme/index.cjs");
 /** Un appareil imbriqué dans un autre s'écrit avec $0 pour « : » et $1 pour « , » (param_package.cpp). */
 const imbriquer = (s) => s.replaceAll(":", "$0").replaceAll(",", "$1");
 
 const quatre = ([h, b, g, d], lent) =>
   `"down:${imbriquer(b)},engine:analog_from_button,left:${imbriquer(g)}${lent ? `,modifier:${imbriquer(lent)}` : ""},modifier_scale:0.500000,right:${imbriquer(d)},up:${imbriquer(h)}"`;
 
-const clavier = (code) => `code:${code},engine:keyboard`;
+const clavier = (code) => `code:${fenetre.toucheQt(code)},engine:keyboard`;
 // Manette : « maptype:all » accepte n'importe quelle manette reconnue par SDL, sans détection.
 const SDL = "engine:sdl,guid:0,maptype:all,port:0";
 
@@ -204,6 +205,8 @@ function imposes({
     ["UI", "firstStart", "false"],
     ["UI", "Paths\\language", langue === "fr" ? "fr_Latn_FR" : "en"],
   ];
+  // Le plein écran de macOS mettrait le jeu dans un bureau à part.
+  if (!programme.pleinEcranAzahar) valeurs.push(["UI", "fullscreen", "false"]);
   const raccourci = (n, v) => valeurs.push(["UI", `Shortcuts\\Main%20Window\\${echappe(n)}\\KeySeq`, v]);
   COUPES.forEach((n) => raccourci(n, ""));
   Object.entries(GARDES).forEach(([n, v]) => raccourci(n, v));

@@ -156,6 +156,8 @@ export type Etat = {
   /** Un cadeau attend d'être récupéré. */
   cadeau: boolean;
   carte: { rendu: string; nom: string | null } | null;
+  /** Les rendus possibles sur ce système : la question ne se pose que s'il y en a plusieurs. */
+  rendus: string[];
   prets: boolean;
   tache: { texte: string; part: number | null; brasse?: boolean } | null;
   /** Des touches changées en pleine partie, pas encore lues par l'émulateur. */

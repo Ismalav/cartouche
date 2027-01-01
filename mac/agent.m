@@ -8,6 +8,7 @@
 // Coordonnées : en points, depuis le coin en haut à gauche de l'écran principal.
 #import <AudioToolbox/AudioToolbox.h>
 #import <Cocoa/Cocoa.h>
+#import <QuartzCore/QuartzCore.h>
 #import <ScreenCaptureKit/ScreenCaptureKit.h>
 #import <mach/mach.h>
 #import <mach/mach_vm.h>
@@ -17,6 +18,8 @@
 static int prise = -1;
 /** Les fenêtres tenues par Cartouche : numéro → visible ou non. */
 static NSMutableDictionary<NSNumber *, NSNumber *> *tenues;
+/** Les fenêtres percées pour la fiche : numéro → trou, depuis leur coin en bas à gauche. */
+static NSMutableDictionary<NSNumber *, NSValue *> *trous;
 
 static void dire(NSDictionary *message) {
   NSMutableData *ligne = [[NSJSONSerialization dataWithJSONObject:message options:0 error:nil] mutableCopy];
@@ -50,6 +53,17 @@ static NSArray *fenetres(void) {
   return liste;
 }
 
+/** macOS ne laisse pas passer la souris par un trou : la fenêtre l'ignore tant qu'elle est au-dessus. */
+static void suivreSouris(void) {
+  if (NSEvent.pressedMouseButtons) return;
+  for (NSNumber *numero in trous) {
+    NSWindow *f = fenetre(numero);
+    NSPoint souris = [f convertPointFromScreen:NSEvent.mouseLocation];
+    BOOL ignorer = !tenues[numero].boolValue || NSPointInRect(souris, trous[numero].rectValue);
+    if (f && f.ignoresMouseEvents != ignorer) f.ignoresMouseEvents = ignorer;
+  }
+}
+
 /** Cartouche garde la liste à jour de son côté : elle ne part que si elle a changé. */
 static void surveillerFenetres(void) {
   static dispatch_source_t minuterie;
@@ -57,6 +71,7 @@ static void surveillerFenetres(void) {
   minuterie = dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER, 0, 0, dispatch_get_main_queue());
   dispatch_source_set_timer(minuterie, DISPATCH_TIME_NOW, 50 * NSEC_PER_MSEC, 10 * NSEC_PER_MSEC);
   dispatch_source_set_event_handler(minuterie, ^{
+    suivreSouris();
     NSArray *liste = fenetres();
     if ([liste isEqual:derniere]) return;
     derniere = liste;
@@ -75,6 +90,35 @@ static void montrer(NSWindow *f, BOOL oui) {
   tenues[@(f.windowNumber)] = @(oui);
 }
 
+/**
+ * « trou » : [gauche, haut, droite, bas] dans la fenêtre. L'image n'y est pas dessinée : on y voit la page de
+ * Cartouche, et la souris y passe.
+ */
+static void percer(NSWindow *f, NSArray<NSNumber *> *trou) {
+  NSNumber *numero = @(f.windowNumber);
+  NSView *vue = f.contentView;
+  if (!trou) {
+    if (!trous[numero]) return;
+    [trous removeObjectForKey:numero];
+    vue.layer.mask = nil;
+    return;
+  }
+  CGFloat x = trou[0].doubleValue, l = trou[2].doubleValue - x, h = trou[3].doubleValue - trou[1].doubleValue;
+  CGFloat bas = NSHeight(vue.bounds) - trou[3].doubleValue;
+  trous[numero] = [NSValue valueWithRect:NSMakeRect(x, bas, l, h)];
+  f.opaque = NO;
+  f.backgroundColor = NSColor.clearColor;
+  CAShapeLayer *masque = [CAShapeLayer layer];
+  masque.frame = vue.layer.bounds;
+  masque.fillRule = kCAFillRuleEvenOdd;
+  CGMutablePathRef forme = CGPathCreateMutable();
+  CGPathAddRect(forme, NULL, masque.bounds);
+  CGPathAddRect(forme, NULL, CGRectMake(x, vue.layer.contentsAreFlipped ? trou[1].doubleValue : bas, l, h));
+  masque.path = forme;
+  CGPathRelease(forme);
+  vue.layer.mask = masque;
+}
+
 static BOOL poser(NSWindow *f, NSDictionary *d) {
   if (!f) return NO;
   if (f.styleMask & NSWindowStyleMaskTitled) {
@@ -87,7 +131,9 @@ static BOOL poser(NSWindow *f, NSDictionary *d) {
   NSRect cible = NSMakeRect([d[@"x"] doubleValue], hautPrincipal() - [d[@"y"] doubleValue] - h, [d[@"l"] doubleValue], h);
   if (!NSEqualRects(cible, f.frame)) [f setFrame:cible display:YES];
   [f orderWindow:NSWindowAbove relativeTo:[d[@"sur"] integerValue]];
+  percer(f, [d[@"trou"] isKindOfClass:NSArray.class] ? d[@"trou"] : nil);
   montrer(f, [d[@"visible"] boolValue]);
+  suivreSouris();
   return YES;
 }
 
@@ -185,6 +231,13 @@ static OSStatus finirSon(AudioQueueRef sortie, Boolean toutDeSuite) {
       (const void *)nouvelle, (const void *)origine}
 REMPLACER(demarrerSon, AudioQueueStart);
 REMPLACER(finirSon, AudioQueueDispose);
+
+/**
+ * Azahar affiche un avertissement, qui bloque tout, si ce n'est pas macOS (le programme 1) qui l'a lancé. Il
+ * lui suffit de le croire.
+ */
+static pid_t parent(void) { return 1; }
+REMPLACER(parent, getppid);
 
 /* ---- Mémoire ---- */
 
@@ -326,6 +379,7 @@ __attribute__((constructor)) static void demarrer(void) {
   int un = 1;
   setsockopt(prise, SOL_SOCKET, SO_NOSIGPIPE, &un, sizeof un);
   tenues = [NSMutableDictionary dictionary];
+  trous = [NSMutableDictionary dictionary];
   sorties = [NSMutableSet set];
   servirMemoire(place);
   NSNotificationCenter *centre = NSNotificationCenter.defaultCenter;

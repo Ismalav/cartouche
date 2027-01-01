@@ -1,5 +1,6 @@
 // Ce que l'appli fait quand une partie commence, change ou se termine.
 const { volume } = require("../lib/plateforme/index.cjs");
+const { rendus } = require("../lib/carte.cjs");
 const relance = require("../lib/relance.cjs");
 const rom = require("../lib/rom.cjs");
 const runs = require("../lib/runs.cjs");
@@ -75,7 +76,7 @@ session.ev.on("fin", (erreur, id, rendu) => {
   fermerPastille();
   envoyerFiche(null);
   // Vulkan plante sur quelques cartes graphiques. Un choix fait dans Options n'est pas remis en cause.
-  const proposer = rendu === "vulkan" && reglages().rendu === "auto";
+  const proposer = rendu === "vulkan" && reglages().rendu === "auto" && rendus.includes("opengl");
   if (erreur) dire(avecRapport(erreur), "erreur", proposer ? { opengl: id } : {});
   if (!commun.enchaine) compterRuns();
   if (commun.fen && !commun.fen.isDestroyed()) {

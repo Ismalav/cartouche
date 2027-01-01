@@ -11,7 +11,7 @@ lancer(
   "clang",
   ...["-dynamiclib", "-fobjc-arc", "-O2", "-Wall", "-Wextra", "-Wno-unused-parameter"],
   ...["-arch", "arm64", "-arch", "x86_64", "-mmacosx-version-min=14.0"],
-  ...["Cocoa", "AudioToolbox"].flatMap((nom) => ["-framework", nom]),
+  ...["Cocoa", "AudioToolbox", "QuartzCore"].flatMap((nom) => ["-framework", nom]),
   ...["-weak_framework", "ScreenCaptureKit"],
   path.join(racine, "mac", "agent.m"),
   ...["-o", sortie],

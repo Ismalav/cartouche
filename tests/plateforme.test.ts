@@ -1,3 +1,4 @@
+import { execFileSync, spawnSync } from "node:child_process";
 import { EventEmitter } from "node:events";
 import fs from "node:fs";
 import Module from "node:module";
@@ -13,10 +14,10 @@ const partie = (systeme: string, nom: string) => req(`../electron/lib/plateforme
 /** Chaque système appelle ses propres bibliothèques : ici, aucune n'est ouverte. */
 const chargeur = Module as unknown as { _load: (nom: string, ...reste: unknown[]) => unknown };
 const charger = chargeur._load;
+const electron: { app: Record<string, unknown>; screen: object } = { app: {}, screen: {} };
 beforeAll(() => {
   const rien = () => undefined;
   const koffi = { load: () => ({ func: () => rien }), struct: rien, proto: rien, sizeof: () => 0 };
-  const electron = { app: {}, screen: {} };
   chargeur._load = function (nom, ...reste) {
     if (nom === "koffi") return koffi;
     if (nom === "electron") return electron;
@@ -51,6 +52,12 @@ describe("Couche plateforme", () => {
       expect(temoin).toBeTruthy();
     }
     expect(Object.keys(partie("windows", "paquets"))).toEqual(["azahar", "melonds", "mgba", "fvx"]);
+    expect(Object.keys(partie("mac", "paquets"))).toEqual(["melonds", "mgba", "fvx"]);
+  });
+
+  it("sait où mGBA range ses effets", () => {
+    const [windows, mac] = SYSTEMES.map((s) => partie(s, "paquets").mgba.effets);
+    expect([windows, mac]).toEqual(["shaders", "mGBA.app/Contents/Resources/shaders"]);
   });
 
   it("lance le Java livré avec le randomizer", () => {
@@ -81,6 +88,13 @@ describe("Couche plateforme", () => {
     expect(partie("mac", "programme").envMelon).toEqual({ QT_ENABLE_REGEXP_JIT: "0" });
   });
 
+  it("garde mGBA hors du plein écran de macOS, et sans manette", () => {
+    const [windows, mac] = SYSTEMES.map((s) => partie(s, "programme"));
+    expect([windows.pleinEcranMgba, mac.pleinEcranMgba]).toEqual([1, 0]);
+    expect(windows.envMgba).toEqual({});
+    expect(mac.envMgba).toEqual({ SDL_JOYSTICK_MFI: "0", SDL_JOYSTICK_IOKIT: "0" });
+  });
+
   it("nomme l'outil de la banque comme son système", () => {
     const [windows, mac] = SYSTEMES.map((s) => partie(s, "programme").outil("outil-banque"));
     expect([windows, mac]).toEqual(["outil-banque.exe", "outil-banque"]);
@@ -90,8 +104,35 @@ describe("Couche plateforme", () => {
   });
 });
 
+describe("Retour à Cartouche quand son menu s'ouvre", () => {
+  const appels: string[] = [];
+  const fen = { focus: () => void appels.push("fenêtre"), isDestroyed: () => false };
+  it("demande seulement le clavier sur Windows", async () => {
+    appels.length = 0;
+    await partie("windows", "cadre").reprendre(fen);
+    expect(appels).toEqual(["fenêtre"]);
+  });
+  it("insiste sur Mac, où une simple demande peut être ignorée", async () => {
+    appels.length = 0;
+    let devant = 1;
+    electron.app.focus = (choix: unknown) => {
+      appels.push(JSON.stringify(choix));
+      if (appels.length > 2) devant = process.pid;
+    };
+    const objc = partie("mac", "objc");
+    const origine = objc.devant;
+    objc.devant = () => devant;
+    try {
+      await partie("mac", "cadre").reprendre(fen);
+    } finally {
+      objc.devant = origine;
+    }
+    expect(appels).toEqual(['{"steal":true}', "fenêtre", '{"steal":true}', "fenêtre"]);
+  });
+});
+
 describe("Touches sur Mac", () => {
-  const { F, appui, numeroQt } = req("../electron/lib/plateforme/mac/touches.cjs");
+  const { F, appui, numeroQt, toucheQt } = req("../electron/lib/plateforme/mac/touches.cjs");
   const touches = req("../electron/lib/touches.cjs");
 
   it("connaît toutes les touches que le joueur peut choisir, sauf Verr. maj", () => {
@@ -112,6 +153,52 @@ describe("Touches sur Mac", () => {
     expect(numeroQt(16777249)).toBe(16777250);
     expect([65, 32, 16777248, 16777222].map(numeroQt)).toEqual([65, 32, 16777248, 16777222]);
   });
+  it("écrit Contrôle comme mGBA la verra, et les flèches sans le pavé", () => {
+    expect([16777235, 16777249, 16777221, 65].map(toucheQt)).toEqual([16777235, 16777250, 16777221, 65]);
+    expect(partie("windows", "fenetre").toucheQt(16777249)).toBe(16777249);
+  });
+});
+
+const surMac = process.platform === "darwin";
+
+/** Une application minuscule, signée comme celles que macOS protège. */
+function applicationProtegee(dossier: string, nom: string) {
+  const application = path.join(dossier, `${nom}.app`);
+  const programme = path.join(application, "Contents", "MacOS", nom);
+  fs.mkdirSync(path.dirname(programme), { recursive: true });
+  fs.copyFileSync("/usr/bin/true", programme);
+  execFileSync("/usr/bin/codesign", ["--force", "--options", "runtime", "--sign", "-", application], {
+    stdio: "ignore",
+  });
+  return application;
+}
+const signature = (application: string) =>
+  spawnSync("/usr/bin/codesign", ["-dv", application], { encoding: "utf8" }).stderr;
+
+describe.runIf(surMac)("Outils sur Mac", () => {
+  it("ouvre une image disque comme une archive, sans son raccourci ni la laisser montée", async () => {
+    const dossier = fs.mkdtempSync(path.join(base, "image-"));
+    const [contenu, vers] = ["contenu", "vers"].map((nom) => path.join(dossier, nom));
+    fs.mkdirSync(contenu);
+    fs.mkdirSync(vers);
+    applicationProtegee(contenu, "Essai");
+    fs.symlinkSync("/Applications", path.join(contenu, "Applications"));
+    const image = path.join(dossier, "outil.dmg");
+    execFileSync("/usr/bin/hdiutil", ["create", "-quiet", "-srcfolder", contenu, image]);
+    fs.renameSync(image, path.join(dossier, "outil.zip"));
+    await partie("mac", "systeme").extraire(path.join(dossier, "outil.zip"), vers);
+    expect(fs.readdirSync(vers)).toEqual(["Essai.app"]);
+    expect(signature(path.join(vers, "Essai.app"))).toContain("(adhoc,runtime)");
+    expect(execFileSync("/usr/bin/hdiutil", ["info"], { encoding: "utf8" })).not.toContain(dossier);
+  }, 30_000);
+
+  it("signe mGBA pour ce Mac, sinon macOS écarte l'agent", async () => {
+    const dossier = fs.mkdtempSync(path.join(base, "signer-"));
+    const application = applicationProtegee(dossier, "mGBA");
+    expect(signature(application)).toContain("(adhoc,runtime)");
+    await partie("mac", "paquets").mgba.preparer(dossier);
+    expect(signature(application)).toContain("flags=0x2(adhoc)");
+  }, 30_000);
 });
 
 it("lit un arrêt noté par macOS, sans chemin ni nom du joueur", async () => {

@@ -231,7 +231,7 @@ async function horsMenu(action, { rester }) {
     if (partie === moi && rester) {
       await basculerPause();
       await attendre(80);
-      hote?.fen.focus();
+      if (hote) cadre.reprendre(hote.fen);
     }
   }
 }
@@ -273,7 +273,7 @@ async function ouvrirMenu() {
   }
   await cadre.cacher();
   if (partie !== moi) return false;
-  hote.fen.focus();
+  cadre.reprendre(hote.fen);
   ev.emit("maj");
   return true;
 }

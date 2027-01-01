@@ -36,4 +36,7 @@ const adresse = (h) => Number(typeof h === "object" ? koffi.address(h) : h);
 /** La zone d'une fenêtre, en pixels de l'écran. */
 const surEcran = (fen, zone) => screen.dipToScreenRect(fen, zone);
 
-module.exports = { adresse, demander, poignee, surEcran };
+/** Le clavier revient à la page : le menu de Cartouche s'ouvre par-dessus le jeu. */
+const reprendre = (fen) => fen.focus();
+
+module.exports = { adresse, demander, poignee, reprendre, surEcran };

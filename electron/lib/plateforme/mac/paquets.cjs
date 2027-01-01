@@ -1,4 +1,8 @@
-// Où prendre chaque outil pour Mac. Ceux qui manquent n'ont pas encore été essayés.
+// Où prendre chaque outil pour Mac. Ceux qui manquent n'ont pas encore été essayés. « preparer » : ce qu'il
+// reste à faire une fois l'outil extrait.
+const path = require("path");
+const { signer } = require("./signature.cjs");
+
 const JAVA = "java/bin/java";
 
 /** Le randomizer est livré avec son propre Java, un pour chaque processeur. */
@@ -20,6 +24,14 @@ module.exports = {
     sha256: "79843a5e5cab93188bd11942bff5440b9505ee91c6f526f7e90c22e3cff6718d",
     racine: "",
     temoin: "melonDS.app/Contents/MacOS/melonDS",
+  },
+  mgba: {
+    url: "https://github.com/mgba-emu/mgba/releases/download/0.11.0/mGBA-0.11.0-macos.dmg",
+    sha256: "0b4a94c2db46e8e2471901cde1986e684f5ed5bfcc89531d6f609f749d2208b0",
+    racine: "",
+    temoin: "mGBA.app/Contents/MacOS/mGBA",
+    effets: "mGBA.app/Contents/Resources/shaders",
+    preparer: (dossier) => signer(path.join(dossier, "mGBA.app")),
   },
   fvx: {
     url: `https://github.com/upr-fvx/universal-pokemon-randomizer-fvx/releases/download/vFVX1.6.3/${fichier}`,

@@ -53,6 +53,13 @@ const actions = {
       await jusqua(() => objc.devant() === agent.pid, 300);
     }
   },
+  /** Après un autre changement, macOS peut ignorer la demande : sans elle, le clavier resterait au jeu. */
+  async reprendre({ fen }) {
+    for (let essai = 0; !fen.isDestroyed() && essai < ESSAIS; essai++) {
+      await reprendreDevant(fen);
+      if (objc.devant() === process.pid) return;
+    }
+  },
   /** Un jeu fermé au premier plan le laisserait à un autre programme : Cartouche le reprend avant. */
   async detacher({ parent, jeux }) {
     derniere = null;
@@ -125,6 +132,7 @@ module.exports = {
   adresse: (h) => h,
   demander,
   poignee,
+  reprendre: (fen) => demander("reprendre", { fen }),
   /** Sur Mac, tout se compte en points, comme dans Electron. */
   surEcran: (fen, zone) => zone,
 };

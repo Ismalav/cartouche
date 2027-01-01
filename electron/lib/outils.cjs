@@ -114,6 +114,7 @@ async function extraire(outil, archive, vers) {
       if (!outil.url.endsWith(".7z")) throw erreur;
       return avecSeptZip(archive, vers);
     });
+    await outil.preparer?.(vers);
   } catch (erreur) {
     if (erreur instanceof Souci) throw erreur;
     console.error("Extraction :", erreur.message);

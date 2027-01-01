@@ -184,6 +184,7 @@ module.exports = {
   versSysteme,
   /** Sur Windows, un émulateur Qt voit arriver les touches sous leur propre numéro. */
   numeroQt: (code) => code,
+  toucheQt: (code) => code,
   tenir,
   fermerFenetre,
   F,

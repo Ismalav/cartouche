@@ -6,7 +6,7 @@
 const { application, cadre: systeme } = require("./plateforme/index.cjs");
 const { placer } = require("./plan.cjs");
 
-const { adresse, demander, poignee, surEcran } = systeme;
+const { adresse, demander, poignee, reprendre, surEcran } = systeme;
 
 let cadre = null; // { fen, voir, visible, parent, jeux: [{ h, z }] }
 const actif = () => !!cadre;
@@ -130,5 +130,6 @@ module.exports = {
   couvrirEcran,
   detacher,
   oublier,
+  reprendre,
   visible: () => !!cadre?.visible,
 };

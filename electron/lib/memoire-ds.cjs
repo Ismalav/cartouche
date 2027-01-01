@@ -74,18 +74,21 @@ function dechiffrer(brut) {
  * Les Pokémon rangés à partir de « a », jusqu'à la première place vide. Si le jeu est en train d'en
  * toucher un, on relit tout un peu plus tard. S'il n'en finit pas, la liste s'arrête avant lui.
  */
-async function lireListe(lire, a, taille, nombre, gen) {
+async function lireListe(lire, a, taille, nombre, format) {
   if (!nombre) return [];
   for (let lecture = 1; ; lecture++) {
-    const octets = lire(a, taille * nombre);
+    const octets = await lire(a, taille * nombre);
     const places = Array.from({ length: nombre }, (_, i) => octets.subarray(i * taille, (i + 1) * taille));
-    const clairs = places.map(dechiffrer);
+    const clairs = places.map((place) => format.dechiffrer(place));
     const fin = clairs.indexOf(null);
-    if (fin < 0 || vide(places[fin]) || lecture === LECTURES)
-      return clairs.slice(0, fin < 0 ? nombre : fin).map((clair) => decrire(clair, gen));
+    if (fin < 0 || format.vide(places[fin]) || lecture === LECTURES)
+      return clairs.slice(0, fin < 0 ? nombre : fin);
     await attendre(DELAI);
   }
 }
+
+const lireDs = async (lire, a, taille, nombre, gen) =>
+  (await lireListe(lire, a, taille, nombre, { dechiffrer, vide })).map((clair) => decrire(clair, gen));
 
 function decrire(bloc, gen) {
   const u16 = (i) => bloc.readUInt16LE(i);
@@ -207,7 +210,7 @@ function quatre(adresses, lire) {
     const n = u32(b + adresses.equipe - 4);
     return n >= 1 && n <= 6 ? n : 0;
   };
-  const liste = (a, combien) => lireListe(lire, a, POKE4, combien, 4);
+  const liste = (a, combien) => lireDs(lire, a, POKE4, combien, 4);
   const bonne = (b) => enRam(b) && nombre(b) && !!dechiffrer(lire(b + adresses.equipe, POKE4));
   function trouver() {
     base = 0;
@@ -311,7 +314,7 @@ function cinq(adresses, lire) {
   let ici = 0;
   const ram = (a) => a >= 0x02000000 && a < 0x02400000;
   const u32 = (a) => lire(a, 4).readUInt32LE(0);
-  const liste = (a, combien) => lireListe(lire, a, POKE5, combien, 5);
+  const liste = (a, combien) => lireDs(lire, a, POKE5, combien, 5);
   const nombre = (adresse) => {
     const octets = lire(adresse - 8, 8);
     const n = octets.readUInt32LE(4);
@@ -397,4 +400,4 @@ function cinq(adresses, lire) {
 const creer = (famille, lire) =>
   generation(famille) === 4 ? quatre(QUATRE[famille], lire) : cinq(CINQ[famille], lire);
 
-module.exports = { ouvrir, creer, dechiffrer, decrire, enReserve, plausible, monter };
+module.exports = { ouvrir, creer, dechiffrer, decrire, enReserve, plausible, monter, lireListe };

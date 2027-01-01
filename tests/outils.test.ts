@@ -1,4 +1,4 @@
-import { spawn } from "child_process";
+import { execFileSync, spawn } from "child_process";
 import fs from "fs";
 import os from "os";
 import path from "path";
@@ -40,6 +40,21 @@ it("Un .zip abîmé n'appelle pas 7-Zip", async () => {
   vi.stubGlobal("fetch", appel);
   await expect(extraire(outils.melonds, "archive", dossier)).rejects.toThrow("extraire melonDS");
   expect(appel).not.toHaveBeenCalled();
+});
+
+it.runIf(process.platform === "darwin")("Prépare l'outil une fois extrait, si Mac le demande", async () => {
+  const contenu = path.join(dossier, "a-ranger");
+  const [archive, vers] = [`${contenu}.zip`, `${contenu}-pret`];
+  fs.mkdirSync(contenu);
+  fs.writeFileSync(path.join(contenu, "outil"), "contenu");
+  execFileSync("/usr/bin/ditto", ["-c", "-k", contenu, archive]);
+  const vus: string[][] = [];
+  const preparer = async (ou: string) => void vus.push(fs.readdirSync(ou));
+  await extraire({ nom: "Outil", url: archive, preparer }, archive, vers);
+  expect(vus).toEqual([["outil"]]);
+  const refuser = () => Promise.reject(new Error("refus"));
+  const refus = extraire({ nom: "Outil", url: archive, preparer: refuser }, archive, vers);
+  await expect(refus).rejects.toThrow("extraire Outil");
 });
 
 /** Un programme qui lit un fichier du dossier, comme un antivirus : Windows refuse alors de le déplacer. */

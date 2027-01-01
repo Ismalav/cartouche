@@ -18,6 +18,9 @@ module.exports = {
   outil: (nom) => `${nom}.exe`,
   /** Ce que melonDS doit recevoir en plus au lancement. */
   envMelon: {},
+  envMgba: {},
+  /** mGBA n'enlève la bordure de sa fenêtre qu'en plein écran. */
+  pleinEcranMgba: 1,
   ouvert,
   lancer: spawn,
   arreter,

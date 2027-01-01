@@ -18,6 +18,7 @@ module.exports = {
     sha256: "a8843824ae7bb27ad91f34319e4b7eda1968d3ced6b5ab00d744c20644db033a",
     racine: "mGBA-0.11.0-win64",
     temoin: "mGBA.exe",
+    effets: "shaders",
   },
   fvx: {
     url: "https://github.com/upr-fvx/universal-pokemon-randomizer-fvx/releases/download/vFVX1.6.3/UPR_FVX-v1_6_3-Windows.zip",

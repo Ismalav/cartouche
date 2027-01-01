@@ -2,7 +2,7 @@
 // désignée par son numéro dans macOS.
 const agents = require("./agents.cjs");
 const objc = require("./objc.cjs");
-const { F, MAJ, TOUCHE_MAJ, appui, numeroQt } = require("./touches.cjs");
+const { F, MAJ, TOUCHE_MAJ, appui, numeroQt, toucheQt } = require("./touches.cjs");
 const { avec } = require("../tenir.cjs");
 
 const toutes = (pid) => (agents.de(pid)?.fenetres ?? []).map(({ n, titre }) => ({ h: n, titre }));
@@ -65,6 +65,7 @@ module.exports = {
   touche,
   avecMaj,
   numeroQt,
+  toucheQt,
   versSysteme: (code) => (appui(code, true) ? code : null),
   tenir: avec(presser),
   fermer: (pid) => quitter(agents.de(pid)),

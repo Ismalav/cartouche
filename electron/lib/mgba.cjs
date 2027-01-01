@@ -88,7 +88,7 @@ function reglages({ touches: choix, filtre = "aucun" }, dossier) {
   const dans = (d) => path.join(dossier, d).replaceAll("\\", "/");
   return {
     "ports.qt": {
-      fullscreen: 1,
+      fullscreen: programme.pleinEcranMgba,
       mute: process.env.CARTOUCHE_MUET ? 1 : 0,
       volume: process.env.CARTOUCHE_MUET ? 0 : 256,
       fastForwardRatio: 2,
@@ -111,7 +111,7 @@ function reglages({ touches: choix, filtre = "aucun" }, dossier) {
       ...(EFFETS[filtre]
         ? {
             shader: path
-              .join(outils.mgba.dossier(), "shaders", `${EFFETS[filtre]}.shader`)
+              .join(outils.mgba.dossier(), outils.mgba.effets, `${EFFETS[filtre]}.shader`)
               .replaceAll("\\", "/"),
           }
         : {}),
@@ -122,7 +122,10 @@ function reglages({ touches: choix, filtre = "aucun" }, dossier) {
       cheatsPath: dans("mgba"),
     },
     "gba.input.QT_K": Object.fromEntries(
-      touches.DS.filter((x) => GBA.includes(x.nom)).map((x) => [`key${x.nom}`, clavier[x.clavier]]),
+      touches.DS.filter((x) => GBA.includes(x.nom)).map((x) => [
+        `key${x.nom}`,
+        fenetre.toucheQt(clavier[x.clavier]),
+      ]),
     ),
   };
 }
@@ -262,6 +265,7 @@ module.exports = {
     SDL_JOYSTICK_HIDAPI: "0",
     SDL_JOYSTICK_RAWINPUT: "0",
     SDL_JOYSTICK_WGI: "0",
+    ...programme.envMgba,
   },
   async preparer(run, rom, choix) {
     const dossierRun = runs.dossierUser(run.id);

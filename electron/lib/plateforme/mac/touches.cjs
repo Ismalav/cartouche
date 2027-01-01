@@ -33,11 +33,12 @@ const SPECIALES = {
 
 /**
  * Le numéro sous lequel un émulateur Qt voit arriver une touche sur Mac. macOS range les flèches dans le
- * pavé numérique, et Qt échange Contrôle et Commande.
+ * pavé numérique, et Qt échange Contrôle et Commande. mGBA ne regarde que la touche, melonDS aussi le pavé.
  */
 const DU_PAVE = 0x20000000;
 const META = 16777250;
-const numeroQt = (code) => (code === 16777249 ? META : SPECIALES[code]?.mod & PAVE ? code + DU_PAVE : code);
+const toucheQt = (code) => (code === 16777249 ? META : code);
+const numeroQt = (code) => (SPECIALES[code]?.mod & PAVE ? code + DU_PAVE : toucheQt(code));
 
 const F = (n) => PREMIERE_F + n - 1;
 
@@ -53,4 +54,4 @@ function appui(code, bas, mod = 0) {
   return { car: String.fromCharCode(code).toLowerCase().charCodeAt(0), code: SANS_CODE, mod, bas };
 }
 
-module.exports = { F, MAJ, TOUCHE_MAJ: 16777248, appui, numeroQt };
+module.exports = { F, MAJ, TOUCHE_MAJ: 16777248, appui, numeroQt, toucheQt };

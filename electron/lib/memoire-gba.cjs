@@ -3,7 +3,7 @@
 // mémoire ne changent pas entre
 // les cartouches occidentales ; dans la petite, tout bouge avec la langue : le jeu y est cherché.
 const { ORDRES } = require("./memoire.cjs");
-const { enReserve, plausible, monter } = require("./memoire-ds.cjs");
+const { enReserve, plausible, monter, lireListe } = require("./memoire-ds.cjs");
 const { bits } = require("./badges.cjs");
 
 const TAILLE = 100;
@@ -60,11 +60,31 @@ const JEUX = {
   },
 };
 
+const vide = (brut) => !brut.readUInt32LE(0) && !brut.readUInt16LE(0x1c);
+
+/**
+ * La somme de contrôle ne couvre pas le niveau, les PV et les statistiques : le jeu peut être en train de
+ * les changer.
+ */
+function possible(clair) {
+  const u16 = (i) => clair.readUInt16LE(i);
+  const niveau = clair[0x54];
+  const pvMax = u16(0x58);
+  return (
+    clair.readUInt32LE(0x50) < 0x1000 && // le statut n'a que douze bits
+    niveau > 0 &&
+    niveau <= 100 &&
+    pvMax > 0 &&
+    u16(0x56) <= pvMax &&
+    [0x58, 0x5a, 0x5c, 0x5e, 0x60, 0x62].every((i) => u16(i) < 1000)
+  );
+}
+
 /** Déchiffre un Pokémon de la génération 3. Rend null si l'emplacement est vide ou en cours d'écriture. */
 function dechiffrer(brut) {
   const pid = brut.readUInt32LE(0);
   const cle = (pid ^ brut.readUInt32LE(4)) >>> 0;
-  if (!pid && !brut.readUInt16LE(0x1c)) return null;
+  if (vide(brut)) return null;
   const octets = Buffer.from(brut);
   for (let i = DEBUT; i < DEBUT + 48; i += 4) octets.writeUInt32LE((octets.readUInt32LE(i) ^ cle) >>> 0, i);
   let somme = 0;
@@ -74,10 +94,7 @@ function dechiffrer(brut) {
   for (let i = 0; i < 4; i++)
     octets.copy(clair, DEBUT + i * BLOC, DEBUT + ordre[i] * BLOC, DEBUT + (Number(ordre[i]) + 1) * BLOC);
   const espece = clair.readUInt16LE(DEBUT);
-  const niveau = clair[0x54];
-  return somme === clair.readUInt16LE(0x1c) && espece > 0 && espece < 440 && niveau > 0 && niveau <= 100
-    ? clair
-    : null;
+  return somme === clair.readUInt16LE(0x1c) && espece > 0 && espece < 440 && possible(clair) ? clair : null;
 }
 
 /**
@@ -185,16 +202,8 @@ function creer(famille, titre, lire) {
     return octets.readUInt32LE(0);
   }
 
-  const liste = async (a, nombre, donnees) => {
-    const octets = await lire(a, TAILLE * nombre);
-    const pokemons = [];
-    for (let i = 0; i < nombre; i++) {
-      const clair = dechiffrer(octets.subarray(i * TAILLE, (i + 1) * TAILLE));
-      if (!clair) break;
-      pokemons.push(decrire(clair, donnees));
-    }
-    return pokemons;
-  };
+  const liste = async (a, nombre, donnees) =>
+    (await lireListe(lire, a, TAILLE, nombre, { dechiffrer, vide })).map((clair) => decrire(clair, donnees));
 
   async function equipe(donnees) {
     const n = (await lire(nombreA, 1))[0];

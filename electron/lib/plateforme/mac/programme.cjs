@@ -67,6 +67,10 @@ module.exports = {
    * fil, pour ses expressions régulières. Sans la compilation de Qt, le plantage disparaît.
    */
   envMelon: { QT_ENABLE_REGEXP_JIT: "0" },
+  /** Les deux autres façons de lire une manette, propres au Mac. */
+  envMgba: { SDL_JOYSTICK_MFI: "0", SDL_JOYSTICK_IOKIT: "0" },
+  /** Le plein écran de macOS mettrait le jeu dans un bureau à part. L'agent retire déjà la bordure. */
+  pleinEcranMgba: 0,
   ouvert: async (exe) => (await executer("/usr/bin/pgrep", ["-x", path.basename(exe)])).bon,
   lancer,
   arreter,

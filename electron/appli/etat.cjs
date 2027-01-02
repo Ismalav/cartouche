@@ -6,10 +6,11 @@ const runs = require("../lib/runs.cjs");
 const touches = require("../lib/touches.cjs");
 const combinaisons = require("../lib/combinaisons.cjs");
 const outils = require("../lib/outils.cjs");
-const { LINUX } = require("../lib/plateforme.cjs");
+const { paquets } = require("../lib/plateforme/index.cjs");
 const session = require("../lib/session.cjs");
 const prereglages = require("../lib/prereglages.cjs");
 const obs = require("../lib/obs.cjs");
+const { rendus, rendusDs } = require("../lib/carte.cjs");
 const objetsEvenement = require("../lib/objets-evenement.cjs");
 const visuels = require("../lib/visuels.cjs");
 const rom = require("../lib/rom.cjs");
@@ -53,6 +54,8 @@ function etat() {
     nouveautes: nouveautesNonLues(),
     cadeau: cadeaux.enAttente(),
     carte: commun.carte,
+    rendus,
+    rendusDs,
     prets: consolesUtiles().every((c) => outils.prets(c)),
     tache: commun.tache && { ...commun.tache, texte: t(commun.tache.texte) },
     session: session.courante(),
@@ -63,7 +66,7 @@ function etat() {
     mesPrereglages: prereglages.lister(),
     supprimees: runs.supprimees(),
     adresseObs: obs.ADRESSE,
-    fulldex: !LINUX,
+    fulldex: !!paquets.fulldex,
     outils: Object.values(outils.outils).map(({ nom, version, licence, depot }) => ({
       nom,
       version,

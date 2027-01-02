@@ -190,6 +190,7 @@ describe("Inclement Emerald", () => {
     gba.fermer(pokemon(7, INTERNE)).copy(grande, 0x25414);
     grande[0x25414 + 0x54] = 10;
     grande.writeUInt16LE(30, 0x25414 + 0x56);
+    grande.writeUInt16LE(30, 0x25414 + 0x58);
     grande.writeUInt16LE(28, un + 0xa84);
     grande.writeUInt16LE(3, un + 0xa86);
     grande.writeUInt16LE(0x0180, un + 0x1a04);

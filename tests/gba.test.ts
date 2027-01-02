@@ -129,4 +129,54 @@ describe("Game Boy Advance", () => {
     });
     expect(Object.keys(r["gba.input.QT_K"])).toHaveLength(10);
   });
+  it("prend la fenêtre, l'effet et les touches comme ce système les donne", () => {
+    const { fenetre, paquets, programme } = req("../electron/lib/plateforme/index.cjs");
+    const r = mgba.reglages({ filtre: "mmpx", touches: { clavier: { button_a: 16777249 } } }, "/run");
+    expect(r["ports.qt"].fullscreen).toBe(programme.pleinEcranMgba);
+    expect(r["ports.qt"].shader).toMatch(new RegExp(`/${paquets.mgba.effets}/mmpx\\.shader$`));
+    expect(r["gba.input.QT_K"].keyA).toBe(fenetre.toucheQt(16777249));
+    expect(mgba.env).toMatchObject(programme.envMgba);
+  });
+  describe("pendant que le jeu touche à un Pokémon", () => {
+    const refuses: [string, (b: Buffer) => void][] = [
+      ["plus de PV que son maximum", (b) => b.writeUInt16LE(22, 0x56)],
+      ["aucun PV maximum", (b) => b.writeUInt32LE(0, 0x56)],
+      ["une statistique impossible", (b) => b.writeUInt16LE(1000, 0x5e)],
+      ["un statut impossible", (b) => b.writeUInt32LE(0x1000, 0x50)],
+      ["un niveau impossible", (b) => (b[0x54] = 101)],
+    ];
+    it.each(refuses)("refuse %s", (_, abimer) => {
+      const b = pokemon(277, 5);
+      abimer(b);
+      expect(dechiffrer(b)).toBe(null);
+    });
+    /** « etats » : ce que chaque lecture de l'équipe trouve. Le dernier reste. */
+    const suivie = (etats: Buffer[][]) => {
+      let lectures = 0;
+      const m = creer("e", "BPEF", async (a: number, n: number) => {
+        if (a === JEUX.e.nombre) return Buffer.from([2]);
+        return Buffer.concat(etats[Math.min(lectures++, etats.length - 1)]).subarray(0, n);
+      });
+      return { m, lectures: () => lectures };
+    };
+    const bon = pokemon(277, 5);
+    const touche = Buffer.from(bon);
+    touche[40] ^= 1;
+    it("relit l'équipe au lieu de la raccourcir", async () => {
+      const { m, lectures } = suivie([
+        [bon, touche],
+        [bon, bon],
+      ]);
+      expect(await m.equipe(donnees)).toHaveLength(2);
+      expect(lectures()).toBe(2);
+    });
+    it("s'arrête à une place vide sans relire, et n'insiste pas sans fin", async () => {
+      const vide = suivie([[bon, Buffer.alloc(100)]]);
+      expect(await vide.m.equipe(donnees)).toHaveLength(1);
+      expect(vide.lectures()).toBe(1);
+      const fige = suivie([[bon, touche]]);
+      expect(await fige.m.equipe(donnees)).toHaveLength(1);
+      expect(fige.lectures()).toBe(6);
+    });
+  });
 });

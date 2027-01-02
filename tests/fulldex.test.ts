@@ -5,9 +5,9 @@ const require = createRequire(import.meta.url);
 const { versSdl } = require("../electron/lib/touches-sdl.cjs");
 const fulldex = require("../electron/lib/fulldex.cjs");
 const fulldexGba = require("../electron/lib/fulldex-gba.cjs");
-const processus = require("../electron/lib/processus.cjs");
+const { processus } = require("../electron/lib/plateforme/index.cjs");
 const memoire = require("../electron/lib/memoire-ds.cjs");
-const surWindows = test.skipIf(process.platform === "linux");
+const surWindows = test.runIf(process.platform === "win32");
 
 surWindows("les touches de Windows deviennent celles de SDL", () => {
   const fleches = [0x25, 0x26, 0x27, 0x28].map(versSdl);

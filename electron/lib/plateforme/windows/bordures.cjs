@@ -1,8 +1,4 @@
-// Les bordures que Windows donnerait à une fenêtre ordinaire. Sous Linux, le jeu n'en a pas.
-if (process.platform === "linux") {
-  module.exports = { bordures: () => undefined };
-  return;
-}
+// Les bordures que Windows donnerait à une fenêtre ordinaire.
 const koffi = require("koffi");
 const user32 = koffi.load("user32.dll");
 const GetDpiForWindow = user32.func("uint32_t __stdcall GetDpiForWindow(intptr_t h)");

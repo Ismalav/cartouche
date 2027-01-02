@@ -10,18 +10,13 @@ const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const chemins = require("./chemins.cjs");
+const { systeme } = require("./plateforme/index.cjs");
 const { Souci } = require("./util.cjs");
 const { langue } = require("./langue.cjs");
-const { LINUX } = require("./plateforme.cjs");
 const DEPOT = "Ismalav/cartouche";
 const DOSSIER = process.env.CARTOUCHE_MAJ_DIR || path.join(os.homedir(), "cartouche", "release");
 const TRAVAIL = path.join(chemins.base, "maj");
 const API = process.env.CARTOUCHE_MAJ_API || `https://api.github.com/repos/${DEPOT}/releases/latest`;
-
-const appimage = LINUX ? require("./linux/appimage.cjs") : null;
-const INSTALLATEUR = LINUX ? /^Cartouche-.*\.AppImage$/i : /^Installer-Cartouche-.*\.exe$/i;
-
-const nomDe = (version) => (LINUX ? `Cartouche-${version}.AppImage` : `Installer-Cartouche-${version}.exe`);
 
 function plusRecent(installateur, b) {
   const nombres = (v) =>
@@ -66,7 +61,7 @@ function creer({ version, installee, quitter, change }) {
   const surCePc = () => {
     try {
       const publiee = JSON.parse(fs.readFileSync(path.join(DOSSIER, "version.json"), "utf8"));
-      const f = path.join(DOSSIER, nomDe(publiee.version));
+      const f = path.join(DOSSIER, systeme.installateur.nom(publiee.version));
       return fs.existsSync(f) ? { version: publiee.version, notes: publiee.notes, fichier: f } : null;
     } catch {
       return null;
@@ -80,7 +75,7 @@ function creer({ version, installee, quitter, change }) {
       });
       if (!reponse.ok) return null;
       const publication = await reponse.json();
-      const installateur = (publication.assets ?? []).find((x) => INSTALLATEUR.test(x.name));
+      const installateur = (publication.assets ?? []).find((x) => systeme.installateur.motif.test(x.name));
       return installateur
         ? {
             version: String(publication.tag_name).replace(/^v/, ""),
@@ -93,7 +88,8 @@ function creer({ version, installee, quitter, change }) {
     }
   };
   async function verifier() {
-    if (etat.phase !== "repos") return;
+    // Sans installateur pour ce système, aucune version ne peut être proposée.
+    if (etat.phase !== "repos" || !systeme.installateur) return;
     const l = [surCePc(), await surGithub()].filter((s) => s && plusRecent(s.version, version));
     source = l.length === 2 && plusRecent(l[1].version, l[0].version) ? l[1] : (l[0] ?? null);
     poser({ version: source?.version ?? null, notes: source?.notes ?? "", vuLe: Date.now() });
@@ -129,7 +125,7 @@ function creer({ version, installee, quitter, change }) {
   }
   async function installer() {
     if (etat.phase !== "repos") return;
-    if (!installee || (LINUX && !process.env.APPIMAGE))
+    if (!installee || !systeme.installateur?.possible())
       throw new Souci("Seule l'application installée peut se mettre à jour.");
     if (!source) throw new Souci("Aucune nouvelle version.");
     try {
@@ -138,15 +134,7 @@ function creer({ version, installee, quitter, change }) {
       fs.mkdirSync(TRAVAIL, { recursive: true });
       const fichier = source.fichier ?? (await telecharger(source.enLigne));
       poser({ phase: "installation", part: 1 });
-      if (LINUX) {
-        appimage.remplacer(fichier, process.env.APPIMAGE);
-        await demarrer(...appimage.relance(process.env.APPIMAGE, process.pid));
-      } else
-        await demarrer(fichier, [
-          "/maj",
-          `/pid=${process.pid}`,
-          ...(process.env.CARTOUCHE_MAJ_CIBLE ? [`/dossier=${process.env.CARTOUCHE_MAJ_CIBLE}`] : []),
-        ]);
+      await demarrer(...systeme.installateur.preparer(fichier));
       quitter();
     } catch (erreur) {
       poser({ phase: "repos" });

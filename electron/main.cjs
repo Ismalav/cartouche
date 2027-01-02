@@ -8,13 +8,11 @@ const chemins = require("./lib/chemins.cjs");
 const journal = require("./lib/journal.cjs");
 const langue = require("./lib/langue.cjs");
 const majs = require("./lib/maj.cjs");
+const { application, manette: manettes } = require("./lib/plateforme/index.cjs");
 const session = require("./lib/session.cjs");
 const themes = require("./lib/themes.cjs");
-const sdl = require("./lib/sdl.cjs");
-const xinput = require("./lib/xinput.cjs");
 const { Souci } = require("./lib/util.cjs");
-const { LINUX } = require("./lib/plateforme.cjs");
-if (LINUX) require("./lib/linux/appimage.cjs").assainir();
+application.preparer(app);
 const commun = require("./appli/commun.cjs");
 const images = require("./appli/images.cjs");
 const actions = require("./appli/actions/index.cjs");
@@ -85,8 +83,8 @@ function lireManettes() {
     for (const genre of Object.keys(derniers)) delete derniers[genre];
   });
   const vite = () => !!session.courante() || (ouverte() && commun.fen.isFocused());
-  xinput.suivre(envoyer("xbox"), vite);
-  sdl.suivre(envoyer("autre"), vite);
+  manettes.suivre(envoyer("xbox"), vite);
+  manettes.suivreAutres(envoyer("autre"), vite);
 }
 
 /** Un dossier des thèmes illisible ne doit pas empêcher de jouer. */
@@ -99,7 +97,7 @@ function habiller() {
 }
 
 function demarrer() {
-  app.setAppUserModelId(ID);
+  application.identifier(app, ID);
   images.servir();
   langue.definir(langueVoulue());
   lancerObs();
@@ -133,8 +131,6 @@ commun.maj = majs.creer({
 app.setPath("userData", path.join(chemins.base, "profil"));
 // La page doit continuer à lire la manette quand le jeu la recouvre.
 app.commandLine.appendSwitch("disable-features", "CalculateNativeWinOcclusion");
-// Wayland interdit de placer la fenêtre d'une autre appli : Cartouche passe par X11, ou par XWayland.
-if (LINUX) app.commandLine.appendSwitch("ozone-platform", "x11");
 app.commandLine.appendSwitch("autoplay-policy", "no-user-gesture-required");
 
 if (!app.requestSingleInstanceLock()) app.quit();

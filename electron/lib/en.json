@@ -113,6 +113,9 @@
   "Contours lisses": "Smooth edges",
   "Non": "No",
   "Carte graphique": "Graphics card",
+  "Rendu": "Rendering",
+  "Logiciel": "Software",
+  "Le rendu logiciel efface les petits traits noirs au sol, mais garde la résolution de la console.": "Software rendering removes the small black lines on the ground, but keeps the console's resolution.",
   "Arrière-plan": "Background",
   "Dernière partie": "Last session",
   "Mon image": "My picture",
@@ -1573,5 +1576,7 @@
   "Général Edwards": "General Edwards",
   "L'Oni": "The Oni",
   "La run est gagnée quand l'Oni est battu.": "The run is won when the Oni is beaten.",
-  "Les codes mystère et les Pokémon qu'ils donnent sont interdits.": "Mystery codes and the Pokémon they give are not allowed."
+  "Les codes mystère et les Pokémon qu'ils donnent sont interdits.": "Mystery codes and the Pokémon they give are not allowed.",
+  "{0} n'est pas encore disponible pour Mac.": "{0} is not available for Mac yet.",
+  "Il manque un fichier à Cartouche pour lancer les jeux. Réinstalle-le.": "Cartouche is missing a file needed to start games. Reinstall it."
 }

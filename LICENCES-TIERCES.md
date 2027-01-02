@@ -87,7 +87,7 @@ OTHER DEALINGS IN THE SOFTWARE.
 
 https://github.com/kwsch/PKHeX
 
-`electron/outil-banque.exe` (code dans `banque/`) contient PKHeX.Core 26.12.2, de Kaphotics et ses contributeurs, non modifié, sous licence GPL-3.0-or-later, comme Cartouche : voir `LICENSE`. Il contient aussi le moteur .NET de Microsoft, sous licence MIT : https://github.com/dotnet/runtime
+`electron/outil-banque.exe` (`electron/outil-banque` sur Mac et sous Linux, code dans `banque/`) contient PKHeX.Core 26.12.2, de Kaphotics et ses contributeurs, non modifié, sous licence GPL-3.0-or-later, comme Cartouche : voir `LICENSE`. Il contient aussi le moteur .NET de Microsoft, sous licence MIT : https://github.com/dotnet/runtime
 
 ## UPR FVX
 

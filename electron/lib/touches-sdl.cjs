@@ -1,11 +1,11 @@
 // Le numéro SDL d'une touche, à partir de son code Windows. SDL compte les touches par leur place sur un
 // clavier américain : un A français y est un Q.
 const koffi = require("koffi");
-const { LINUX } = require("./plateforme.cjs");
 
 /** FullDex, seul à s'en servir, n'est lancé que sous Windows. */
 const MapVirtualKeyW =
-  !LINUX && koffi.load("user32.dll").func("uint32_t __stdcall MapVirtualKeyW(uint32_t c, uint32_t t)");
+  process.platform === "win32" &&
+  koffi.load("user32.dll").func("uint32_t __stdcall MapVirtualKeyW(uint32_t c, uint32_t t)");
 
 /** Par rangée du clavier : la place de la première touche, puis les numéros SDL qui se suivent. */
 const RANGEES = [

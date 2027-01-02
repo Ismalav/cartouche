@@ -8,10 +8,8 @@ const path = require("path");
 const crypto = require("crypto");
 const { outils } = require("./outils.cjs");
 const runs = require("./runs.cjs");
-const fenetre = require("./premier-plan.cjs");
+const { fenetre, processus, programme, volume } = require("./plateforme/index.cjs");
 const cadre = require("./cadre.cjs");
-const processus = require("./processus.cjs");
-const volume = require("./volume.cjs");
 const touches = require("./touches.cjs");
 const memoireGba = require("./memoire-gba.cjs");
 const memoireGb = require("./memoire-gb.cjs");
@@ -91,12 +89,15 @@ const ini = (r) =>
 function reglages({ touches: choix, filtre = "aucun" }, dossier) {
   const { clavier } = touches.completer(choix);
   const commandes = Object.fromEntries(
-    touches.DS.filter((x) => BOUTONS.includes(x.nom)).map((x) => [`key${x.nom}`, clavier[x.clavier]]),
+    touches.DS.filter((x) => BOUTONS.includes(x.nom)).map((x) => [
+      `key${x.nom}`,
+      fenetre.toucheQt(clavier[x.clavier]),
+    ]),
   );
   const dans = (d) => path.join(dossier, d).replaceAll("\\", "/");
   return {
     "ports.qt": {
-      fullscreen: 1,
+      fullscreen: programme.pleinEcranMgba,
       mute: process.env.CARTOUCHE_MUET ? 1 : 0,
       volume: process.env.CARTOUCHE_MUET ? 0 : 256,
       fastForwardRatio: 2,
@@ -275,6 +276,7 @@ const pilote = {
     SDL_JOYSTICK_HIDAPI: "0",
     SDL_JOYSTICK_RAWINPUT: "0",
     SDL_JOYSTICK_WGI: "0",
+    ...programme.envMgba,
   },
   async preparer(run, rom, choix) {
     const dossierRun = runs.dossierUser(run.id);
@@ -297,7 +299,7 @@ const pilote = {
     return {
       tuyau,
       carte: touches.DS.map((x) =>
-        BOUTONS.includes(x.nom) ? fenetre.versWindows(clavier[x.clavier]) : null,
+        BOUTONS.includes(x.nom) ? fenetre.versSysteme(clavier[x.clavier]) : null,
       ),
       enfonces: 0,
     };
@@ -307,7 +309,7 @@ const pilote = {
     return fs.existsSync(f) ? f : origine;
   },
   args: (rom) => [rom],
-  /** Le son se règle dans le mélangeur de Windows, dès que mGBA y apparaît. */
+  /** Le son se règle par le système, dès que mGBA en a un. */
   async demarrer(moi, vivant) {
     while (vivant() && !volume.regler(moi.proc.pid, moi.volume / 100, moi.muet)) await attendre(30);
   },
@@ -340,7 +342,7 @@ const pilote = {
    * alors celle de la console.
    */
   async capture(moi) {
-    const image = cadre.visible() && processus.photographier(moi.fenetres[0]);
+    const image = cadre.visible() && (await processus.photographier(moi.fenetres[0]));
     if (image) {
       const pixels = Buffer.alloc(image.px.length);
       for (let i = 0; i < pixels.length; i += 4) {
@@ -383,7 +385,7 @@ const pilote = {
     const h = moi.fenetres?.[0];
     if (h) fenetre.tenir(h, moi, masque);
   },
-  fermer: (moi) => (moi.fenetres ? fenetre.fermerFenetre(moi.fenetres[0]) : moi.proc.kill()),
+  fermer: (moi) => (moi.fenetres ? fenetre.fermerFenetre(moi.fenetres[0]) : programme.arreter(moi.proc)),
   fini(run, moi) {
     moi.tuyau.fermer();
     // Le catalogue de jeux de mGBA, refait à chaque lancement : 2 Mo de trop par run.

@@ -9,7 +9,6 @@ const { outils } = require("./outils.cjs");
 const boss = require("./boss.cjs");
 const { Souci, deplacer, lire, nettoyer } = require("./util.cjs");
 const { t } = require("./langue.cjs");
-const { EXE } = require("./plateforme.cjs");
 
 // Dans l'appli installée, Java ne peut pas lire un jar rangé dans app.asar.
 const jarOutil = () =>
@@ -21,7 +20,7 @@ function java(args, calme) {
   const dossier = outils.fvx.dossier();
   return new Promise((resoudre) => {
     const processus = execFile(
-      path.join(dossier, "java", "bin", `java${EXE}`),
+      path.join(dossier, outils.fvx.java),
       args,
       { cwd: dossier, windowsHide: true, maxBuffer: 64 << 20, timeout: 4 * 60000 },
       (e, out, err) => resoudre({ code: e ? (e.code ?? 1) : 0, out: String(out), err: String(err) }),
@@ -43,6 +42,7 @@ const pourJava = (arg) => (/[^\u0000-\u00ff]/.test(arg) ? `utf8:${encodeURICompo
 const lancer = (calme, ...args) =>
   java(
     [
+      ...outils.fvx.argsJava,
       "-Xmx4608M",
       "-cp",
       [jarOutil(), path.join(outils.fvx.dossier(), "UPR-FVX.jar")].join(path.delimiter),

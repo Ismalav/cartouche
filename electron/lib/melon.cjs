@@ -6,10 +6,8 @@ const fs = require("fs");
 const path = require("path");
 const { outils } = require("./outils.cjs");
 const runs = require("./runs.cjs");
-const fenetre = require("./premier-plan.cjs");
+const { fenetre, processus, programme, volume } = require("./plateforme/index.cjs");
 const cadre = require("./cadre.cjs");
-const processus = require("./processus.cjs");
-const volume = require("./volume.cjs");
 const touches = require("./touches.cjs");
 const memoire = require("./memoire-ds.cjs");
 const { png } = require("./rendu.cjs");
@@ -32,9 +30,12 @@ const LOGICIEL = process.env.CARTOUCHE_RENDU === "logiciel";
  * melonDS n'ouvre pas de micro, ne met pas en pause hors du premier plan et n'écrit rien par-dessus
  * l'image.
  */
-function reglages({ touches: choix, nettete = 4, filtre = "aucun", langue = "fr" }, dossier) {
+function reglages(
+  { touches: choix, nettete = 4, filtre = "aucun", dessin = "opengl", langue = "fr" },
+  dossier,
+) {
   const t = touches.completer(choix);
-  const clavier = Object.fromEntries(touches.DS.map((x) => [x.nom, t.clavier[x.clavier]]));
+  const clavier = Object.fromEntries(touches.DS.map((x) => [x.nom, fenetre.numeroQt(t.clavier[x.clavier])]));
   const chemin = (d) => path.join(dossier, d).replaceAll("\\", "/");
   const fenetreDs = (numero) => ({
     [`Instance0.Window${numero}`]: {
@@ -67,7 +68,7 @@ function reglages({ touches: choix, nettete = 4, filtre = "aucun", langue = "fr"
     Audio: { BitDepth: 0, Interpolation: 0 },
     JIT: { Enable: true },
     Screen: { UseGL: !LOGICIEL, VSync: false },
-    "3D": { Renderer: LOGICIEL ? 0 : 1 },
+    "3D": { Renderer: LOGICIEL || dessin === "logiciel" ? 0 : 1 },
     "3D.GL": { ScaleFactor: nettete, BetterPolygons: nettete > 1, HiresCoordinates: true },
     Instance0: {
       SaveFilePath: chemin("saves"),
@@ -217,7 +218,8 @@ module.exports = {
   vitesses: [1, 3, 5],
   exe: outils.melonds.temoin,
   dossier: () => outils.melonds.dossier(),
-  lien: path.join(path.dirname(outils.melonds.temoin), "portable"),
+  lien: programme.portable(outils.melonds.temoin),
+  env: programme.envMelon,
   reglages,
   nomSimple,
   suivreNom,
@@ -237,7 +239,7 @@ module.exports = {
       fs.copyFileSync(runs.fichierEtat(run, choix.etat), etat);
     else if (!fs.existsSync(etat)) fs.writeFileSync(etat, "");
     const t = touches.completer(choix.touches);
-    return { base, carte: touches.DS.map((x) => fenetre.versWindows(t.clavier[x.clavier])), enfonces: 0 };
+    return { base, carte: touches.DS.map((x) => fenetre.versSysteme(t.clavier[x.clavier])), enfonces: 0 };
   },
   /** melonDS lit une ROM entière : celle de la run si elle est randomisée, sinon celle du joueur. */
   rom: (run, origine) => {
@@ -248,7 +250,7 @@ module.exports = {
   // gêne plus.
   args: (rom) => [`.${path.sep}${path.basename(rom)}`],
   depuis: (rom) => path.dirname(rom),
-  /** Le son se règle dans le mélangeur de Windows, dès que melonDS y apparaît. */
+  /** Le son se règle par le système, dès que melonDS en a un. */
   async demarrer(moi, vivant) {
     while (vivant() && !volume.regler(moi.proc.pid, moi.volume / 100, moi.muet)) await attendre(30);
   },
@@ -285,10 +287,8 @@ module.exports = {
   pause: (moi) => enFile(moi, () => appuyer(moi, PAUSE)),
   async capture(moi) {
     if (cadre.actif() && !cadre.visible()) return moi.image ?? null; // une fenêtre cachée ne se photographie pas
-    const images = moi.fenetres
-      .filter((h) => cadre.zone(h))
-      .map(processus.photographier)
-      .filter(visible);
+    const photos = moi.fenetres.filter((h) => cadre.zone(h)).map(processus.photographier);
+    const images = (await Promise.all(photos)).filter(visible);
     if (!images.length) throw new Error("Capture impossible");
     return composer(images);
   },
@@ -299,7 +299,7 @@ module.exports = {
     for (let i = 0; i < 10 && !parti; i++) {
       await cadre.viser();
       await attendre(80);
-      parti = fenetre.avecMaj(moi.proc.pid, fenetre.F8);
+      parti = fenetre.avecMaj(moi.proc.pid, fenetre.F(8));
     }
     if (!parti || !(await module.exports.attendreFichier(source))) return false;
     fs.mkdirSync(path.dirname(fichier), { recursive: true });
@@ -323,7 +323,7 @@ module.exports = {
     fs.copyFileSync(runs.fichierEtat(moi.run, n), transit(moi));
     await cadre.viser();
     await attendre(60);
-    await enFile(moi, () => appuyer(moi, [fenetre.F8]));
+    await enFile(moi, () => appuyer(moi, [fenetre.F(8)]));
     return true;
   },
   async redemarrer(moi) {
@@ -351,7 +351,7 @@ module.exports = {
     const h = moi.fenetres?.[0];
     if (h) fenetre.tenir(h, moi, masque);
   },
-  fermer: (moi) => (moi.fenetres ? fenetre.fermerFenetre(moi.fenetres[0]) : moi.proc.kill()),
+  fermer: (moi) => (moi.fenetres ? fenetre.fermerFenetre(moi.fenetres[0]) : programme.arreter(moi.proc)),
   fini(run, moi) {
     moi.lecteur?.fermer();
   },

@@ -2,10 +2,9 @@
 // connaît bien plus que le navigateur, et les voit même si aucun bouton n'a été pressé dans la page.
 const path = require("path");
 const koffi = require("koffi");
-const { LINUX } = require("./plateforme.cjs");
 
 const bibliotheque = path
-  .join(__dirname, "..", "SDL3.dll")
+  .join(__dirname, "..", "..", "..", "SDL3.dll")
   .replace("app.asar" + path.sep, "app.asar.unpacked" + path.sep);
 
 const INIT_GAMEPAD = 0x2000;
@@ -18,7 +17,7 @@ const TYPES_XBOX = new Set([2, 3]);
 
 const REGLAGES = {
   SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS: "1",
-  // Les manettes Xbox sont déjà lues par xinput.cjs.
+  // Les manettes Xbox sont déjà lues par manette.cjs.
   SDL_XINPUT_ENABLED: "0",
   SDL_JOYSTICK_RAWINPUT: "0",
   SDL_JOYSTICK_WGI: "0",
@@ -97,10 +96,8 @@ function choisir(lues, derniere) {
   );
 }
 
-/** Appelle « dire » à chaque lecture, avec la manette ou null. Mêmes règles que dans xinput.cjs. */
+/** Appelle « dire » à chaque lecture, avec la manette ou null. Mêmes règles que dans manette.cjs. */
 function suivre(dire, vite) {
-  // Sous Linux, le navigateur lit toutes les manettes.
-  if (LINUX) return;
   let sdl = null;
   try {
     sdl = ouvrir();

@@ -55,7 +55,7 @@ describe("Linux : les archives", () => {
 });
 
 it.runIf(process.platform === "linux")("Linux : lit la mémoire d'un programme lancé ici", async () => {
-  const processus = req("../electron/lib/processus.cjs");
+  const processus = req("../electron/lib/plateforme/index.cjs").processus;
   const code = `const b = Buffer.alloc(8 << 20); b.write("TEMOIN-CARTOUCHE", 4096);
     console.log("pret"); setInterval(() => b[0], 1000);`;
   const enfant = spawn(process.execPath, ["-e", code]);
@@ -97,10 +97,10 @@ it.skipIf(process.platform !== "linux")("place le jeu avec la largeur et la haut
   const chemin = req.resolve("electron");
   const vrai = req.cache[chemin];
   req.cache[chemin] = { exports: { screen: { getDisplayMatching: () => ({ scaleFactor: 1.5 }) } } } as any;
-  const { enPixelsReels } = req("../electron/lib/cadre.cjs");
+  const { surEcran } = req("../electron/lib/plateforme/linux/cadre.cjs");
   if (vrai) req.cache[chemin] = vrai;
   else delete req.cache[chemin];
-  expect(enPixelsReels(null, { x: 9, y: 9, width: 1000, height: 600 })).toEqual({
+  expect(surEcran(null, { x: 9, y: 9, width: 1000, height: 600 })).toEqual({
     x: 0,
     y: 0,
     width: 1500,

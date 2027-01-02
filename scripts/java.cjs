@@ -2,7 +2,7 @@
 const { execFileSync } = require("child_process");
 const fs = require("fs");
 const path = require("path");
-const { EXE } = require("../electron/lib/plateforme.cjs");
+const { programme } = require("../electron/lib/plateforme/index.cjs");
 const { outils } = require("../electron/lib/outils.cjs");
 const racine = path.join(__dirname, "..");
 const jar = process.argv[2] || path.join(outils.fvx.dossier(), "UPR-FVX.jar");
@@ -21,7 +21,7 @@ const sources = fs.readdirSync(path.join(racine, "java"), { recursive: true });
 fs.rmSync(tmp, { recursive: true, force: true });
 
 execFileSync(
-  path.join(bin, `javac${EXE}`),
+  path.join(bin, programme.outil("javac")),
   [
     "--release",
     "25",
@@ -41,7 +41,7 @@ for (const dossier of ["romentries", "patches"]) {
   fs.cpSync(path.join(racine, "java", "fvx", donnees), path.join(tmp, donnees), { recursive: true });
 }
 
-execFileSync(path.join(bin, `jar${EXE}`), ["--create", "--file", sortie, "-C", tmp, "."], {
+execFileSync(path.join(bin, programme.outil("jar")), ["--create", "--file", sortie, "-C", tmp, "."], {
   stdio: "inherit",
 });
 fs.rmSync(tmp, { recursive: true, force: true });

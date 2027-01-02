@@ -2,11 +2,11 @@
 // sauvegarde faite juste avant le starter.
 const fs = require("fs");
 const path = require("path");
-const os = require("os");
 const chemins = require("./chemins.cjs");
 const runs = require("./runs.cjs");
 const fvx = require("./fvx.cjs");
 const { outils } = require("./outils.cjs");
+const { systeme } = require("./plateforme/index.cjs");
 const { consoleDe } = require("./rom.cjs");
 const { Souci, deplacer, lire, lireSansSouci, ecrire } = require("./util.cjs");
 const prete = path.join(chemins.base, "prete");
@@ -52,7 +52,7 @@ const estPrete = (cle, options) => lireSansSouci(info, null)?.cle === cleDe(cle,
  */
 function preparer(jeu, famille, options) {
   const cle = cleDe(jeu.cle, options);
-  if (travail || estPrete(jeu.cle, options) || os.freemem() < MEMOIRE) return;
+  if (travail || estPrete(jeu.cle, options) || systeme.memoireLibre() < MEMOIRE) return;
   const fin = (async () => {
     fs.rmSync(prete, { recursive: true, force: true });
     fs.mkdirSync(prete, { recursive: true });

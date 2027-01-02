@@ -2,68 +2,22 @@
 // Azahar et mGBA en ont une, melonDS une par écran.
 // Dans celle d'Azahar, un trou au-dessus du petit écran laisse voir la page, où se trouve la fiche du
 // Pokémon.
-// Ici, seulement le calcul des places : les appels à Windows partent d'un autre fil (cadre-fil.cjs).
-const path = require("path");
-const { Worker } = require("worker_threads");
-const koffi = require("koffi");
-const { screen } = require("electron");
+// Ici, seulement le calcul des places : les appels au système sont dans plateforme/.
+const { application, cadre: systeme } = require("./plateforme/index.cjs");
 const { placer } = require("./plan.cjs");
-const { LINUX } = require("./plateforme.cjs");
-const { bordures } = require("./bordures.cjs");
 
-let fil = null;
-let dernierN = 0;
-const attentes = new Map();
-
-/** Les demandes sont faites dans l'ordre. La promesse se tient quand celle-ci est finie. */
-function demander(quoi, x) {
-  if (!fil) {
-    fil = new Worker(path.join(__dirname, LINUX ? "linux" : "", "cadre-fil.cjs"));
-    fil.unref();
-    fil.on("message", (numero) => {
-      attentes.get(numero)?.();
-      attentes.delete(numero);
-    });
-    fil.on("error", (e) => {
-      console.error("Fenêtres :", e.message);
-      fil = null;
-      for (const f of attentes.values()) f();
-      attentes.clear();
-    });
-  }
-  return new Promise((ok) => {
-    attentes.set(++dernierN, ok);
-    fil.postMessage({ n: dernierN, quoi, ...x });
-  });
-}
-
-function poignee(fen) {
-  const octets = fen.getNativeWindowHandle();
-  return LINUX ? octets.readUInt32LE() : Number(octets.readBigInt64LE());
-}
-
-/**
- * Où est la page, en pixels de l'écran. Sous Linux, les fenêtres du jeu sont dans celle de Cartouche, et
- * se placent par rapport à elle.
- */
-function enPixelsReels(fen, contenu) {
-  if (!LINUX) return screen.dipToScreenRect(fen, contenu);
-  const { scaleFactor } = screen.getDisplayMatching(contenu);
-  return { x: 0, y: 0, width: contenu.width * scaleFactor, height: contenu.height * scaleFactor };
-}
-
-const adresse = (h) => Number(typeof h === "object" ? koffi.address(h) : h);
+const { adresse, bordures, demander, densite, poignee, reprendre, surEcran } = systeme;
 
 let cadre = null; // { fen, voir, visible, parent, jeux: [{ h, z }] }
 const actif = () => !!cadre;
 
-/** La taille du jeu en pixels de l'écran, pour une vue donnée. */
+/** La taille de l'image du jeu en pixels, pour une vue donnée. */
 function surface(fen, vue) {
   const contenu = fen.getContentBounds();
-  const physique = enPixelsReels(fen, contenu);
+  const physique = surEcran(fen, contenu);
   const { jeu } = placer(contenu.width, contenu.height, vue);
-  const k = physique.width / contenu.width;
-  return { l: Math.round(jeu.l * k), h: Math.round(jeu.h * k), bordures: bordures(poignee(fen)) };
+  const k = (physique.width / contenu.width) * densite(fen);
+  return { l: Math.round(jeu.l * k), h: Math.round(jeu.h * k), bordures: bordures(fen) };
 }
 
 /**
@@ -73,7 +27,7 @@ function surface(fen, vue) {
 function poser(forcer) {
   if (!cadre || cadre.fen.isDestroyed() || cadre.fen.isMinimized()) return;
   const contenu = cadre.fen.getContentBounds();
-  const physique = enPixelsReels(cadre.fen, contenu);
+  const physique = surEcran(cadre.fen, contenu);
   const k = physique.width / contenu.width;
   const enPixels = (v) => Math.round(v * k);
   const vue = cadre.voir();
@@ -83,7 +37,7 @@ function poser(forcer) {
   const trous = plan.trous ?? [plan.trou ? [fiche.x, fiche.y, fiche.x + fiche.l, fiche.y + fiche.h] : null];
   // Certains pilotes donnent tout l'écran à un jeu OpenGL qui le remplit : nos messages passent alors
   // dessous. Un pixel de moins suffit à l'éviter.
-  const hauteurMax = physique.height - (vue.opengl && cadre.fen.isFullScreen() ? 1 : 0);
+  const hauteurMax = physique.height - (vue.opengl && application.estPleinEcran(cadre.fen) ? 1 : 0);
   const hauteur = (z) => Math.min(enPixels(z.h), hauteurMax - enPixels(z.y));
   const jeux = cadre.jeux.map((x, i) => {
     const z = (x.z = zones[i]);
@@ -140,7 +94,7 @@ const zone = (h) => cadre?.jeux.find((x) => x.h === h)?.z ?? null;
 function couvrirEcran(fen, emulateur) {
   if (!fen || fen.isDestroyed()) return;
   const parent = poignee(fen);
-  if (!emulateur || !fen.isFullScreen()) return demander("decouvrir", { parent });
+  if (!emulateur || !application.estPleinEcran(fen)) return demander("decouvrir", { parent });
   return demander("couvrir", { parent, programmes: [emulateur, process.pid] });
 }
 
@@ -179,7 +133,6 @@ const oublier = () => {
 
 module.exports = {
   surface,
-  enPixelsReels,
   zone,
   actif,
   accueillir,
@@ -192,5 +145,6 @@ module.exports = {
   couvrirEcran,
   detacher,
   oublier,
+  reprendre,
   visible: () => !!cadre?.visible,
 };

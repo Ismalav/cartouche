@@ -1,4 +1,4 @@
-import { spawn } from "child_process";
+import { execFileSync, spawn } from "child_process";
 import fs from "fs";
 import os from "os";
 import path from "path";
@@ -7,6 +7,7 @@ import { req } from "./aide";
 
 const { outils, extraire, mettreEnPlace } = req("../electron/lib/outils.cjs");
 const dossier = fs.mkdtempSync(path.join(os.tmpdir(), "cartouche-outils-"));
+const surWindows = process.platform === "win32";
 const windows = process.env.SystemRoot;
 const environnement = { ...process.env };
 
@@ -18,12 +19,13 @@ beforeAll(() => {
 });
 
 afterAll(() => {
-  process.env.SystemRoot = windows;
+  if (windows === undefined) delete process.env.SystemRoot;
+  else process.env.SystemRoot = windows;
   vi.unstubAllGlobals();
   fs.rmSync(dossier, { recursive: true, force: true });
 });
 
-it.skipIf(process.platform === "linux")("Un .7z que Windows n'ouvre pas passe par 7-Zip", async () => {
+it.runIf(surWindows)("Un .7z que Windows n'ouvre pas passe par 7-Zip", async () => {
   const demandes: string[] = [];
   vi.stubGlobal("fetch", async (adresse: string) => {
     demandes.push(adresse);
@@ -38,6 +40,21 @@ it.skipIf(process.platform === "linux")("Un .zip abîmé n'appelle pas 7-Zip", a
   vi.stubGlobal("fetch", appel);
   await expect(extraire(outils.melonds, "archive", dossier)).rejects.toThrow("extraire melonDS");
   expect(appel).not.toHaveBeenCalled();
+});
+
+it.runIf(process.platform === "darwin")("Prépare l'outil une fois extrait, si Mac le demande", async () => {
+  const contenu = path.join(dossier, "a-ranger");
+  const [archive, vers] = [`${contenu}.zip`, `${contenu}-pret`];
+  fs.mkdirSync(contenu);
+  fs.writeFileSync(path.join(contenu, "outil"), "contenu");
+  execFileSync("/usr/bin/ditto", ["-c", "-k", contenu, archive]);
+  const vus: string[][] = [];
+  const preparer = async (ou: string) => void vus.push(fs.readdirSync(ou));
+  await extraire({ nom: "Outil", url: archive, preparer }, archive, vers);
+  expect(vus).toEqual([["outil"]]);
+  const refuser = () => Promise.reject(new Error("refus"));
+  const refus = extraire({ nom: "Outil", url: archive, preparer: refuser }, archive, vers);
+  await expect(refus).rejects.toThrow("extraire Outil");
 });
 
 /** Un programme qui lit un fichier du dossier, comme un antivirus : Windows refuse alors de le déplacer. */
@@ -62,7 +79,7 @@ const extrait = (nom: string) => {
   return { chemin, outil };
 };
 
-it.skipIf(process.platform === "linux")(
+it.runIf(surWindows)(
   "Attend que l'antivirus lâche un fichier, puis installe l'outil",
   async () => {
     const { chemin, outil } = extrait("court");
@@ -75,7 +92,7 @@ it.skipIf(process.platform === "linux")(
   30_000,
 );
 
-it.skipIf(process.platform === "linux")(
+it.runIf(surWindows)(
   "Copie l'outil si le fichier reste lu trop longtemps",
   async () => {
     const { chemin, outil } = extrait("copie");
@@ -87,7 +104,7 @@ it.skipIf(process.platform === "linux")(
   30_000,
 );
 
-it.skipIf(process.platform === "linux")(
+it.runIf(surWindows)(
   "Dit clairement que l'installation est bloquée si le fichier n'est jamais lâché",
   async () => {
     const { chemin, outil } = extrait("long");

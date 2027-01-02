@@ -8,7 +8,7 @@ const compact = require("./compact.cjs");
 const serre = require("./serre.cjs");
 const reduit = require("./reduit.cjs");
 const { ORDRES, zero } = require("./memoire.cjs");
-const { enReserve, plausible, monter } = require("./memoire-ds.cjs");
+const { enReserve, plausible, monter, lireListe } = require("./memoire-ds.cjs");
 const { bits } = require("./badges.cjs");
 
 const TAILLE = 100;
@@ -78,6 +78,32 @@ const JEUX = {
     baies: [0x54c, 43],
   },
 };
+
+const vide = (brut) => !brut.readUInt32LE(0) && !brut.readUInt16LE(0x1c);
+
+/** Le premier numéro après la dernière espèce du jeu d'origine. */
+const ESPECES = 440;
+/** Le statut tient sur douze bits ; les jeux refaits en ajoutent un pour le gel spécial. */
+const STATUT = 0x1000;
+const STATUT_RECENT = 0x2000;
+
+/**
+ * La somme de contrôle ne couvre pas le niveau, les PV et les statistiques : le jeu peut être en train de
+ * les changer.
+ */
+function possible(clair, statutMax) {
+  const u16 = (i) => clair.readUInt16LE(i);
+  const niveau = clair[0x54];
+  const pvMax = u16(0x58);
+  return (
+    clair.readUInt32LE(0x50) < statutMax &&
+    niveau > 0 &&
+    niveau <= 100 &&
+    pvMax > 0 &&
+    u16(PV) <= pvMax &&
+    [0x58, 0x5a, 0x5c, 0x5e, 0x60, 0x62].every((i) => u16(i) < 1000)
+  );
+}
 
 // Emerald Legacy a une poche de 120 objets : ce qui la suit est 0x168 octets plus loin, et ses badges
 // viennent après 96 dresseurs de plus. L'autre moitié a grandi aussi, avec le sac de la Pyramide.
@@ -226,10 +252,10 @@ JEUX.rr = {
 };
 
 /** Déchiffre un Pokémon de la génération 3. Rend null si l'emplacement est vide ou en cours d'écriture. */
-function dechiffrer(brut, especes = 440, masque = 0xffff) {
+function dechiffrer(brut, especes = ESPECES, masque = 0xffff) {
   const pid = brut.readUInt32LE(0);
   const cle = (pid ^ brut.readUInt32LE(4)) >>> 0;
-  if (!pid && !brut.readUInt16LE(0x1c)) return null;
+  if (vide(brut)) return null;
   const octets = Buffer.from(brut);
   for (let i = DEBUT; i < DEBUT + 48; i += 4) octets.writeUInt32LE((octets.readUInt32LE(i) ^ cle) >>> 0, i);
   let somme = 0;
@@ -239,10 +265,8 @@ function dechiffrer(brut, especes = 440, masque = 0xffff) {
   for (let i = 0; i < 4; i++)
     octets.copy(clair, DEBUT + i * BLOC, DEBUT + ordre[i] * BLOC, DEBUT + (Number(ordre[i]) + 1) * BLOC);
   const espece = clair.readUInt16LE(DEBUT) & masque;
-  const niveau = clair[0x54];
-  return somme === clair.readUInt16LE(0x1c) && espece > 0 && espece < especes && niveau > 0 && niveau <= 100
-    ? clair
-    : null;
+  const bon = espece > 0 && espece < especes && possible(clair, especes > ESPECES ? STATUT_RECENT : STATUT);
+  return somme === clair.readUInt16LE(0x1c) && bon ? clair : null;
 }
 
 /** Une forme porte le nom « espèce-forme » dans la fiche. */
@@ -394,20 +418,15 @@ function creer(famille, titre, lire, ecrire) {
     return octets.readUInt32LE(0);
   }
 
-  const liste = async (a, nombre, donnees) => {
-    const octets = await lire(a, taille * nombre);
-    const pokemons = [];
-    for (let i = 0; i < nombre; i++) {
-      const brut = octets.subarray(i * taille, (i + 1) * taille);
-      const clair = (adresses.ouvrir ?? dechiffrer)(brut, adresses.especes, adresses.masque);
-      if (!clair) break;
-      pokemons.push({
-        ...(adresses.decrire ?? decrire)(clair, donnees, adresses.recent),
-        adresse: a + i * taille,
-      });
-    }
-    return pokemons;
+  const format = {
+    dechiffrer: (brut) => (adresses.ouvrir ?? dechiffrer)(brut, adresses.especes, adresses.masque),
+    vide,
   };
+  const liste = async (a, nombre, donnees) =>
+    (await lireListe(lire, a, taille, nombre, format)).map((clair, i) => ({
+      ...(adresses.decrire ?? decrire)(clair, donnees, adresses.recent),
+      adresse: a + i * taille,
+    }));
 
   async function equipe(donnees) {
     const n = (await lire(nombreA, 1))[0];

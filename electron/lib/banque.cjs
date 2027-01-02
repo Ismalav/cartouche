@@ -3,7 +3,7 @@
 const path = require("path");
 const { execFile } = require("child_process");
 const chemins = require("./chemins.cjs");
-const { EXE } = require("./plateforme.cjs");
+const { programme } = require("./plateforme/index.cjs");
 const { consoleDe } = require("./familles.cjs");
 const rom = require("./rom.cjs");
 const sauvegardeDs = require("./sauvegarde-hack.cjs");
@@ -25,7 +25,7 @@ function sauvegardeDe(cle) {
 const PLACES = 30;
 const fichier = path.join(chemins.base, "banque.json");
 const outil = path
-  .join(__dirname, "..", `outil-banque${EXE}`)
+  .join(__dirname, "..", programme.outil("outil-banque"))
   .replace("app.asar" + path.sep, "app.asar.unpacked" + path.sep);
 const REPONSE_MAX = 200 * 2 ** 20;
 

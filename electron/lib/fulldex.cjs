@@ -5,10 +5,8 @@ const fs = require("fs");
 const path = require("path");
 const { outils } = require("./outils.cjs");
 const runs = require("./runs.cjs");
-const fenetre = require("./premier-plan.cjs");
+const { fenetre, processus, programme, volume } = require("./plateforme/index.cjs");
 const cadre = require("./cadre.cjs");
-const processus = require("./processus.cjs");
-const volume = require("./volume.cjs");
 const touches = require("./touches.cjs");
 const memoire = require("./memoire-ds.cjs");
 const melon = require("./melon.cjs");
@@ -16,13 +14,12 @@ const { versSdl } = require("./touches-sdl.cjs");
 const { attendre } = require("./util.cjs");
 
 /** Ses raccourcis sont sur F13 à F18, absentes des claviers : seul Cartouche peut les envoyer. */
-const F13 = 0x7c;
-const PAUSE = F13;
-const REDEMARRER = F13 + 1;
-const RAPIDE = F13 + 2;
-const SAUVER = F13 + 3;
-const CHARGER = F13 + 4;
-const ECHANGER = F13 + 5;
+const PAUSE = fenetre.F(13);
+const REDEMARRER = fenetre.F(14);
+const RAPIDE = fenetre.F(15);
+const SAUVER = fenetre.F(16);
+const CHARGER = fenetre.F(17);
+const ECHANGER = fenetre.F(18);
 const RACCOURCIS = {
   menu: PAUSE,
   reset: REDEMARRER,
@@ -41,7 +38,7 @@ const connait = (titre) => JEUX.test(titre);
 /** « sont » : le clavier du joueur, en numéros de touches de Qt. */
 function reglages({ touches: choix, langue = "fr", multiExp = false }) {
   const { clavier } = touches.completer(choix);
-  const boutons = touches.DS.map((x) => [x.nom.toLowerCase(), fenetre.versWindows(clavier[x.clavier])]);
+  const boutons = touches.DS.map((x) => [x.nom.toLowerCase(), fenetre.versSysteme(clavier[x.clavier])]);
   return {
     view: "merged",
     fullscreen: 0,
@@ -87,7 +84,7 @@ const dossierEtats = (run) => path.join(runs.dossierUser(run.id), "fulldex");
 /** Le code Windows de chaque bouton de la console. */
 const carteDe = (choix) => {
   const { clavier } = touches.completer(choix.touches);
-  return touches.DS.map((x) => fenetre.versWindows(clavier[x.clavier]));
+  return touches.DS.map((x) => fenetre.versSysteme(clavier[x.clavier]));
 };
 
 const charge = (moi) => enFile(moi, () => appuyer(moi, CHARGER));
@@ -171,7 +168,7 @@ module.exports = {
   pause: (moi) => enFile(moi, () => appuyer(moi, PAUSE)),
   async capture(moi) {
     if (cadre.actif() && !cadre.visible()) return moi.image ?? null;
-    const image = processus.photographier(moi.fenetres[0]);
+    const image = await processus.photographier(moi.fenetres[0]);
     if (!image) throw new Error("Capture impossible");
     return melon.composer([image]);
   },
@@ -215,7 +212,7 @@ module.exports = {
     const jeu = moi.fenetres?.[0];
     if (jeu) fenetre.tenir(jeu, moi, masque);
   },
-  fermer: (moi) => (moi.fenetres ? fenetre.fermerFenetre(moi.fenetres[0]) : moi.proc.kill()),
+  fermer: (moi) => (moi.fenetres ? fenetre.fermerFenetre(moi.fenetres[0]) : programme.arreter(moi.proc)),
   fini(_run, moi) {
     moi.lecteur?.fermer();
   },

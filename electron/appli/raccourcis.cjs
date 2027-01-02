@@ -6,8 +6,7 @@ const runs = require("../lib/runs.cjs");
 const cadre = require("../lib/cadre.cjs");
 const touches = require("../lib/touches.cjs");
 const combinaisons = require("../lib/combinaisons.cjs");
-const premierPlan = require("../lib/premier-plan.cjs");
-const { LINUX } = require("../lib/plateforme.cjs");
+const { cadre: systeme, fenetre } = require("../lib/plateforme/index.cjs");
 const { t } = require("../lib/langue.cjs");
 const commun = require("./commun.cjs");
 const { charger, redemarrerEnJeu, relancerEnJeu } = require("./parties.cjs");
@@ -84,7 +83,7 @@ const attendre = (ms) => new Promise((resoudre) => setTimeout(resoudre, ms));
 
 async function attendreRelache(codes, delai = Infinity) {
   const fin = Date.now() + delai;
-  while (premierPlan.tenue && codes.some(premierPlan.tenue) && Date.now() < fin) await attendre(20);
+  while (fenetre.tenue && codes.some(fenetre.tenue) && Date.now() < fin) await attendre(20);
 }
 
 const enfonces = new Set();
@@ -112,7 +111,7 @@ let raccourcisActifs = false;
  */
 function rendreClavier(c) {
   if (!c?.pret || c.menu || c.fin || commun.saisie || !cadre.visible()) return;
-  if (premierPlan.pid() === process.pid && !premierPlan.basEnfonce()) cadre.viser();
+  if (fenetre.pid() === process.pid && !fenetre.basEnfonce()) cadre.viser();
 }
 
 /**
@@ -129,11 +128,11 @@ function surveiller() {
   cadre.poser();
   const c = session.courante();
   cadre.couvrirEcran(commun.fen, c?.pid);
-  if (LINUX) rendreClavier(c);
-  const voulu = !!c && premierPlan.pid() === c.pid;
+  if (systeme.dedans) rendreClavier(c);
+  const voulu = !!c && fenetre.pid() === c.pid;
   if (voulu === raccourcisActifs) return;
   raccourcisActifs = voulu;
-  if (LINUX) prevenirPage(voulu);
+  if (systeme.dedans) prevenirPage(voulu);
   if (!voulu) return globalShortcut.unregisterAll();
   const prises = Object.entries(lesRaccourcis())
     .filter(([k, nom]) => !globalShortcut.register(k, () => surTouche(k, nom)) && nom)

@@ -190,6 +190,7 @@ describe("Wishes of Tomorrow", () => {
     gba.fermer(pokemon(7, INTERNE)).copy(brut);
     brut[0x54] = 22;
     brut.writeUInt16LE(70, 0x56);
+    brut.writeUInt16LE(70, 0x58);
     brut.copy(grande, 0x32148);
     grande.writeUInt16LE(28, un + 0x560);
     grande.writeUInt16LE(3 ^ 0x1234, un + 0x562);

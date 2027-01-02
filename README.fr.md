@@ -147,6 +147,8 @@ npm test           # vérifier
 npm run build:java # recompiler l'outil Java
 npm run build:banque # compiler l'outil de la banque
 npm run dist       # fabriquer l'installateur
+npm run build:agent # sur Mac : compiler l'agent des émulateurs (outils Xcode)
+npm run dist:mac   # sur Mac : fabriquer l'image disque pour Apple Silicon
 npm run dist:linux # fabriquer l'AppImage, sous Linux
 npm run release -- minor "Ce qui change" "What changed"  # nouvelle version, proposée par l'appli installée sur ce PC
 npm run release -- envoyer                # la mettre en ligne sur GitHub

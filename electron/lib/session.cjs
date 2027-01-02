@@ -2,24 +2,23 @@
 // Une seule partie à la fois.
 const fs = require("fs");
 const path = require("path");
-const { spawn, execFile } = require("child_process");
 const { EventEmitter } = require("events");
 const rom = require("./rom.cjs");
 const runs = require("./runs.cjs");
 const journal = require("./journal.cjs");
 const qt = require("./qtconfig.cjs");
 const cadre = require("./cadre.cjs");
+const fermeture = require("./fermeture.cjs");
+const { programme, systeme } = require("./plateforme/index.cjs");
 const azahar = require("./azahar.cjs");
 const melon = require("./melon.cjs");
 const fulldex = require("./fulldex.cjs");
 const fulldexGba = require("./fulldex-gba.cjs");
 const mgba = require("./mgba.cjs");
-const processus = require("./processus.cjs");
 const sante = require("./sante.cjs");
 const { unSeulEcran } = require("./plan.cjs");
 const { Souci, attendre, horodatage } = require("./util.cjs");
 const { t } = require("./langue.cjs");
-const { LINUX } = require("./plateforme.cjs");
 
 const ev = new EventEmitter();
 let partie = null; // { run, pilote, proc, pret, occupe, finVoulue, menu, image, dispo, inverse, attente }
@@ -48,19 +47,6 @@ function brancher(run, pilote = piloteDe(run)) {
   fs.symlinkSync(cible, lien, "junction");
   if (fs.realpathSync(lien).toLowerCase() !== fs.realpathSync(cible).toLowerCase())
     throw new Souci("Impossible d'isoler la run. Le jeu n'a pas été lancé, pour protéger tes sauvegardes.");
-}
-
-function dejaOuvert(programme) {
-  if (LINUX) return processus.enMarche(programme);
-  const exe = path.basename(programme);
-  return new Promise((resoudre) =>
-    execFile(
-      "tasklist",
-      ["/FI", `IMAGENAME eq ${exe}`, "/NH", "/FO", "CSV"],
-      { windowsHide: true },
-      (e, out) => resoudre(String(out).toLowerCase().includes(exe.toLowerCase())),
-    ),
-  );
 }
 
 /** Les choix d'image et de commandes, sans les touches : ce qu'il faut pour comprendre un plantage. */
@@ -108,8 +94,8 @@ function verifierMoteur(run, etat, { nom, moteur }) {
 
 async function demarrer(run, origine, { etat = null, large, ...choix } = {}) {
   const pilote = piloteDe(run, large);
-  const programme = path.join(pilote.dossier(), pilote.exe);
-  if (await dejaOuvert(programme))
+  const fichier = path.join(pilote.dossier(), pilote.exe);
+  if (await programme.ouvert(fichier))
     throw new Souci(t`${pilote.nom} est déjà ouvert. Ferme-le, puis relance la partie.`);
   if (runs.empreinteMod(run.id, run.titre) !== run.mod)
     throw new Souci(
@@ -127,7 +113,7 @@ async function demarrer(run, origine, { etat = null, large, ...choix } = {}) {
   // La reprise automatique n'est valable qu'après un retour au menu : sinon elle pourrait être plus
   // vieille que la sauvegarde du jeu.
   run = runs.modifier(run.id, { jouee: Date.now(), reprise: false });
-  const proc = spawn(programme, pilote.args(jeu, !!hote, { run, etat }), {
+  const proc = programme.lancer(fichier, pilote.args(jeu, !!hote, { run, etat }), {
     cwd: pilote.depuis?.(jeu) ?? pilote.dossier(),
     stdio: "ignore",
     env: { ...process.env, ...pilote.env },
@@ -154,9 +140,9 @@ async function demarrer(run, origine, { etat = null, large, ...choix } = {}) {
   proc.once("error", () =>
     finir(
       moi,
-      LINUX
-        ? t`${pilote.nom} n'a pas pu démarrer.`
-        : t`${pilote.nom} n'a pas pu démarrer. Ton antivirus l'a peut-être bloqué.`,
+      systeme.antivirus
+        ? t`${pilote.nom} n'a pas pu démarrer. Ton antivirus l'a peut-être bloqué.`
+        : t`${pilote.nom} n'a pas pu démarrer.`,
     ),
   );
   journal.noter(pilote.nom, "lancé pour", run.jeu, prudent(choix));
@@ -300,7 +286,7 @@ async function enMarche(action, { rester }) {
     if (partie === moi && rester) {
       await basculerPause();
       await attendre(80);
-      if (moi.menu) hote?.fen.focus();
+      if (moi.menu && hote) cadre.reprendre(hote.fen);
     }
   }
 }
@@ -344,7 +330,7 @@ async function ouvrirMenu() {
   await cadre.cacher();
   if (partie !== moi) return false;
   moi.menuComplet = true;
-  hote.fen.focus();
+  cadre.reprendre(hote.fen);
   ev.emit("maj");
   return true;
 }
@@ -630,8 +616,7 @@ async function quitter({ reprise = true } = {}) {
   cadre.cacher();
   await cadre.detacher();
   moi.pilote.fermer(moi);
-  for (let i = 0; i < 60 && partie === moi; i++) await attendre(250);
-  if (partie === moi) moi.proc.kill();
+  await fermeture.suivre({ nom: moi.pilote.nom, processus: moi.proc, ouvert: () => partie === moi });
 }
 
 const courante = () =>

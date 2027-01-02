@@ -174,7 +174,7 @@ function Parametres({
           </div>
           <button onClick={() => setTouches(true)}>{t("Changer les touches")}</button>
         </div>
-        {jeu && <ReglagesImage jeu={jeu} />}
+        {jeu && <ReglagesImage jeu={jeu} rendusDs={etat.rendusDs} />}
         {enIronmon && (
           <Choix
             nom={t("Fiche du Pokémon")}

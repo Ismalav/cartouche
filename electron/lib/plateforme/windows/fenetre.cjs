@@ -1,9 +1,6 @@
 // Accès aux fenêtres Windows.
-if (process.platform === "linux") {
-  module.exports = require("./linux/premier-plan.cjs");
-  return;
-}
 const koffi = require("koffi");
+const { avec } = require("../tenir.cjs");
 const user32 = koffi.load("user32.dll");
 const GetForegroundWindow = user32.func("void* __stdcall GetForegroundWindow()");
 
@@ -164,19 +161,9 @@ const VERS_WINDOWS = {
   32: 0x20,
 };
 
-const versWindows = (code) => VERS_WINDOWS[code] ?? codeDe(code >= 65 && code <= 90 ? code + 32 : code);
+const versSysteme = (code) => VERS_WINDOWS[code] ?? codeDe(code >= 65 && code <= 90 ? code + 32 : code);
 
-/**
- * Appuie et relâche ce qu'il faut pour que les touches tenues soient celles du masque. « moi.carte » :
- * le code Windows de chaque bit.
- */
-function tenir(fenetre, moi, masque) {
-  moi.carte.forEach((vk, i) => {
-    const b = (masque >> i) & 1;
-    if (vk && b !== ((moi.enfonces >> i) & 1)) presser(fenetre, vk, !!b);
-  });
-  moi.enfonces = masque;
-}
+const tenir = avec(presser);
 
 const fermer = (cible) => {
   const h = principale(cible);
@@ -184,19 +171,10 @@ const fermer = (cible) => {
 };
 
 const fermerFenetre = (h) => PostMessageW(h, 0x10, 0, 0);
-/** F13 à F24, absentes des claviers : seul Cartouche peut les envoyer. Code Windows, code Qt, puis nom. */
-const reservee = (n) => [0x7c + n - 13, 16777276 + n - 13, `F${n}`];
-const F8 = 0x77;
-const F4 = 0x73;
-const F17 = 0x80;
-const F18 = 0x81;
-const F19 = 0x82;
-const F20 = 0x83;
-const F21 = 0x84;
-const F22 = 0x85;
-const F23 = 0x86;
-const F24 = 0x87;
-const F7 = 0x76;
+/** Code d'une touche F. F13 à F24 sont absentes des claviers : seul Cartouche les envoie. */
+const F = (n) => 0x70 + n - 1;
+/** Une touche que seul Cartouche peut envoyer, de F13 à F24 : code du système, code Qt, puis nom. */
+const reservee = (n) => [F(n), 16777276 + n - 13, `F${n}`];
 
 module.exports = {
   basEnfonce,
@@ -207,24 +185,16 @@ module.exports = {
   titre,
   presser,
   avecMaj,
-  codeDe,
-  versWindows,
+  versSysteme,
+  /** Sur Windows, un émulateur Qt voit arriver les touches sous leur propre numéro. */
+  numeroQt: (code) => code,
+  toucheQt: (code) => code,
   reservee,
   tenir,
   fermerFenetre,
-  F7,
-  F8,
+  F,
   pid,
   principale,
   touche,
   fermer,
-  F23,
-  F24,
-  F4,
-  F17,
-  F18,
-  F19,
-  F20,
-  F21,
-  F22,
 };

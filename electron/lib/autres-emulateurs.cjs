@@ -1,8 +1,7 @@
 // Où les autres émulateurs rangent leurs sauvegardes sur ce PC. Rien n'y est jamais écrit.
 const fs = require("fs");
-const os = require("os");
 const path = require("path");
-const { LINUX } = require("./plateforme.cjs");
+const { systeme } = require("./plateforme/index.cjs");
 const rom = require("./rom.cjs");
 
 const EXTENSIONS = [".sav", ".srm", ".dsv", ".sa1"];
@@ -41,39 +40,8 @@ const avecSousDossiers = (dossier) => [
     .flatMap((entree) => fichiersDe(path.join(dossier, entree.name))),
 ];
 
-function sousWindows() {
-  const roaming = process.env.APPDATA ?? path.join(os.homedir(), "AppData", "Roaming");
-  return {
-    azahar: ["Azahar", "Citra", "Lime3DS", "Mandarine"].map((nom) => path.join(roaming, nom)),
-    retroarch: [
-      path.join(roaming, "RetroArch", "saves"),
-      "C:\\RetroArch-Win64\\saves",
-      "C:\\RetroArch\\saves",
-    ],
-  };
-}
-
-/** Une appli Flatpak a ses propres dossiers, dans ~/.var/app. */
-function sousLinux(maison = os.homedir()) {
-  const donnees = process.env.XDG_DATA_HOME || path.join(maison, ".local", "share");
-  const reglages = process.env.XDG_CONFIG_HOME || path.join(maison, ".config");
-  const flatpak = path.join(maison, ".var", "app");
-  return {
-    azahar: [
-      ...["azahar-emu", "citra-emu", "lime3ds-emu", "mandarine-emu"].map((nom) => path.join(donnees, nom)),
-      path.join(flatpak, "org.azahar_emu.Azahar", "data", "azahar-emu"),
-      path.join(flatpak, "org.citra_emu.citra", "data", "citra-emu"),
-      path.join(flatpak, "io.github.lime3ds.Lime3DS", "data", "lime3ds-emu"),
-    ],
-    retroarch: [
-      path.join(reglages, "retroarch", "saves"),
-      path.join(flatpak, "org.libretro.RetroArch", "config", "retroarch", "saves"),
-    ],
-  };
-}
-
 /** « jeux » : melonDS et mGBA écrivent à côté de la ROM. */
-function chercher(jeux, { azahar, retroarch } = LINUX ? sousLinux() : sousWindows()) {
+function chercher(jeux, { azahar, retroarch } = systeme.autresEmulateurs()) {
   const chemins = [
     ...azahar.flatMap(de3ds),
     ...retroarch.flatMap(avecSousDossiers),

@@ -245,21 +245,23 @@ export function OptionsPage({
         ]}
         changer={(v) => regler("discord", v)}
       />
-      <Choix
-        nom={t("Carte graphique")}
-        aide={etat.carte?.nom ?? undefined}
-        valeur={reglages.rendu}
-        choix={[
-          ["auto", t("Automatique")],
-          ["vulkan", "Vulkan"],
-          ["opengl", "OpenGL"],
-        ]}
-        changer={(v) => regler("rendu", v)}
-      />
+      {etat.rendus.length > 1 && (
+        <Choix
+          nom={t("Carte graphique")}
+          aide={etat.carte?.nom ?? undefined}
+          valeur={reglages.rendu}
+          choix={[
+            ["auto", t("Automatique")],
+            ["vulkan", "Vulkan"],
+            ["opengl", "OpenGL"],
+          ]}
+          changer={(v) => regler("rendu", v)}
+        />
+      )}
       {jeu && (
         <>
           <h2>{jeu.nom}</h2>
-          <ReglagesImage jeu={jeu} />
+          <ReglagesImage jeu={jeu} rendusDs={etat.rendusDs} />
           <Choix
             nom={t("Arrière-plan")}
             valeur={jeu.choixFond === "image" && !jeu.illustration ? "auto" : jeu.choixFond}

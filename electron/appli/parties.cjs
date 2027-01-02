@@ -4,7 +4,7 @@ const path = require("path");
 const carte = require("../lib/carte.cjs");
 const fulldex = require("../lib/fulldex.cjs");
 const fulldexGba = require("../lib/fulldex-gba.cjs");
-const { LINUX } = require("../lib/plateforme.cjs");
+const { paquets } = require("../lib/plateforme/index.cjs");
 const fvx = require("../lib/fvx.cjs");
 const rom = require("../lib/rom.cjs");
 const runs = require("../lib/runs.cjs");
@@ -40,7 +40,7 @@ const LARGES = {
 };
 /** FullDex ne connaît que les jeux officiels : un hack en garde le code, pas le programme. */
 const enLarge = (cle) =>
-  !LINUX &&
+  !!paquets.fulldex &&
   !rom.estHack(cle) &&
   !rom.estLibre(cle) &&
   reglages()[LARGES[rom.consoleDe(cle)]?.reglage] === "large";
@@ -63,7 +63,7 @@ const choixJeu = async (cle) => {
     touches: choisis.touches,
     ...graphismesDe(cle),
     langue: langueVoulue(),
-    carte: { numero: vue.numero, rendu: choisis.rendu === "auto" ? vue.rendu : choisis.rendu },
+    carte: { numero: vue.numero, rendu: carte.retenir(choisis.rendu, vue.rendu) },
     son: choisis.son,
     volume: choisis.volume,
     disposition: choisis.disposition,

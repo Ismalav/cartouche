@@ -7,6 +7,7 @@
   "license": "GPL-3.0-or-later",
   "scripts": {
     "build:java": "node scripts/java.cjs",
+    "build:agent": "node scripts/agent.cjs",
     "build:banque": "node scripts/banque.cjs",
     "build": "vite build",
     "typecheck": "tsc --noEmit",
@@ -15,7 +16,8 @@
     "start": "vite build && electron .",
     "release": "node scripts/publier.cjs",
     "dist": "npm run typecheck && npm run lint && npm test && npm run build:banque && vite build && electron-builder --win dir --config electron-builder.config.cjs && node scripts/installateur.cjs",
-    "dist:linux": "npm run typecheck && npm run lint && npm test && npm run build:banque && vite build && electron-builder --linux --publish never --config electron-builder.config.cjs"
+    "dist:linux": "npm run typecheck && npm run lint && npm test && npm run build:banque && vite build && electron-builder --linux --publish never --config electron-builder.config.cjs",
+    "dist:mac": "npm run typecheck && npm run lint && npm run build:agent && npm test && npm run build:banque && vite build && electron-builder --mac dir --arm64 --config electron-builder.config.cjs && node scripts/image-mac.cjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

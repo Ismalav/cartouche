@@ -15,7 +15,7 @@ const enMotif = (texte) => texte.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 /** Retire le nom de la session Windows, celui du PC et les adresses internet. */
 function sansNoms(texte, { dossier = os.homedir(), pc = os.hostname() } = {}) {
   const avecBarres = enMotif(dossier).replaceAll("\\\\", "[\\\\/]+");
-  const joueur = path.win32.basename(dossier);
+  const joueur = path.win32.basename(dossier); // découpe aussi les chemins d'un Mac
   let propre = String(texte)
     .replace(new RegExp(avecBarres, "gi"), "~")
     .replace(/\b\d{1,3}(\.\d{1,3}){3}\b/g, (adresse) => (adresse === "127.0.0.1" ? adresse : "[adresse]"));

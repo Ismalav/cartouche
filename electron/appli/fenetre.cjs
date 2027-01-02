@@ -8,11 +8,10 @@ const { reglesDe } = require("./defi.cjs");
 const { dire, direEnJeu, fermerPastille } = require("./messages.cjs");
 const { enregistrer, reglages } = require("./reglages.cjs");
 const { basculerPleinEcran } = require("./changements.cjs");
-const { basEnfonce } = require("../lib/premier-plan.cjs");
+const { application, fenetre } = require("../lib/plateforme/index.cjs");
 const { attendre } = require("../lib/util.cjs");
-const { LINUX } = require("../lib/plateforme.cjs");
 
-const ICONE = path.join(__dirname, "..", LINUX ? "icone.png" : "icone.ico");
+const ICONE = path.join(__dirname, "..", application.icone);
 /**
  * Windows retient une icône par identifiant : la version de développement a le sien, sinon le logo
  * d'Electron reste dans la barre des tâches.
@@ -49,7 +48,7 @@ function ouvrirFenetre() {
     autoHideMenuBar: true,
     title: "Cartouche",
     icon: ICONE,
-    fullscreen: pleinEcran && !LINUX,
+    ...application.options(pleinEcran),
     webPreferences: {
       preload: path.join(__dirname, "..", "preload.cjs"),
       contextIsolation: true,
@@ -58,19 +57,7 @@ function ouvrirFenetre() {
       backgroundThrottling: false,
     },
   });
-  if (LINUX) {
-    fen.setMenuBarVisibility(false);
-    // Demandé dès la création, le plein écran se perd : le bureau ne connaît pas encore la fenêtre.
-    if (pleinEcran) fen.once("ready-to-show", () => fen.setFullScreen(true));
-  } else if (app.isPackaged)
-    fen.setAppDetails({
-      appId: ID,
-      appIconPath: process.execPath,
-      appIconIndex: 0,
-      relaunchCommand: `"${process.execPath}"`,
-      relaunchDisplayName: "Cartouche",
-    });
-  else fen.setAppDetails({ appId: ID, appIconPath: ICONE, appIconIndex: 0 });
+  application.habiller(fen, { installee: app.isPackaged, id: ID, icone: ICONE, pleinEcran });
   fen.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
   fen.webContents.on("will-navigate", (e) => e.preventDefault());
   fen.loadFile(path.join(__dirname, "..", "..", "dist", "index.html"));
@@ -86,7 +73,7 @@ function ouvrirFenetre() {
     } else if (commun.tache) {
       evenement.preventDefault();
       dire("Une opération est en cours. Attends qu'elle se termine.", "erreur");
-    } else if (!fen.isFullScreen()) garderPlace(fen);
+    } else if (!application.estPleinEcran(fen)) garderPlace(fen);
   });
   // Sans IronMon, le jeu prend toute la place.
   session.accueillir({ fen, fiche: (run) => reglages().fiche && !!reglesDe(run) });
@@ -95,7 +82,7 @@ function ouvrirFenetre() {
   // elle déplace peut-être la fenêtre.
   fen.on("focus", async () => {
     await attendre(60);
-    while (basEnfonce()) await attendre(50);
+    while (fenetre.basEnfonce()) await attendre(50);
     const c = session.courante();
     if (c?.pret && !c.menu && !c.fin && !commun.saisie && !fen.isDestroyed() && fen.isFocused())
       cadre.viser();

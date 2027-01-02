@@ -1,19 +1,11 @@
 // Le statut affiché sur Discord, par le canal que Discord ouvre sur ce PC. Rien ne part si Discord est fermé.
 const crypto = require("crypto");
 const net = require("net");
-const os = require("os");
-const path = require("path");
-const { LINUX } = require("./plateforme.cjs");
+const { systeme } = require("./plateforme/index.cjs");
 
 /** L'application créée par Ismael sur le site de Discord. Ce numéro est public. */
 const APPLICATION = "1588032270172692552";
 const CANAUX = 10;
-/** Sous Linux, le canal est un fichier de la session. Flatpak et Snap ont chacun leur dossier. */
-const PREFIXES = LINUX
-  ? ["", "app/com.discordapp.Discord", "snap.discord"].map((dossier) =>
-      path.join(process.env.XDG_RUNTIME_DIR ?? os.tmpdir(), dossier, "discord-ipc-"),
-    )
-  : ["\\\\.\\pipe\\discord-ipc-"];
 const SALUT = 0;
 const MESSAGE = 1;
 const ADIEU = 2;
@@ -116,7 +108,7 @@ function creer({ prefixe } = {}) {
     if (prise) return envoyer();
     if (!statut || cherche) return;
     cherche = true;
-    prise = await trouver(prefixe ? [prefixe] : PREFIXES);
+    prise = await trouver(prefixe ? [prefixe] : systeme.discord());
     cherche = false;
     if (prise) ecouter();
   }

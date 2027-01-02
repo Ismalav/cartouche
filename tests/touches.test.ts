@@ -21,7 +21,7 @@ describe("Touches", () => {
     b[7] = 200;
     b.writeInt16LE(32767, 8);
     b.writeInt16LE(-32768, 10);
-    const m = req("../electron/lib/xinput.cjs").traduire(b);
+    const m = req("../electron/lib/plateforme/windows/manette.cjs").traduire(b);
     expect(m.boutons.flatMap((x: boolean, i: number) => (x ? [i] : []))).toEqual([1, 7, 12]);
     expect(m.axes.slice(0, 2)).toEqual([1, 1]);
   });
@@ -86,7 +86,7 @@ describe("manettes", () => {
 
 describe.skipIf(process.platform !== "win32")("Manettes lues par SDL", () => {
   const koffi = req("koffi");
-  const lecteur = req("../electron/lib/sdl.cjs");
+  const lecteur = req("../electron/lib/plateforme/windows/sdl.cjs");
   const TAILLE = 136;
   /** Une manette fabriquée par SDL lui-même, avec l'identité d'un vrai modèle. */
   const brancher = (dll: any, fabricant: number, modele: number) => {

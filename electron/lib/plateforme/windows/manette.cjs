@@ -60,4 +60,7 @@ function suivre(dire, vite) {
   tour();
 }
 
-module.exports = { suivre, traduire };
+/** Les manettes qui ne sont pas des Xbox. */
+const suivreAutres = (dire, vite) => require("./sdl.cjs").suivre(dire, vite);
+
+module.exports = { suivre, suivreAutres, traduire };

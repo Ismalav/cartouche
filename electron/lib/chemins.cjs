@@ -1,12 +1,8 @@
 const path = require("path");
-const os = require("os");
-const { LINUX } = require("./plateforme.cjs");
+const { systeme } = require("./plateforme/index.cjs");
 
 // CARTOUCHE_DATA_DIR sert aux essais, pour ne jamais toucher aux vraies parties.
-const donnees = LINUX
-  ? process.env.XDG_DATA_HOME || path.join(os.homedir(), ".local", "share")
-  : process.env.LOCALAPPDATA || os.homedir();
-const base = process.env.CARTOUCHE_DATA_DIR || path.join(donnees, "Cartouche");
+const base = process.env.CARTOUCHE_DATA_DIR || systeme.base();
 
 module.exports = {
   base,

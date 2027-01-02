@@ -14,6 +14,8 @@ function habiller(fen, { installee, id, icone }) {
 }
 
 module.exports = {
+  icone: "icone.ico",
+  preparer() {},
   identifier,
   habiller,
   options: (pleinEcran) => ({ fullscreen: pleinEcran }),

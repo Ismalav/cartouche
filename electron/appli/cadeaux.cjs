@@ -21,6 +21,7 @@ const enRange = ({ generation, octets }) => ({
 const lister = () =>
   Promise.all(
     accessibles().map(async (cadeau) => ({
+      cle: cadeau.cle,
       version: cadeau.version,
       pris: cadeau.pris,
       histoire: cadeau.histoire[langueVoulue()],
@@ -28,16 +29,16 @@ const lister = () =>
     })),
   );
 
-function recuperer(version) {
-  const cadeau = accessibles().find((c) => c.version === version);
+function recuperer(cle) {
+  const cadeau = accessibles().find((c) => c.cle === cle);
   if (!cadeau || cadeau.pris) throw new Souci("Ce cadeau n'est plus disponible.");
   banque.ranger([{ ...enRange(cadeau), date: Date.now() }]);
-  enregistrer({ cadeaux: { ...suivis(), [version]: "pris" } });
+  enregistrer({ cadeaux: { ...suivis(), [cle]: "pris" } });
 }
 
 /** « Quoi de neuf » est fermé : un cadeau pas encore pris attend sous l'icône du haut de la page. */
 function marquerNouveautesLues() {
-  const vus = accessibles().map(({ version, pris }) => [version, pris ? "pris" : "laisse"]);
+  const vus = accessibles().map(({ cle, pris }) => [cle, pris ? "pris" : "laisse"]);
   enregistrer({ versionLue: app.getVersion(), cadeaux: { ...suivis(), ...Object.fromEntries(vus) } });
 }
 

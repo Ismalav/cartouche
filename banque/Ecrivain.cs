@@ -8,19 +8,19 @@ namespace Cartouche.Banque;
 /// </summary>
 internal static class Ecrivain
 {
-    public static Envoi Envoyer(DemandeEnvoi demande)
+    public static Envoi Envoyer(DemandeEnvoi demande, IReadOnlyList<string> noms)
     {
         if (!SaveUtil.TryGetSaveFile(File.ReadAllBytes(demande.Source), out var sauvegarde))
             return new Envoi(false, []);
         var avant = Photographier(sauvegarde);
-        var poses = demande.Pokemon.Select(voyageur => Poser(sauvegarde, voyageur)).ToList();
+        var poses = demande.Pokemon.Select(voyageur => Poser(sauvegarde, voyageur, demande.Evolutions, noms)).ToList();
         if (poses.All(pose => pose.Refus is not null))
             return new Envoi(false, poses);
         File.WriteAllBytes(demande.Sortie, sauvegarde.Write().ToArray());
         return new Envoi(EstIntacte(demande, avant, poses), poses);
     }
 
-    private static Pose Poser(SaveFile sauvegarde, Voyageur voyageur)
+    private static Pose Poser(SaveFile sauvegarde, Voyageur voyageur, List<EvolutionChangee>? changees, IReadOnlyList<string> noms)
     {
         var pk = EntityFormat.GetFromBytes(Convert.FromBase64String(voyageur.Octets), (EntityContext)voyageur.Generation);
         if (pk is null)
@@ -45,8 +45,9 @@ internal static class Ecrivain
         // D'une génération à l'autre, la conversion remet un talent de l'espèce.
         if (voyageur.Talent is { } talent && arrive.Format > 3)
             arrive.Ability = talent;
+        var evolution = Evolueur.Evoluer(arrive, changees, false, noms);
         sauvegarde.SetBoxSlotAtIndex(arrive, place);
-        return new Pose(voyageur.Id, null, place / sauvegarde.BoxSlotCount, place % sauvegarde.BoxSlotCount);
+        return new Pose(voyageur.Id, null, place / sauvegarde.BoxSlotCount, place % sauvegarde.BoxSlotCount, evolution);
     }
 
     private static Pose Refuser(Voyageur voyageur, string raison) => new(voyageur.Id, raison, 0, 0);
@@ -68,12 +69,18 @@ internal static class Ecrivain
             .Append($"{sauvegarde.OT} {sauvegarde.ID32} {sauvegarde.PlayTimeString} {sauvegarde.Money}")
             .ToList();
 
+    /// <summary>La sauvegarde écrite, ou null si elle n'a plus sa taille ou ses sommes de contrôle.</summary>
+    internal static SaveFile? Relire(string source, string sortie)
+    {
+        var octets = File.ReadAllBytes(sortie);
+        if (octets.Length != new FileInfo(source).Length)
+            return null;
+        return SaveUtil.TryGetSaveFile(octets, out var relue) && relue.ChecksumsValid ? relue : null;
+    }
+
     private static bool EstIntacte(DemandeEnvoi demande, List<string> avant, List<Pose> poses)
     {
-        var octets = File.ReadAllBytes(demande.Sortie);
-        if (octets.Length != new FileInfo(demande.Source).Length)
-            return false;
-        if (!SaveUtil.TryGetSaveFile(octets, out var relue) || !relue.ChecksumsValid)
+        if (Relire(demande.Source, demande.Sortie) is not { } relue)
             return false;
         var apres = Photographier(relue);
         var changees = poses

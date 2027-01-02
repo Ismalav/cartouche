@@ -1,7 +1,8 @@
 // Mises à jour, comme dans Cap. Deux sources, la plus récente gagne :
 //  - ce PC : cartouche/release/version.json, écrit par « npm run release » ;
 //  - GitHub : la dernière version publiée. La demande ne contient aucune donnée.
-// L'installateur fait le remplacement une fois l'appli fermée, puis la relance. Les parties ne bougent pas.
+// L'installateur fait le remplacement une fois l'appli fermée, puis la relance. Sous Linux, Cartouche
+// remplace lui-même son AppImage. Les parties ne bougent pas.
 const { spawn } = require("child_process");
 const crypto = require("crypto");
 const { once } = require("events");
@@ -37,9 +38,9 @@ function notesPour(texte, code) {
 }
 
 /** Selon la raison du refus, Windows fait échouer « spawn » tout de suite ou par un événement. */
-async function demarrer(fichier, parametres) {
+async function demarrer(fichier, parametres, env = process.env) {
   try {
-    const processus = spawn(fichier, parametres, { detached: true, stdio: "ignore", cwd: os.tmpdir() });
+    const processus = spawn(fichier, parametres, { detached: true, stdio: "ignore", cwd: os.tmpdir(), env });
     await once(processus, "spawn");
     processus.unref();
   } catch (erreur) {
@@ -124,7 +125,8 @@ function creer({ version, installee, quitter, change }) {
   }
   async function installer() {
     if (etat.phase !== "repos") return;
-    if (!installee) throw new Souci("Seule l'application installée peut se mettre à jour.");
+    if (!installee || !systeme.installateur?.possible())
+      throw new Souci("Seule l'application installée peut se mettre à jour.");
     if (!source) throw new Souci("Aucune nouvelle version.");
     try {
       poser({ phase: "telechargement", part: 0 });
@@ -132,11 +134,7 @@ function creer({ version, installee, quitter, change }) {
       fs.mkdirSync(TRAVAIL, { recursive: true });
       const fichier = source.fichier ?? (await telecharger(source.enLigne));
       poser({ phase: "installation", part: 1 });
-      await demarrer(fichier, [
-        "/maj",
-        `/pid=${process.pid}`,
-        ...(process.env.CARTOUCHE_MAJ_CIBLE ? [`/dossier=${process.env.CARTOUCHE_MAJ_CIBLE}`] : []),
-      ]);
+      await demarrer(...systeme.installateur.preparer(fichier));
       quitter();
     } catch (erreur) {
       poser({ phase: "repos" });

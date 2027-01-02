@@ -50,8 +50,12 @@ const quitter = (agent) => {
   return !!agent;
 };
 
+/** Une touche que seul Cartouche peut envoyer, de F13 à F24 : code du système, code Qt, puis nom. */
+const reservee = (n) => [F(n), F(n), `F${n}`];
+
 module.exports = {
   F,
+  reservee,
   pid: objc.devant,
   basEnfonce: objc.sourisEnfoncee,
   /** L'agent retire la bordure en posant la fenêtre : il n'y a pas à passer par le plein écran. */

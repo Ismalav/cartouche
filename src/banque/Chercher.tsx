@@ -12,7 +12,8 @@ const MAX = 24;
 export type Lieu = { run: string | null; boite: number | null; place: number };
 type Trouve = { pokemon: Pokemon; lieu: Lieu; ou: string };
 
-const simple = (texte: string) =>
+/** Sans accents ni majuscules, pour comparer. */
+export const simple = (texte: string) =>
   texte
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")

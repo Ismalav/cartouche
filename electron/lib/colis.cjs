@@ -39,17 +39,22 @@ function changements(recus) {
 }
 
 /** Ce qui part : ni le nom de la run, ni rien d'autre sur le joueur. */
-const emballer = ({ octets, generation, jeu, chromatiques, propre }) => ({
-  octets,
-  generation,
-  jeu: jeu ?? null,
-  chromatiques: Number(chromatiques) || null,
-  propre: propre ?? null,
-});
+function emballer({ octets, generation, jeu, chromatiques, propre }) {
+  // Un hack a ses propres numéros : l'autre joueur lirait un Pokémon différent.
+  if (rom.estHack(jeu)) throw new Souci("Un Pokémon d'un jeu modifié ne s'échange pas.");
+  return {
+    octets,
+    generation,
+    jeu: jeu ?? null,
+    chromatiques: Number(chromatiques) || null,
+    propre: propre ?? null,
+  };
+}
 
 function deballer(colis) {
   exiger(colis && typeof colis === "object");
   const { octets, generation, jeu, chromatiques, propre } = colis;
+  exiger(!rom.estHack(jeu));
   exiger(typeof octets === "string" && octets.length < 400 && Object.hasOwn(TAILLES, generation));
   const lus = Buffer.from(octets, "base64");
   exiger(lus.length === TAILLES[generation] && lus.toString("base64") === octets);

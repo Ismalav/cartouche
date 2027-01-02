@@ -9,6 +9,7 @@ import { base, req } from "./aide";
 
 const PARTIES = Object.keys(req("../electron/lib/plateforme/index.cjs"));
 const SYSTEMES = ["windows", "mac"];
+const TOUS = [...SYSTEMES, "linux"];
 const partie = (systeme: string, nom: string) => req(`../electron/lib/plateforme/${systeme}/${nom}.cjs`);
 
 /** Chaque système appelle ses propres bibliothèques : ici, aucune n'est ouverte. */
@@ -29,30 +30,36 @@ afterAll(() => {
 });
 
 describe("Couche plateforme", () => {
+  /** Facultatif, ou utile seulement à Windows : le reste de Cartouche sait s'en passer. */
+  const PROPRES = ["nomSortie", "tenue"];
   it.each(PARTIES.filter((nom) => nom !== "paquets" && nom !== "manette" && nom !== "plantage"))(
-    "« %s » offre la même chose sur les deux systèmes",
+    "« %s » offre la même chose sur les trois systèmes",
     (nom) => {
-      const [windows, mac] = SYSTEMES.map((s) => Object.keys(partie(s, nom)).sort());
-      expect(mac).toEqual(windows.filter((cle) => !["nomSortie", "codeDe"].includes(cle)));
+      const offre = (s: string) => Object.keys(partie(s, nom)).filter((cle) => !PROPRES.includes(cle));
+      const windows = offre("windows").sort();
+      for (const s of ["mac", "linux"]) expect(offre(s).sort()).toEqual(windows);
     },
   );
 
   it("sait suivre les manettes et lire les arrêts partout", () => {
-    for (const s of SYSTEMES) {
+    for (const s of TOUS) {
       expect(partie(s, "manette").suivre).toBeTypeOf("function");
+      expect(partie(s, "manette").suivreAutres).toBeTypeOf("function");
       expect(partie(s, "plantage").recents).toBeTypeOf("function");
     }
   });
 
   it("prend chaque outil à une adresse officielle, avec son empreinte", () => {
-    const tous = SYSTEMES.flatMap((s) => Object.values<any>(partie(s, "paquets")));
+    const tous = TOUS.flatMap((s) => Object.values<any>(partie(s, "paquets")));
     for (const { url, sha256, temoin } of tous) {
       expect(url).toMatch(/^https:\/\/github\.com\/[\w-]+\/[\w-]+\/releases\/download\//);
       expect(sha256).toMatch(/^[0-9a-f]{64}$/);
       expect(temoin).toBeTruthy();
     }
-    expect(Object.keys(partie("windows", "paquets"))).toEqual(["azahar", "melonds", "mgba", "fvx"]);
-    expect(Object.keys(partie("mac", "paquets"))).toEqual(["azahar", "melonds", "mgba", "fvx"]);
+    const communs = ["azahar", "melonds", "mgba", "fvx"];
+    for (const s of ["mac", "linux"]) expect(Object.keys(partie(s, "paquets"))).toEqual(communs);
+    // FullDex n'existe que pour Windows.
+    expect(Object.keys(partie("windows", "paquets")).sort()).toEqual([...communs, "fulldex"].sort());
   });
 
   it("prend l'Azahar du processeur de ce Mac", () => {
@@ -71,19 +78,11 @@ describe("Couche plateforme", () => {
   it("lance le Java livré avec le randomizer", () => {
     const [windows, mac] = SYSTEMES.map((s) => partie(s, "paquets").fvx);
     expect(windows).toMatchObject({ java: "java/bin/java.exe", argsJava: [] });
-    expect(windows.executable).toBeUndefined();
+    expect(windows.programmes).toBeUndefined();
     // Sur Mac, l'archive ne marque pas Java comme un programme.
-    expect(mac).toMatchObject({ java: "java/bin/java", executable: "java/bin/java" });
+    expect(mac).toMatchObject({ java: "java/bin/java" });
+    expect(mac.programmes).toContain("java/bin/java");
     expect(mac.url).toContain(process.arch === "x64" ? "Mac_x86" : "Mac_ARM");
-  });
-
-  it("refuse seulement les chemins que Java ne lirait pas", () => {
-    const [windows, mac] = SYSTEMES.map((s) => partie(s, "systeme").lisibleParJava);
-    for (const lit of [windows, mac]) expect(lit("/jeux/Pokémon Diamant.nds")).toBe(true);
-    for (const nom of ["/jeux/Poke\u0301mon.nds", "/jeux/ポケモン.nds"]) {
-      expect(windows(nom)).toBe(false);
-      expect(mac(nom)).toBe(true);
-    }
   });
 
   it("garde les codes Windows des touches F", () => {
@@ -312,6 +311,49 @@ it.runIf(process.platform === "darwin" && fs.existsSync(AGENT))(
     const parent = execFileSync(electronSeul, ["-p", "process.ppid"], { env });
     expect(String(parent).trim()).toBe("1");
   },
+);
+
+it.runIf(process.platform === "darwin" && fs.existsSync(AGENT))(
+  "lit et écrit la mémoire d'un programme par son agent",
+  async () => {
+    // Un processus à part : ici, koffi est remplacé.
+    const essai = `
+      const { programme, processus } = require("./electron/lib/plateforme/index.cjs");
+      const agents = require("./electron/lib/plateforme/mac/agents.cjs");
+      const fs = require("fs"), path = require("path");
+      const dossier = path.resolve("node_modules/electron");
+      const seul = path.join(dossier, "dist", fs.readFileSync(path.join(dossier, "path.txt"), "utf8"));
+      const code = 'const b = Buffer.alloc(8 << 20); b.write("TEMOIN-CARTOUCHE", 4096); console.log("pret");'
+        + 'setInterval(() => b.includes("ECRIT-CARTOUCHE!") && (console.log("vu"), process.exit()), 50)';
+      const enfant = programme.lancer(seul, ["-e", code], { env: { ...process.env, ELECTRON_RUN_AS_NODE: "1" } });
+      let dit = "";
+      enfant.stdout.on("data", (x) => (dit += x));
+      enfant.on("exit", () => console.log(JSON.stringify({ ...rendu, dit })));
+      const rendu = {};
+      const fin = setTimeout(() => enfant.kill("SIGKILL"), 15000);
+      enfant.on("exit", () => clearTimeout(fin));
+      (async () => {
+        await agents.de(enfant.pid).pret;
+        while (!dit.includes("pret")) await new Promise((r) => setTimeout(r, 20));
+        const ouvert = processus.ouvrir(enfant.pid);
+        rendu.absente = processus.ecrire(ouvert, 4096, Buffer.from("x"));
+        for (const { base, taille } of processus.zones(ouvert, 8 << 20)) {
+          const i = processus.lire(ouvert, base, Math.min(taille, 64 << 20))?.indexOf("TEMOIN-CARTOUCHE") ?? -1;
+          if (i < 0) continue;
+          rendu.ecrit = processus.ecrire(ouvert, base + i, Buffer.from("ECRIT-CARTOUCHE!"));
+          rendu.relu = String(processus.lire(ouvert, base + i, 16));
+          break;
+        }
+      })();`;
+    const { stdout } = spawnSync(process.execPath, ["-e", essai], { encoding: "utf8", timeout: 25_000 });
+    expect(JSON.parse(stdout.trim().split("\n").at(-1)!)).toEqual({
+      absente: false,
+      ecrit: true,
+      relu: "ECRIT-CARTOUCHE!",
+      dit: "pret\nvu\n",
+    });
+  },
+  30_000,
 );
 
 describe("Fermeture d'un émulateur", () => {

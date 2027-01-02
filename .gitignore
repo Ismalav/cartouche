@@ -11,8 +11,8 @@ release/
 banque/bin/
 banque/obj/
 banque/sortie/
-electron/outil-banque.exe
 electron/outil-banque
+electron/outil-banque.exe
 electron/agent.dylib
 scripts/cadeau/bin/
 scripts/cadeau/obj/

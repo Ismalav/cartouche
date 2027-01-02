@@ -1,0 +1,157 @@
+/**
+ * @name Nouvel An 2027
+ * @author Cartouche
+ *
+ * FR : Un exemple à copier. Ces deux adresses prennent les images dans tes propres jeux :
+ *   etat://pokemon/179            un Pokémon, par son numéro (179-brillant pour le chromatique)
+ *   etat://boite/6                un fond de boîte PC, de 0 à 23
+ * EN: An example to copy. These two addresses take the pictures from your own games:
+ *   etat://pokemon/179            a Pokémon, by its number (179-brillant for the shiny one)
+ *   etat://boite/6                a PC box wallpaper, from 0 to 23
+ */
+
+/* Couleurs · Colours */
+:root {
+  --fond: #141a4a;
+  --plan: #1d2566;
+  --texte: #fff;
+  --doux: #c3ccff;
+  --accent: #ffd54a;
+  --encre: #1a1747;
+  --trait: #5361b8;
+  --anneau: #ffd54a;
+  --halo: #ffb52e;
+
+  --annee: "2027";
+  /* Ceux qui se promènent, six au plus · The ones walking around, six at most */
+  --pokemon: 179 180 181;
+  /* Un feu d'artifice · Fireworks */
+  --feux: 1;
+  --sol: 36vh;
+  color-scheme: dark;
+}
+
+/* En thème Console, le sol monte pour dépasser du bas · With the Console theme, the ground is higher */
+[data-theme="console"] {
+  --sol: 45vh;
+}
+kbd {
+  color: var(--accent);
+  background: var(--plan);
+}
+
+/* Le ciel, juste avant le premier lever de soleil · The sky, just before the first sunrise */
+html {
+  background:
+    radial-gradient(circle at 12% 42%, #fff 0 1.5px, transparent 2px),
+    radial-gradient(circle at 27% 9%, #fff 0 1px, transparent 1.5px),
+    radial-gradient(circle at 38% 33%, #fff 0 1.5px, transparent 2px),
+    radial-gradient(circle at 49% 14%, #fff 0 1px, transparent 1.5px),
+    radial-gradient(circle at 94% 12%, #fff 0 1.5px, transparent 2px),
+    radial-gradient(circle at 90% 41%, #fff 0 1px, transparent 1.5px),
+    linear-gradient(#0b0e30, #262a7a 42%, #8a5fb0 58%, #f2a3a0 68%) fixed;
+}
+main > .decor {
+  display: none;
+}
+
+/* Deux collines de neige · Two snowy hills */
+body::before,
+body::after {
+  content: "";
+  position: fixed;
+  z-index: -2;
+  bottom: 0;
+  border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+}
+body::before {
+  left: 35vw;
+  width: 90vw;
+  height: calc(var(--sol) + 7vh);
+  background: linear-gradient(#b9b4ea, #8f93d8);
+}
+body::after {
+  left: -20vw;
+  width: 140vw;
+  height: calc(var(--sol) + 1vh);
+  border-radius: 50% 50% 0 0 / 30% 30% 0 0;
+  background: linear-gradient(#fff, #d5ddff 30%, #a9b6f2);
+}
+
+/* L'année · The year */
+main::before {
+  content: var(--annee);
+  position: fixed;
+  z-index: -2;
+  top: 15vh;
+  right: 6vw;
+  color: transparent;
+  background: linear-gradient(#fff6cf, #ffd54a 55%, #f59a3c) text;
+  font:
+    900 min(13vw, 23vh) / 1 "Archivo Variable",
+    sans-serif;
+  font-stretch: 125%;
+  letter-spacing: -0.03em;
+}
+
+/* Un fond de boîte par bouton · One box wallpaper for each button */
+.action {
+  position: relative;
+  isolation: isolate;
+  color: #fff;
+  background: var(--boite) center / cover;
+  text-shadow: 0 1px 3px #000;
+}
+.action i {
+  color: #fff;
+  background: none;
+  box-shadow: none;
+  filter: drop-shadow(0 1px 2px #000);
+}
+.action::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: linear-gradient(transparent 30%, rgb(12 15 51 / 0.72));
+}
+.action:focus {
+  color: #fff;
+  border-color: var(--accent);
+  outline: 4px solid var(--accent);
+}
+.action:focus i {
+  outline: 0;
+}
+.action:nth-child(1) {
+  --boite: url("etat://boite/0");
+}
+.action:nth-child(2) {
+  --boite: url("etat://boite/11");
+}
+.action:nth-child(3) {
+  --boite: url("etat://boite/9");
+}
+.action:nth-child(4) {
+  --boite: url("etat://boite/12");
+}
+.action:nth-child(5) {
+  --boite: url("etat://boite/10");
+}
+.action:nth-child(6) {
+  --boite: url("etat://boite/4");
+}
+.action:nth-child(7) {
+  --boite: url("etat://boite/5");
+}
+
+/* Les autres pages : le texte d'abord · Other pages: text comes first */
+main:not(.vue-accueil, .vue-banque) .page {
+  margin-top: 20px;
+  padding: 26px 32px 32px;
+  background: rgb(20 26 74 / 0.94);
+  border-radius: 22px;
+}
+main:not(.vue-accueil)::before {
+  content: none;
+}

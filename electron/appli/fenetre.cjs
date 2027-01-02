@@ -11,7 +11,7 @@ const { basculerPleinEcran } = require("./changements.cjs");
 const { application, fenetre } = require("../lib/plateforme/index.cjs");
 const { attendre } = require("../lib/util.cjs");
 
-const ICONE = path.join(__dirname, "..", "icone.ico");
+const ICONE = path.join(__dirname, "..", application.icone);
 /**
  * Windows retient une icône par identifiant : la version de développement a le sien, sinon le logo
  * d'Electron reste dans la barre des tâches.
@@ -57,7 +57,7 @@ function ouvrirFenetre() {
       backgroundThrottling: false,
     },
   });
-  application.habiller(fen, { installee: app.isPackaged, id: ID, icone: ICONE });
+  application.habiller(fen, { installee: app.isPackaged, id: ID, icone: ICONE, pleinEcran });
   fen.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
   fen.webContents.on("will-navigate", (e) => e.preventDefault());
   fen.loadFile(path.join(__dirname, "..", "..", "dist", "index.html"));

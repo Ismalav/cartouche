@@ -210,15 +210,18 @@ function masqueDs(appuis, axes, { manette, deplacer }) {
   return BOUTONS_DS.reduce((m, t, i) => (appuis[manette[t.manette]] || stick[t.nom] ? m | (1 << i) : m), 0);
 }
 
-const TOUTES_3DS = GROUPES.flatMap((g) => g.touches.map(([id]) => id)).filter((id) => id !== "pad_lent");
+const TOUTES_3DS = GROUPES.flatMap((g) => g.touches.map(([id]) => id));
+/** À partir de là, le stick est penché ; au-delà du second seuil, il l'est à fond. */
+const PENCHE = 0.3;
+const A_FOND = 0.75;
 
 /** Ce que la manette tient appuyé, pour une 3DS lancée au clavier. Mêmes rôles que dans qtconfig.cjs. */
 function masque3ds(appuis, axes, { manette, deplacer }) {
   const tenues = new Set(Object.keys(manette).filter((id) => appuis[manette[id]]));
-  const stick = (direction, noms) => {
+  const stick = (direction, noms, seuil = 0.5) => {
     const x = axes[direction] ?? 0;
     const y = axes[direction + 1] ?? 0;
-    [y < -0.5, y > 0.5, x < -0.5, x > 0.5].forEach((oui, i) => oui && tenues.add(noms[i]));
+    [y < -seuil, y > seuil, x < -seuil, x > seuil].forEach((oui, i) => oui && tenues.add(noms[i]));
   };
   const pad = ["pad_haut", "pad_bas", "pad_gauche", "pad_droite"];
   const camera = ["c_haut", "c_bas", "c_gauche", "c_droite"];
@@ -228,7 +231,13 @@ function masque3ds(appuis, axes, { manette, deplacer }) {
       if (appuis[12 + i]) tenues.add(pad[i]);
     });
     stick(0, CROIX);
-  } else stick(deplacer === "droit" ? 2 : 0, pad);
+  } else {
+    const axe = deplacer === "droit" ? 2 : 0;
+    const force = Math.hypot(axes[axe] ?? 0, axes[axe + 1] ?? 0);
+    const seuil = force < A_FOND ? PENCHE : 0.5;
+    stick(axe, pad, seuil);
+    if (force < A_FOND && pad.some((id) => tenues.has(id))) tenues.add("pad_lent");
+  }
   stick(deplacer === "droit" ? 0 : 2, camera);
   return TOUTES_3DS.reduce((m, id, i) => (tenues.has(id) ? m | (1 << i) : m), 0);
 }

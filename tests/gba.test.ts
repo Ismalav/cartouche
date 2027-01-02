@@ -49,6 +49,20 @@ describe("Game Boy Advance", () => {
     expect(image("512")).toBe("25-0-0-0");
     expect(image("32")).toBe("25-0-0-1");
   });
+  it("met à terre un Pokémon mort pour de bon", async () => {
+    const grande = Buffer.alloc(0x40000);
+    grande[JEUX.e.nombre - 0x2000000] = 1;
+    pokemon(277, 5).copy(grande, JEUX.e.equipe - 0x2000000);
+    const jeu = creer(
+      "e",
+      "BPEF",
+      async (a: number, n: number) => grande.subarray(a - 0x2000000, a - 0x2000000 + n),
+      async (a: number, octets: Buffer) => octets.copy(grande, a - 0x2000000),
+    );
+    const [mort] = await jeu.equipe(donnees);
+    await jeu.mettreKo(mort);
+    expect(await jeu.equipe(donnees)).toEqual([{ ...mort, pv: 0 }]);
+  });
   it("reconnaît la forme de Morphéo à son type", () => {
     const normal = { t: ["NORMAL"] };
     expect([0, 10, 11, 15].map((type) => formeAuCombat(351, [type, type], normal))).toEqual([0, 1, 2, 3]);

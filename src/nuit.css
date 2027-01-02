@@ -1,6 +1,7 @@
 /* Nuit violette : noir, un seul violet, une police étirée. Repris de Cap. */
 [data-theme="nuit"] {
   --fond: #000;
+  --plan: #1a1138;
   --texte: #dcd1ff;
   --doux: #a99bd6;
   --accent: #a488ff;

@@ -37,6 +37,16 @@ describe("Touches", () => {
     const croix = t.deplacerAvec(t.DEPART, "croix");
     expect(tenues([0, 0.9, 0, 0], croix)).toEqual(["pad_haut", "button_a", "button_down"]);
   });
+  it("marche doucement quand le stick est à peine penché", () => {
+    const b = Array(16).fill(false);
+    const tenues = (axes: number[]) => {
+      const m = t.masque3ds(b, axes, t.DEPART);
+      return t.TOUTES_3DS.filter((_: string, i: number) => (m >> i) & 1);
+    };
+    expect(tenues([0.45, 0, 0, 0])).toEqual(["pad_droite", "pad_lent"]);
+    expect(tenues([0.7, -0.7, 0, 0])).toEqual(["pad_haut", "pad_droite"]);
+    expect(tenues([0.2, 0, 0, 0])).toEqual([]);
+  });
   it("fait marcher avec la croix", () => {
     const c = t.deplacerAvec(t.DEPART, "croix");
     expect(dit("manette", c, "circle_pad")).toContain("up:api$0controller$1button$011");
@@ -71,6 +81,58 @@ describe("manettes", () => {
     expect(nomManette(boutonsMenu("nintendo").valider, "nintendo")).toBe("A");
     expect(nomManette(boutonsMenu("xbox").valider, "xbox")).toBe("A");
     expect(nomManette(boutonsMenu("playstation").valider, "playstation")).toBe("×");
+  });
+});
+
+describe.skipIf(process.platform !== "win32")("Manettes lues par SDL", () => {
+  const koffi = req("koffi");
+  const lecteur = req("../electron/lib/plateforme/windows/sdl.cjs");
+  const TAILLE = 136;
+  /** Une manette fabriquée par SDL lui-même, avec l'identité d'un vrai modèle. */
+  const brancher = (dll: any, fabricant: number, modele: number) => {
+    const fiche = Buffer.alloc(TAILLE);
+    fiche.writeUInt32LE(TAILLE, 0);
+    fiche.writeUInt16LE(1, 4);
+    [fabricant, modele, 6, 15].forEach((valeur, i) => fiche.writeUInt16LE(valeur, 8 + i * 2));
+    return dll.func("uint32_t SDL_AttachVirtualJoystick(const uint8_t* fiche)")(fiche);
+  };
+  it("rend la même disposition pour PlayStation et Nintendo", () => {
+    const sdl = lecteur.ouvrir();
+    const dll = koffi.load("electron/SDL3.dll");
+    const ouvrir = dll.func("void* SDL_OpenJoystick(uint32_t id)");
+    const presser = dll.func("bool SDL_SetJoystickVirtualButton(void* m, int bouton, bool bas)");
+    const pencher = dll.func("bool SDL_SetJoystickVirtualAxis(void* m, int axe, int16_t valeur)");
+    const { marqueManette } = req("../electron/lib/touches.cjs");
+    for (const [fabricant, modele, marque] of [
+      [0x054c, 0x0ce6, "playstation"],
+      [0x057e, 0x2009, "nintendo"],
+    ] as const) {
+      const id = brancher(dll, fabricant, modele);
+      expect(id).toBeGreaterThan(0);
+      const brute = ouvrir(id);
+      const manette = sdl.ouvrir(id);
+      expect(lecteur.estXbox(sdl, id)).toBe(false);
+      expect(marqueManette(lecteur.nommer(sdl, id))).toBe(marque);
+      for (const [bouton, attendu] of [
+        [0, 0],
+        [1, 1],
+        [4, 8],
+        [9, 4],
+        [14, 15],
+      ]) {
+        presser(brute, bouton, true);
+        sdl.actualiser();
+        const { boutons } = lecteur.traduire(sdl, manette);
+        expect(boutons.flatMap((bas: boolean, i: number) => (bas ? [i] : []))).toEqual([attendu]);
+        presser(brute, bouton, false);
+      }
+      pencher(brute, 1, -32768);
+      pencher(brute, 5, 32767);
+      sdl.actualiser();
+      const lue = lecteur.traduire(sdl, manette);
+      expect(lue.axes[1]).toBe(-1);
+      expect(lue.boutons[7]).toBe(true);
+    }
   });
 });
 

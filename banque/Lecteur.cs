@@ -11,10 +11,14 @@ internal sealed class Lecteur(string langue)
 
     public IReadOnlyList<string> Talents => _textes.Ability;
 
+    public IReadOnlyList<string> Attaques => _textes.Move;
+
+    public IReadOnlyList<string> Especes => _textes.Species;
+
     public Sauvegarde Lire(Fichier fichier)
     {
         if (LireOctets(fichier.Chemin) is not { } octets)
-            return new Sauvegarde(fichier.Id, "illisible", "", [], []);
+            return new Sauvegarde(fichier.Id, "illisible", "", [], [], []);
         try
         {
             return Lire(fichier.Id, octets);
@@ -23,17 +27,26 @@ internal sealed class Lecteur(string langue)
         {
             // Une sauvegarde abîmée ne doit pas empêcher de lire les autres.
             Console.Error.WriteLine($"{fichier.Chemin} : {erreur.Message}");
-            return new Sauvegarde(fichier.Id, "illisible", "", [], []);
+            return new Sauvegarde(fichier.Id, "illisible", "", [], [], []);
         }
     }
 
     private Sauvegarde Lire(string id, byte[] octets)
     {
         if (!SaveUtil.TryGetSaveFile(octets, out var sauvegarde))
-            return new Sauvegarde(id, "vide", "", [], []);
+            return new Sauvegarde(id, "vide", "", [], [], []);
         var equipe = sauvegarde.PartyData.Where(Present).Select(pk => Decrire(pk)).ToList();
         var boites = Enumerable.Range(0, sauvegarde.BoxCount).Select(i => LireBoite(sauvegarde, i)).ToList();
-        return new Sauvegarde(id, "lue", sauvegarde.OT, equipe, boites);
+        return new Sauvegarde(id, "lue", sauvegarde.OT, equipe, boites, LireObjets(sauvegarde));
+    }
+
+    private List<ObjetCle> LireObjets(SaveFile sauvegarde)
+    {
+        var noms = _textes.GetItemStrings(sauvegarde.Context, sauvegarde.Version);
+        return Declencheur
+            .Pour(sauvegarde)
+            .Select(x => new ObjetCle(x.Objet, Texte(noms, x.Objet), Donneur.Possede(sauvegarde, x)))
+            .ToList();
     }
 
     public Pokemon? Decrire(Range range)
@@ -90,7 +103,7 @@ internal sealed class Lecteur(string langue)
         return new Boite(nom, fond, places);
     }
 
-    private Pokemon Decrire(PKM pk)
+    public Pokemon Decrire(PKM pk)
     {
         var espece = pk.PersonalInfo;
         return new Pokemon(

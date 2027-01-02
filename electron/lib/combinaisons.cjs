@@ -4,7 +4,7 @@
 const ACTIONS = [
   ["pauseMenu", "Menu du jeu", "Escape", 9],
   ["sauver", "Sauvegarde rapide", "F5", 5],
-  ["charger", "Chargement rapide", "F9", 4],
+  ["charger", "Recharger la dernière sauvegarde", "F9", 4],
   ["vitesse", "Vitesse suivante", "F6", 3],
   ["normale", "Vitesse normale", "Shift+F6", 14],
   ["pause", "Pause", "F4", 0],
@@ -47,6 +47,11 @@ function lireAppui({ key, ctrlKey, shiftKey, altKey, metaKey }) {
   const k = (ctrlKey ? "Ctrl+" : "") + (shiftKey ? "Shift+" : "") + nom;
   return permise(k) ? k : null;
 }
+
+const SPECIALES = { Shift: 0x10, Ctrl: 0x11, Escape: 0x1b, Tab: 0x09 };
+/** Les codes Windows des touches d'une combinaison, dans l'ordre. */
+const codes = (k) =>
+  k.split("+").map((x) => SPECIALES[x] ?? (x.length > 1 ? 0x6f + Number(x.slice(1)) : x.charCodeAt(0)));
 
 const NOMS = { Shift: "Maj", Escape: "Échap" };
 const morceaux = (k) => k.split("+").map((x) => NOMS[x] ?? x);
@@ -93,4 +98,4 @@ function completer(choisis, touches) {
   };
 }
 
-module.exports = { ACTIONS, DEPART, SELECT, FONCTIONS, enJeu, lireAppui, morceaux, completer };
+module.exports = { ACTIONS, DEPART, SELECT, FONCTIONS, enJeu, lireAppui, codes, morceaux, completer };

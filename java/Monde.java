@@ -47,7 +47,10 @@ final class Monde {
 
     /** Valeur de la fiche du jeu dans FVX. */
     static Object fiche(RomHandler handler, String methode, String cle) throws Exception {
-        Field attribut = handler.getClass().getDeclaredField("romEntry");
+        // Le lecteur d'un hack peut descendre de celui de son jeu.
+        Class<?> lecteur = handler.getClass();
+        while (Arrays.stream(lecteur.getDeclaredFields()).noneMatch(f -> f.getName().equals("romEntry"))) lecteur = lecteur.getSuperclass();
+        Field attribut = lecteur.getDeclaredField("romEntry");
         attribut.setAccessible(true);
         Object e = attribut.get(handler);
         for (Class<?> k = e.getClass(); k != null; k = k.getSuperclass()) {

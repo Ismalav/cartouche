@@ -101,6 +101,10 @@
        "RANDOMIZE",
        "Au hasard"
       ]
+     ],
+     "sans": [
+      1,
+      2
      ]
     },
     {
@@ -108,14 +112,22 @@
      "nom": "Talents par famille",
      "type": "oui",
      "defaut": true,
-     "si": "AbilitiesMod"
+     "si": "AbilitiesMod",
+     "sans": [
+      1,
+      2
+     ]
     },
     {
      "id": "AllowWonderGuard",
      "nom": "Autoriser Garde Mystik",
      "type": "oui",
      "defaut": false,
-     "si": "AbilitiesMod"
+     "si": "AbilitiesMod",
+     "sans": [
+      1,
+      2
+     ]
     },
     {
      "id": "BanTrappingAbilities",
@@ -123,7 +135,11 @@
      "type": "oui",
      "defaut": true,
      "aide": "Marque Ombre, Piège, Magnépiège.",
-     "si": "AbilitiesMod"
+     "si": "AbilitiesMod",
+     "sans": [
+      1,
+      2
+     ]
     },
     {
      "id": "BanNegativeAbilities",
@@ -131,14 +147,22 @@
      "type": "oui",
      "defaut": true,
      "aide": "Absentéisme, Début Calme, Défaitiste…",
-     "si": "AbilitiesMod"
+     "si": "AbilitiesMod",
+     "sans": [
+      1,
+      2
+     ]
     },
     {
      "id": "BanBadAbilities",
      "nom": "Interdire les talents inutiles",
      "type": "oui",
      "defaut": true,
-     "si": "AbilitiesMod"
+     "si": "AbilitiesMod",
+     "sans": [
+      1,
+      2
+     ]
     },
     {
      "id": "StandardizeEXPCurves",
@@ -180,7 +204,13 @@
       ]
      ],
      "moteur": "cartouche",
-     "aide": "Vaut aussi pour les Pokémon des dresseurs."
+     "aide": "Vaut aussi pour les Pokémon des dresseurs.",
+     "sans": [
+      "sg",
+      "wt",
+      1,
+      2
+     ]
     }
    ]
   },
@@ -258,7 +288,10 @@
      "id": "RemoveTimeBasedEvolutions",
      "nom": "Ignorer l'heure de la journée",
      "type": "oui",
-     "defaut": false
+     "defaut": false,
+     "sans": [
+      1
+     ]
     }
    ]
   },
@@ -298,13 +331,20 @@
      "pour": [
       "dp",
       "pt",
+      "rp",
       "hgss",
       "nb",
       "nb2",
+      "bb2",
+      "bz",
       "xy",
       "oras",
       "sm",
-      "usum"
+      "usum",
+      "ie",
+      "sg",
+      "wt",
+      "rr"
      ]
     },
     {
@@ -332,6 +372,27 @@
        "INVERSE",
        "Inversée"
       ]
+     ],
+     "pour": [
+      "rs",
+      "e",
+      "el",
+      "frlg",
+      "dp",
+      "pt",
+      "hgss",
+      "nb",
+      "nb2",
+      "bb2",
+      "bz",
+      "xy",
+      "oras",
+      "sm",
+      "usum",
+      "ie",
+      "sg",
+      "wt",
+      "rr"
      ]
     },
     {
@@ -339,7 +400,28 @@
      "nom": "Garder des immunités, au hasard",
      "type": "oui",
      "defaut": false,
-     "si": "TypeEffectivenessMod=INVERSE"
+     "si": "TypeEffectivenessMod=INVERSE",
+     "pour": [
+      "rs",
+      "e",
+      "el",
+      "frlg",
+      "dp",
+      "pt",
+      "hgss",
+      "nb",
+      "nb2",
+      "bb2",
+      "bz",
+      "xy",
+      "oras",
+      "sm",
+      "usum",
+      "ie",
+      "sg",
+      "wt",
+      "rr"
+     ]
     }
    ]
   },
@@ -400,7 +482,10 @@
      "nom": "Plusieurs attaques dès le niveau 1",
      "type": "oui",
      "defaut": false,
-     "si": "MovesetsMod"
+     "si": "MovesetsMod",
+     "sans": [
+      "oa"
+     ]
     },
     {
      "id": "GuaranteedMoveCount",
@@ -411,7 +496,10 @@
      "pas": 1,
      "unite": "",
      "defaut": 4,
-     "si": "StartWithGuaranteedMoves"
+     "si": "StartWithGuaranteedMoves",
+     "sans": [
+      "oa"
+     ]
     },
     {
      "id": "BlockBrokenMovesetMoves",
@@ -473,10 +561,18 @@
       "oras",
       "usum",
       "pt",
+      "rp",
       "hgss",
       "nb2",
+      "bb2",
+      "bz",
       "e",
-      "frlg"
+      "el",
+      "frlg",
+      "ie",
+      "sg",
+      "rr",
+      "c"
      ],
      "choix": [
       [
@@ -497,10 +593,18 @@
       "oras",
       "usum",
       "pt",
+      "rp",
       "hgss",
       "nb2",
+      "bb2",
+      "bz",
       "e",
-      "frlg"
+      "el",
+      "frlg",
+      "ie",
+      "sg",
+      "rr",
+      "c"
      ],
      "defaut": true,
      "si": "MoveTutorMovesMod"
@@ -513,10 +617,18 @@
       "oras",
       "usum",
       "pt",
+      "rp",
       "hgss",
       "nb2",
+      "bb2",
+      "bz",
       "e",
-      "frlg"
+      "el",
+      "frlg",
+      "ie",
+      "sg",
+      "rr",
+      "c"
      ],
      "choix": [
       [
@@ -576,8 +688,8 @@
      "type": "espece",
      "moteur": "starter",
      "defaut": 0,
-     "min": 0,
-     "max": 807,
+     "min": -1,
+     "max": 1025,
      "si": "StartersMod=CUSTOM"
     },
     {
@@ -586,8 +698,8 @@
      "type": "espece",
      "moteur": "starter",
      "defaut": 0,
-     "min": 0,
-     "max": 807,
+     "min": -1,
+     "max": 1025,
      "si": "StartersMod=CUSTOM"
     },
     {
@@ -596,9 +708,12 @@
      "type": "espece",
      "moteur": "starter",
      "defaut": 0,
-     "min": 0,
-     "max": 807,
-     "si": "StartersMod=CUSTOM"
+     "min": -1,
+     "max": 1025,
+     "si": "StartersMod=CUSTOM",
+     "sans": [
+      "j"
+     ]
     },
     {
      "id": "StartersTypeMod",
@@ -625,6 +740,9 @@
      "si": "StartersMod",
      "sauf": [
       "StartersMod=CUSTOM"
+     ],
+     "sans": [
+      "j"
      ]
     },
     {
@@ -648,9 +766,13 @@
       "usum",
       "dp",
       "pt",
+      "rp",
       "rs",
       "e",
-      "frlg"
+      "el",
+      "frlg",
+      "oa",
+      "c"
      ],
      "defaut": false
     },
@@ -723,7 +845,10 @@
      "nom": "Échanges : objet tenu au hasard",
      "type": "oui",
      "defaut": false,
-     "si": "InGameTradesMod"
+     "si": "InGameTradesMod",
+     "sans": [
+      1
+     ]
     },
     {
      "id": "RandomizeInGameTradesIVs",
@@ -843,7 +968,13 @@
       "sm",
       "usum",
       "nb",
-      "nb2"
+      "nb2",
+      "bb2",
+      "bz",
+      "ie",
+      "sg",
+      "wt",
+      "rr"
      ],
      "aide": "Une Méga attrapée reste en Méga.",
      "defaut": false,
@@ -864,7 +995,10 @@
      "id": "RandomizeWildPokemonHeldItems",
      "nom": "Objets tenus au hasard",
      "type": "oui",
-     "defaut": false
+     "defaut": false,
+     "sans": [
+      1
+     ]
     },
     {
      "id": "UseMinimumCatchRate",
@@ -962,9 +1096,16 @@
       "sm",
       "usum",
       "pt",
+      "rp",
       "hgss",
       "nb",
-      "nb2"
+      "nb2",
+      "bb2",
+      "bz",
+      "ie",
+      "sg",
+      "wt",
+      "rr"
      ],
      "defaut": false,
      "si": "TrainersMod"
@@ -974,10 +1115,15 @@
      "nom": "Garder des Méga-Évolutions",
      "type": "oui",
      "pour": [
+      "bb2",
       "xy",
       "oras",
       "sm",
-      "usum"
+      "usum",
+      "ie",
+      "sg",
+      "wt",
+      "rr"
      ],
      "defaut": false,
      "si": "TrainersMod=RANDOM",
@@ -990,7 +1136,11 @@
      "nom": "Une chance de chromatique",
      "type": "oui",
      "defaut": false,
-     "si": "TrainersMod"
+     "si": "TrainersMod",
+     "sans": [
+      1,
+      2
+     ]
     },
     {
      "id": "BattleStyle",
@@ -1009,6 +1159,10 @@
        "RANDOM:SINGLE_BATTLE",
        "Au hasard"
       ]
+     ],
+     "sans": [
+      1,
+      2
      ]
     },
     {
@@ -1085,43 +1239,66 @@
      "max": 5,
      "pas": 1,
      "unite": "",
-     "defaut": 0
+     "defaut": 0,
+     "sans": [
+      1,
+      2
+     ]
     },
     {
      "id": "BetterBossTrainerMovesets",
      "nom": "Meilleures attaques : boss",
      "type": "oui",
-     "defaut": false
+     "defaut": false,
+     "sans": [
+      1
+     ]
     },
     {
      "id": "BetterImportantTrainerMovesets",
      "nom": "Meilleures attaques : dresseurs importants",
      "type": "oui",
-     "defaut": false
+     "defaut": false,
+     "sans": [
+      1
+     ]
     },
     {
      "id": "BetterRegularTrainerMovesets",
      "nom": "Meilleures attaques : autres dresseurs",
      "type": "oui",
-     "defaut": false
+     "defaut": false,
+     "sans": [
+      1,
+      2
+     ]
     },
     {
      "id": "RandomizeHeldItemsForBossTrainerPokemon",
      "nom": "Objets tenus : boss",
      "type": "oui",
-     "defaut": false
+     "defaut": false,
+     "sans": [
+      1
+     ]
     },
     {
      "id": "RandomizeHeldItemsForImportantTrainerPokemon",
      "nom": "Objets tenus : dresseurs importants",
      "type": "oui",
-     "defaut": false
+     "defaut": false,
+     "sans": [
+      1
+     ]
     },
     {
      "id": "RandomizeHeldItemsForRegularTrainerPokemon",
      "nom": "Objets tenus : autres dresseurs",
      "type": "oui",
-     "defaut": false
+     "defaut": false,
+     "sans": [
+      1
+     ]
     },
     {
      "id": "RandomizeTrainerNames",
@@ -1317,6 +1494,10 @@
        "RANDOM",
        "Au hasard"
       ]
+     ],
+     "sans": [
+      1,
+      2
      ]
     }
    ]
@@ -1410,7 +1591,11 @@
        "Survival"
       ]
      ],
-     "moteur": "regle"
+     "moteur": "regle",
+     "sans": [
+      1,
+      2
+     ]
     },
     {
      "id": "strict",
@@ -1421,7 +1606,20 @@
      "aide": "Pas de chargement en jeu."
     },
     {
+     "id": "definitif",
+     "nom": "Morts définitives",
+     "type": "oui",
+     "defaut": false,
+     "moteur": "regle",
+     "aide": "Un Pokémon mort reste K.O., même soigné."
+    },
+    {
      "id": "limites",
+     "sans": [
+      "ie",
+      "sg",
+      "wt"
+     ],
      "nom": "Limites de niveau",
      "type": "oui",
      "defaut": false,
@@ -1445,7 +1643,12 @@
       "usum",
       "rs",
       "e",
-      "frlg"
+      "el",
+      "frlg",
+      "rb",
+      "j",
+      "oa",
+      "c"
      ],
      "defaut": true,
      "moteur": "tweak"
@@ -1471,12 +1674,22 @@
       "usum",
       "dp",
       "pt",
+      "rp",
       "hgss",
       "nb",
       "nb2",
+      "bb2",
+      "bz",
       "rs",
       "e",
-      "frlg"
+      "el",
+      "frlg",
+      "ie",
+      "sg",
+      "wt",
+      "rr",
+      "oa",
+      "c"
      ],
      "aide": "Moins de 256 pas.",
      "defaut": false,
@@ -1487,7 +1700,10 @@
      "nom": "Pas d'Œuf Chance dans les objets au hasard",
      "type": "oui",
      "defaut": false,
-     "moteur": "tweak"
+     "moteur": "tweak",
+     "sans": [
+      1
+     ]
     },
     {
      "id": "NATIONAL_DEX_AT_START",
@@ -1501,6 +1717,7 @@
       "hgss",
       "nb",
       "nb2",
+      "bb2",
       "rs",
       "e",
       "frlg"
@@ -1527,6 +1744,7 @@
    "TotemPokemonMod": "SIMILAR_STRENGTH",
    "AllyPokemonMod": "SIMILAR_STRENGTH",
    "strict": true,
+   "definitif": true,
    "limites": true
   },
   "hardcore": {

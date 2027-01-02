@@ -27,6 +27,12 @@ function partie(cle, liste = runs.lister(), tempsMin = 0) {
 
 /** Le légendaire de chaque jeu, dessiné en grand depuis la ROM : espece-forme. */
 const HEROS = {
+  rouge: "6-0",
+  bleu: "9-0",
+  jaune: "25-0",
+  or: "250-0",
+  argent: "249-0",
+  cristal: "245-0",
   rubis: "383-0",
   saphir: "382-0",
   emeraude: "384-0",
@@ -48,6 +54,14 @@ const HEROS = {
   noir: "643-0",
   blanc: "644-0",
   noir2: "646-2",
+  "boundless-black-2": "646-2",
+  "emerald-legacy": "384-0",
+  "inclement-emerald": "384-0",
+  soulgold: "250-0",
+  wishes: "998-0",
+  "radical-red": "6-1",
+  "renegade-platinum": "487-1",
+  "blaze-black-2-redux": "646-2",
   blanc2: "646-1",
 };
 
@@ -79,6 +93,13 @@ function choisirPerso(cle, source) {
   fs.mkdirSync(dossier, { recursive: true });
   for (const t of TYPES) fs.rmSync(path.join(dossier, `${cle}-perso${t}`), { force: true });
   fs.copyFileSync(source, path.join(dossier, `${cle}-perso${ext}`));
+}
+
+/** Une autre ROM prend la place de ce jeu. Les siennes seront refaites, l'image du joueur reste. */
+function oublier(cle) {
+  for (const genre of ["logo", "logo-fr", "logo-en", "fond"])
+    fs.rmSync(path.join(dossier, `${cle}-${genre}.png`), { force: true });
+  for (const temoin of ["fait", "logos"]) fs.rmSync(path.join(dossier, `${cle}.${temoin}`), { force: true });
 }
 
 const faits = (cle) => fs.existsSync(path.join(dossier, `${cle}.fait`));
@@ -121,4 +142,16 @@ function faireLogos({ cle, chemin, console: console = "3ds" }) {
   return true;
 }
 
-module.exports = { HEROS, logoDe, versionLogo, faireLogos, dossier, deRom, perso, fond, choisirPerso, faits };
+module.exports = {
+  HEROS,
+  logoDe,
+  oublier,
+  versionLogo,
+  faireLogos,
+  dossier,
+  deRom,
+  perso,
+  fond,
+  choisirPerso,
+  faits,
+};

@@ -1,4 +1,4 @@
-// Lit la mémoire d'un émulateur par son agent, qui est à l'intérieur : macOS la refuse de l'extérieur.
+// Lit et écrit la mémoire d'un émulateur par son agent, qui est à l'intérieur : macOS la refuse de l'extérieur.
 // Les lectures se font sans attendre la suite du programme, comme sur Windows : d'où ces appels directs au
 // système plutôt qu'un socket de Node. Une lecture prend environ 0,1 ms.
 const fs = require("fs");
@@ -22,6 +22,7 @@ const SO_RCVTIMEO = 0x1006;
 const TOUT = 0x40; // MSG_WAITALL
 const ZONES = 1;
 const LIRE = 2;
+const ECRIRE = 3;
 const SECONDES_MAX = 2;
 
 function ouvrir(pid) {
@@ -54,15 +55,21 @@ function recevoir(processus, taille) {
   return Number(recv(processus.s, octets, taille, TOUT)) === taille ? octets : null;
 }
 
+/** L'en-tête de la réponse : une taille, ou -1 si l'adresse n'existe pas. Null si l'émulateur n'est plus là. */
+function envoyer(processus, quoi, taille, adresse, suite = Buffer.alloc(0)) {
+  const tete = Buffer.alloc(16);
+  tete.writeUInt32LE(quoi, 0);
+  tete.writeUInt32LE(taille, 4);
+  tete.writeBigUInt64LE(BigInt(adresse), 8);
+  const demande = Buffer.concat([tete, suite]);
+  const envoye = Number(send(processus.s, demande, demande.length, 0)) === demande.length;
+  return envoye ? recevoir(processus, 4) : null;
+}
+
 /** Null si l'adresse n'existe pas, ou si l'émulateur n'est plus là. */
 function demander(processus, quoi, taille, adresse = 0) {
   if (processus.s === null || !taille) return null;
-  const demande = Buffer.alloc(16);
-  demande.writeUInt32LE(quoi, 0);
-  demande.writeUInt32LE(taille, 4);
-  demande.writeBigUInt64LE(BigInt(adresse), 8);
-  const envoye = Number(send(processus.s, demande, demande.length, 0)) === demande.length;
-  const entete = envoye && recevoir(processus, 4);
+  const entete = envoyer(processus, quoi, taille, adresse);
   const recu = entete ? entete.readInt32LE(0) : null;
   const octets = recu > 0 ? recevoir(processus, recu) : null;
   // Une réponse coupée décalerait toutes les suivantes : on ne lit plus rien.
@@ -71,6 +78,14 @@ function demander(processus, quoi, taille, adresse = 0) {
 }
 
 const lire = (processus, adresse, taille) => demander(processus, LIRE, taille, adresse);
+
+/** Vrai si tout a été écrit. */
+function ecrire(processus, adresse, octets) {
+  if (processus.s === null || !octets.length) return false;
+  const reponse = envoyer(processus, ECRIRE, octets.length, adresse, octets);
+  if (!reponse) fermer(processus);
+  return reponse?.readInt32LE(0) === 0;
+}
 
 /** Zones de mémoire accessibles d'au moins « mini » octets. */
 function* zones(processus, mini) {
@@ -94,4 +109,4 @@ async function photographier(h) {
   }
 }
 
-module.exports = { ouvrir, fermer, lire, zones, photographier };
+module.exports = { ouvrir, fermer, lire, ecrire, zones, photographier };

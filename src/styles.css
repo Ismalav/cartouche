@@ -76,6 +76,34 @@ button:disabled {
   z-index: -1;
   display: block;
 }
+.ambiance,
+.ambiance .feux {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+.ambiance .feux {
+  width: 100%;
+  height: calc(100% - var(--sol, 30vh));
+}
+.troupeau {
+  position: absolute;
+  inset: 0 0 calc(var(--sol, 30vh) - 7vh);
+}
+.troupeau > * {
+  position: absolute;
+  left: 0;
+}
+.troupeau > img {
+  bottom: 0;
+  height: 24vh;
+  translate: -50%;
+}
+.troupeau > i {
+  aspect-ratio: 5;
+  background: radial-gradient(closest-side, rgb(20 24 70 / 0.4), transparent) center / 72% 100% no-repeat;
+}
 .contenu {
   min-height: 100vh;
   display: flex;
@@ -460,6 +488,24 @@ output {
   padding: 0;
   font-size: 34px;
   font-weight: 800;
+}
+.code {
+  width: 100%;
+  height: 52vh;
+  margin-top: 14px;
+  padding: 14px;
+  resize: vertical;
+  background: color-mix(in srgb, var(--texte) 6%, var(--fond));
+  border: 1.5px solid var(--trait);
+  color: inherit;
+  font:
+    15px/1.5 Consolas,
+    monospace;
+  tab-size: 2;
+  user-select: text;
+}
+.code:focus {
+  border-color: var(--accent);
 }
 .nom.petit {
   font-size: 17px;
@@ -1305,6 +1351,127 @@ dialog.favoris {
   flex: 1;
   max-width: 150px;
   height: 6px;
+}
+
+/* Soul Link */
+.salon-soul {
+  width: min(900px, 100%);
+}
+.salon-soul p {
+  margin-bottom: 14px;
+}
+.salon-soul input {
+  flex: 1;
+  min-width: 0;
+}
+.code-salon {
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  user-select: all;
+}
+.liens-soul td {
+  vertical-align: middle;
+}
+.liens-soul :is(td, th):first-child {
+  width: 24%;
+}
+.liens-soul td > .souci {
+  margin-left: 54px;
+}
+.ignore {
+  align-items: center;
+}
+.liens-soul .commandes {
+  margin: 0;
+  flex-wrap: nowrap;
+}
+.lie {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.pseudo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 8px 0;
+}
+.tracker.en-menu {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+  max-height: none;
+  background: none;
+  font-size: 0.82em;
+}
+.ami-menu {
+  max-width: 460px;
+}
+.en-menu button.retirer {
+  color: var(--texte);
+  opacity: 0.7;
+  font-size: 0.85em;
+  text-decoration: underline;
+}
+.en-menu .compagnon {
+  padding: 8px 12px;
+}
+.salon-soul .lie {
+  position: relative;
+}
+.salon-soul .lie .iv {
+  position: absolute;
+  left: 0;
+  bottom: 100%;
+  z-index: 2;
+  width: 300px;
+  padding: 8px 12px;
+  background: #222;
+  color: #fff;
+  border-radius: 8px;
+}
+.salon-soul .lie .iv > p {
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+  color: inherit;
+}
+.salon-soul .lie .iv > div {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  text-align: center;
+}
+.salon-soul .lie .iv div > span {
+  display: grid;
+}
+.salon-soul .iv .parfait b {
+  color: #4ade80;
+}
+.salon-soul .iv .faible b {
+  color: #ff8a8a;
+}
+.lie .modele {
+  flex: none;
+  width: 44px;
+  height: 44px;
+}
+.lie img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.lie .dessin {
+  image-rendering: pixelated;
+}
+.lie.ko {
+  opacity: 0.55;
+  filter: grayscale(1);
+  text-decoration: line-through;
+}
+.salon-soul .souci {
+  color: var(--alerte, #ff6b6b);
 }
 .sauvegardes-t {
   list-style: none;

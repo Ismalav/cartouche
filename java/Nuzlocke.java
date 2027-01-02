@@ -4,6 +4,7 @@ import com.uprfvx.romio.gamedata.Trainer;
 import com.uprfvx.romio.gamedata.TrainerPokemon;
 import com.uprfvx.romio.romhandlers.RomHandler;
 import java.util.List;
+import java.util.stream.Collectors;
 
 final class Nuzlocke {
 
@@ -18,27 +19,37 @@ final class Nuzlocke {
             sortie.append(sortie.length() == 1 ? "[" : ",[");
             String v = "";
             for (String x : combat.split("\\+")) {
-                sortie.append(v).append("[");
-                v = ",";
-                int n = Integer.parseInt(x) - 1;
-                String w = "";
-                if (n < dresseurs.size()) {
-                    for (TrainerPokemon k : dresseurs.get(n).getPokemon()) {
-                        sortie
-                            .append(w)
-                            .append("[")
-                            .append(k.getSpecies().getBaseNumber())
-                            .append(",")
-                            .append(k.getLevel())
-                            .append("]");
-                        w = ",";
-                    }
+                for (Trainer dresseur : designes(dresseurs, x)) {
+                    sortie.append(v).append(equipe(dresseur));
+                    v = ",";
                 }
-                sortie.append("]");
             }
             sortie.append("]");
         }
         return sortie.append("]").toString();
+    }
+
+    /**
+     * Un dresseur par son numéro, ou tous ceux dont l'étiquette de FVX commence ainsi. Sur Game Boy, les
+     * numéros changent d'une version à l'autre, pas les étiquettes.
+     */
+    private static List<Trainer> designes(List<Trainer> dresseurs, String nom) {
+        if (!Character.isDigit(nom.charAt(0))) {
+            return dresseurs
+                .stream()
+                .filter(dresseur -> dresseur.getTag() != null && dresseur.getTag().startsWith(nom))
+                .toList();
+        }
+        int place = Integer.parseInt(nom) - 1;
+        return place < dresseurs.size() ? List.of(dresseurs.get(place)) : List.of();
+    }
+
+    private static String equipe(Trainer dresseur) {
+        return dresseur
+            .getPokemon()
+            .stream()
+            .map(pokemon -> "[" + pokemon.getSpecies().getBaseNumber() + "," + pokemon.getLevel() + "]")
+            .collect(Collectors.joining(",", "[", "]"));
     }
 
     /**
@@ -55,8 +66,8 @@ final class Nuzlocke {
                 if (x.startsWith("t")) {
                     max = Math.max(max, totems.get(Integer.parseInt(x.substring(1))).getLevel());
                 } else {
-                    for (TrainerPokemon k : dresseurs.get(Integer.parseInt(x) - 1).getPokemon()) {
-                        max = Math.max(max, k.getLevel());
+                    for (Trainer dresseur : designes(dresseurs, x)) {
+                        for (TrainerPokemon k : dresseur.getPokemon()) max = Math.max(max, k.getLevel());
                     }
                 }
             }

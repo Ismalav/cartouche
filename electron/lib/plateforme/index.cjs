@@ -1,4 +1,4 @@
-// Tout ce qui dépend du système passe par ici. « windows » et « mac » offrent les mêmes parties, avec les
+// Tout ce qui dépend du système passe par ici. « windows », « mac » et « linux » offrent les mêmes parties, avec les
 // mêmes noms ; le reste de l'appli ne sait pas sur quel système il tourne.
 //  - systeme : dossiers, archives, mémoire libre, nom du système ;
 //  - paquets : où prendre les émulateurs et le randomizer ;
@@ -8,7 +8,7 @@
 //  - application : la fenêtre de Cartouche elle-même ;
 //  - processus : mémoire et image d'un émulateur ; volume : son son ;
 //  - manette, carte, plantage : manettes, cartes graphiques, arrêts notés par le système.
-const DOSSIER = process.platform === "darwin" ? "mac" : "windows";
+const DOSSIER = { darwin: "mac", linux: "linux" }[process.platform] ?? "windows";
 
 const PARTIES = [
   "systeme",

@@ -51,24 +51,28 @@ async function copierImage(image, vers) {
   }
 }
 
+/** ditto garde les liens et les droits dont une application a besoin. */
+const extraire = async (archive, vers) =>
+  (await estImageDisque(archive))
+    ? copierImage(archive, vers)
+    : executer("/usr/bin/ditto", ["-x", "-k", archive, vers]);
+
 module.exports = {
   nom: "macOS",
   version: () => process.getSystemVersion?.() ?? os.release(),
   base: () => path.join(donnees(), "Cartouche"),
-  donnees,
-  retroarch: (dossier) => [
-    path.join(dossier, "RetroArch", "saves"),
-    path.join(os.homedir(), "Documents", "RetroArch", "saves"),
-  ],
-  discord: () => path.join(os.tmpdir(), "discord-ipc-"),
+  autresEmulateurs: () => ({
+    azahar: ["Azahar", "Citra", "Lime3DS", "Mandarine"].map((nom) => path.join(donnees(), nom)),
+    retroarch: [
+      path.join(donnees(), "RetroArch", "saves"),
+      path.join(os.homedir(), "Documents", "RetroArch", "saves"),
+    ],
+  }),
+  discord: () => [path.join(os.tmpdir(), "discord-ipc-")],
   /** Aucune version n'est encore publiée pour Mac. */
   installateur: null,
   memoireLibre,
-  /** Java lit tous les noms. macOS écrit d'ailleurs souvent « é » en deux caractères. */
-  lisibleParJava: () => true,
-  /** ditto garde les liens et les droits dont une application a besoin. */
-  extraire: async (archive, vers) =>
-    (await estImageDisque(archive))
-      ? copierImage(archive, vers)
-      : executer("/usr/bin/ditto", ["-x", "-k", archive, vers]),
+  antivirus: false,
+  extraire,
+  ouvrirArchive: extraire,
 };

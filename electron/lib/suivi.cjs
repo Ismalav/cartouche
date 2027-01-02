@@ -6,7 +6,9 @@ const { langue, t } = require("./langue.cjs");
 const { decrire: decrireBadges } = require("./badges.cjs");
 const { compter } = require("./objets.cjs");
 const { alerte } = require("./interdits.cjs");
-const { generation } = require("./familles.cjs");
+const compact = require("./compact.cjs");
+const serre = require("./serre.cjs");
+const { estGameBoy, generation } = require("./familles.cjs");
 
 const TYPES = [
   "NORMAL",
@@ -60,12 +62,21 @@ const efficacite = (attaque, defense) =>
     1,
   );
 
-const total = (s) => s.reduce((a, b) => a + b, 0);
+/** La fiche répète le Spécial de la génération 1 à la place des deux d'aujourd'hui : il compte une fois. */
+const total = (s, famille) => s.reduce((a, b) => a + b, 0) - (generation(famille) === 1 ? s[3] : 0);
+
+/** La génération 1 : ces rencontres de types ont changé ensuite, et l'Acier, les Ténèbres, la Fée manquent. */
+const DE_KANTO = { "POISON>BUG": 2, "BUG>POISON": 2, "GHOST>PSYCHIC": 0, "ICE>FIRE": 1 };
+const PLUS_TARD = { DARK: 2, STEEL: 2, FAIRY: 6 };
+const effetDeKanto = (attaque, defense) =>
+  defense.reduce((n, d) => n * (DE_KANTO[`${attaque}>${d}`] ?? efficacite(attaque, [d])), 1);
+
 /**
  * Avant la génération 6, l'Acier résistait aussi au Spectre et aux Ténèbres. Les réglages d'IronMon
- * mettent la table à jour.
+ * mettent la table à jour, et plusieurs hacks GBA ont déjà celle des jeux récents.
  */
-const ancienne = (famille, ironmon) => generation(famille) < 6 && (!ironmon || ironmon === "non");
+const ancienne = (famille, ironmon) =>
+  generation(famille) < 6 && !["ie", "rr", "sg", "wt"].includes(famille) && (!ironmon || ironmon === "non");
 
 /** Les jeux d'avant Noir et Blanc ne rangent pas ces formes parmi leurs espèces. */
 const TYPES_DE_MORPHEO = { "351-1": ["FIRE"], "351-2": ["WATER"], "351-3": ["ICE"] };
@@ -94,8 +105,16 @@ function nature(numero) {
 }
 
 /** En dessous de ce nombre, un Pokémon est shiny. « chromatiques » : le taux choisi pour la run. */
-const seuilShiny = (famille, chromatiques) =>
-  Number(chromatiques) ? 65536 / chromatiques : generation(famille) < 6 ? 8 : 16;
+const seuilShiny = (famille, chromatiques) => {
+  if (Number(chromatiques)) return 65536 / chromatiques;
+  // Renegade Platinum et Blaze Black 2 Redux donnent un shiny sur 512.
+  if (famille === "rp" || famille === "bz") return 128;
+  // Inclement Emerald, un sur 1024.
+  if (famille === "ie") return 64;
+  if (famille === "sg") return compact.SEUIL_SHINY;
+  if (famille === "wt") return serre.SEUIL_SHINY;
+  return generation(famille) < 6 ? 8 : 16;
+};
 
 /** Mémoire d'une partie : qui est au combat, et qui est déjà tombé. */
 const nouvelle = () => ({ actifs: [0, 0], signes: [[], []], vus: new Set(), absent: 0, croises: new Set() });
@@ -217,6 +236,16 @@ function noterLieu(lieux, nom, combat, sauvage, memoire) {
 }
 
 /**
+ * Une même zone peut porter plusieurs numéros (un par bâtiment, parfois) : le plus petit sert pour tous.
+ * « noms » : [français, anglais, numéro] pour chaque carte.
+ */
+function zoneUnique(zone, noms) {
+  const cartes = Object.values(noms ?? {});
+  const nom = cartes.find((x) => x[2] === zone)?.[0];
+  return nom ? Math.min(...cartes.filter((x) => x[0] === nom).map((x) => x[2])) : zone;
+}
+
+/**
  * « donnees » : fiche.json de la run. « sur » : ces données décrivent bien cette run, et pas le jeu
  * d'origine.
  */
@@ -229,7 +258,7 @@ function decrire(
 ) {
   const colonne = langue() === "en" ? 1 : 0;
   const nom = (p) => ficheDe(donnees, p)?.n[colonne] ?? `n° ${p.espece}`;
-  const effet = efficaciteDe(ancienne(famille, ironmon));
+  const effet = generation(famille) === 1 ? effetDeKanto : efficaciteDe(ancienne(famille, ironmon));
   const attaque = (lue, contre) => {
     const infos = donnees.attaques[lue.id];
     return {
@@ -275,7 +304,11 @@ function decrire(
   /** Les types qui font plus ou moins mal que la normale, du pire au plus inoffensif. */
   const defensesDe = (x) =>
     sur && x
-      ? TYPES.filter((a) => a !== "FAIRY" || generation(famille) >= 6 || !ancienne(famille, ironmon))
+      ? TYPES.filter(
+          (a) =>
+            generation(famille) >= (PLUS_TARD[a] ?? 1) ||
+            (a === "FAIRY" && !estGameBoy(famille) && !ancienne(famille, ironmon)),
+        )
           .map((a) => [a, effet(a, x.t)])
           .filter((d) => d[1] !== 1)
           .sort((a, b) => b[1] - a[1])
@@ -327,7 +360,7 @@ function decrire(
       talent: donnees.talents[combattant?.talent ?? pokemon.talent]?.[colonne] ?? "",
       stats: combattant?.stats ?? [pvMax, ...pokemon.stats.slice(1)],
       base: sur && fiche ? fiche.s : null,
-      total: sur && fiche ? total(fiche.s) : null,
+      total: sur && fiche ? total(fiche.s, famille) : null,
       nature: nature(pokemon.nature),
       boosts: combattant?.boosts ?? null,
       attaques: (combattant?.attaques ?? pokemon.attaques).map((a) => attaque(a, ficheAdverse?.t)),
@@ -342,7 +375,7 @@ function decrire(
               niveau: ironmon,
               talent: pokemon.talent,
               nomTalent: donnees.talents[pokemon.talent]?.[colonne] ?? "",
-              total: total(ficheHorsCombat.s),
+              total: total(ficheHorsCombat.s, famille),
               evolue: !!ficheHorsCombat.e?.length,
             })
           : null,
@@ -356,7 +389,7 @@ function decrire(
           nom: nom(adversaire),
           niveau: adversaire.niveau,
           types: sur ? (ficheAdverse?.t ?? []) : [],
-          total: sur && ficheAdverse ? total(ficheAdverse.s) : null,
+          total: sur && ficheAdverse ? total(ficheAdverse.s, famille) : null,
           boosts: adversaire.boosts,
           espece: adversaire.espece,
           evolution: evolue(ficheAdverse),
@@ -387,6 +420,22 @@ function decrire(
 
 const nomDe = (p, donnees) => ficheDe(donnees, p)?.n[langue() === "en" ? 1 : 0] ?? "";
 
+const MUNJA = 292;
+/** Munja naît avec le même numéro que Ninjask : sans ça, la mort de l'un serait celle de l'autre. */
+const identite = ({ espece, pid }) => (espece === MUNJA ? `${pid}-munja` : pid);
+
+/**
+ * Les morts qu'un soin a relevés. Jamais toute l'équipe : sans personne debout, le jeu ne sait plus mener
+ * un combat.
+ */
+function releves({ equipe, combat }, morts) {
+  if (combat) return { aTerre: [], tousMorts: false };
+  const debout = equipe.filter((p) => !p.oeuf && p.pv > 0);
+  const aTerre = debout.filter((p) => morts.includes(identite(p)));
+  const tousMorts = debout.length > 0 && aTerre.length === debout.length;
+  return { aTerre: tousMorts ? [] : aTerre, tousMorts };
+}
+
 /**
  * Les Pokémon tombés depuis le dernier passage, une seule fois chacun. « deja » : ceux déjà comptés dans
  * la run.
@@ -396,9 +445,10 @@ function tombes({ equipe, combat }, memoire, deja) {
   equipe.forEach((pokemon, i) => {
     if (pokemon.oeuf) return;
     const pv = combat?.moi[i]?.pv ?? pokemon.pv;
-    if (pv > 0) memoire.vus.add(pokemon.pid);
-    else if (memoire.vus.has(pokemon.pid) && !deja.includes(pokemon.pid)) {
-      memoire.vus.delete(pokemon.pid);
+    const qui = identite(pokemon);
+    if (pv > 0) memoire.vus.add(qui);
+    else if (memoire.vus.has(qui) && !deja.includes(qui)) {
+      memoire.vus.delete(qui);
       tombees.push(pokemon);
     }
   });
@@ -435,6 +485,7 @@ module.exports = {
   TABLE,
   efficacite,
   efficaciteDe,
+  effetDeKanto,
   ficheDe,
   ancienne,
   nature,
@@ -444,8 +495,11 @@ module.exports = {
   noterCoup,
   contreDresseur,
   noterLieu,
+  zoneUnique,
   decrire,
   nomDe,
+  identite,
+  releves,
   tombes,
   soigne,
   fini,

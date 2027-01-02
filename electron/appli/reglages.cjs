@@ -14,7 +14,17 @@ const DEFAUTS = {
   theme: "nuit",
   /** Par thème, ce que le joueur a changé : { accent, fond, lumiere }. */
   couleurs: {},
+  /** Les fichiers des thèmes CSS allumés, du dessous au dessus. */
+  themesCss: [],
+  themesCssCoupes: [],
+  /** Le dernier thème du moment posé par Cartouche. Il n'est remis qu'une fois : le joueur reste libre. */
+  themeDuMoment: null,
   disposition: "large",
+  /** « large » : FullDex élargit le jeu, sur un seul écran. */
+  affichageDs: "ecrans",
+  affichageGba: "origine",
+  multiExp: false,
+  niveauLimite: false,
   commandes: "auto",
   obs: false,
   discord: true,
@@ -49,7 +59,11 @@ const PERMIS = {
   fiche: [true, false],
   images: ["3d", "2d"],
   theme: ["nuit", "console", "pixel"],
-  disposition: ["large", "cote", "hybride", "unique"],
+  disposition: ["large", "incruste", "cote", "hybride", "unique"],
+  affichageDs: ["ecrans", "large"],
+  affichageGba: ["origine", "large"],
+  multiExp: [true, false],
+  niveauLimite: [true, false],
   commandes: ["auto", "clavier", "manette"],
   obs: [true, false],
   discord: [true, false],

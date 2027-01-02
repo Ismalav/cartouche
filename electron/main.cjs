@@ -10,7 +10,9 @@ const langue = require("./lib/langue.cjs");
 const majs = require("./lib/maj.cjs");
 const { application, manette: manettes } = require("./lib/plateforme/index.cjs");
 const session = require("./lib/session.cjs");
+const themes = require("./lib/themes.cjs");
 const { Souci } = require("./lib/util.cjs");
+application.preparer(app);
 const commun = require("./appli/commun.cjs");
 const images = require("./appli/images.cjs");
 const actions = require("./appli/actions/index.cjs");
@@ -21,6 +23,7 @@ const { ID, ouvrirFenetre } = require("./appli/fenetre.cjs");
 const rapport = require("./appli/rapport.cjs");
 const { fermerPastille } = require("./appli/messages.cjs");
 const { suivreDiscord } = require("./appli/statut-discord.cjs");
+const { poserThemeDuMoment } = require("./appli/themes.cjs");
 const { langueVoulue } = require("./appli/reglages.cjs");
 require("./appli/deroulement.cjs");
 
@@ -50,6 +53,7 @@ ipcMain.handle("action", async (_e, nom, ...args) => {
 
 async function choisirCarte() {
   commun.carte = await carte.detecter();
+  commun.pilotes = await rapport.pilotesGraphiques();
   pousser();
 }
 
@@ -60,20 +64,36 @@ function surveillerMaj() {
 }
 
 /**
- * La page reçoit la manette Xbox à chaque changement. Ceux qui ne changent rien d'utile (stick au repos
- * qui tremble) ne partent pas.
+ * La page reçoit la manette à chaque changement. Ceux qui ne changent rien d'utile (stick au repos qui
+ * tremble) ne partent pas. Les manettes Xbox et les autres arrivent par deux chemins.
  */
-function lireManette() {
-  let dernier;
+function lireManettes() {
+  const derniers = {};
   const ouverte = () => !!commun.fen && !commun.fen.isDestroyed();
-  const envoyer = (manette) => {
-    const cle = JSON.stringify(manette && [manette.boutons, manette.axes.map((v) => Math.round(v * 20))]);
-    if (cle === dernier || !ouverte()) return;
-    dernier = cle;
-    commun.fen.webContents.send("manette", manette);
+  const envoyer = (genre) => (manette) => {
+    const cle = JSON.stringify(
+      manette && [manette.id, manette.boutons, manette.axes.map((v) => Math.round(v * 20))],
+    );
+    if (cle === derniers[genre] || !ouverte()) return;
+    derniers[genre] = cle;
+    commun.manettes[genre] = !!manette;
+    commun.fen.webContents.send("manette", genre, manette);
   };
-  commun.fen.webContents.on("did-finish-load", () => (dernier = undefined));
-  manettes.suivre(envoyer, () => !!session.courante() || (ouverte() && commun.fen.isFocused()));
+  commun.fen.webContents.on("did-finish-load", () => {
+    for (const genre of Object.keys(derniers)) delete derniers[genre];
+  });
+  const vite = () => !!session.courante() || (ouverte() && commun.fen.isFocused());
+  manettes.suivre(envoyer("xbox"), vite);
+  manettes.suivreAutres(envoyer("autre"), vite);
+}
+
+/** Un dossier des thèmes illisible ne doit pas empêcher de jouer. */
+function habiller() {
+  try {
+    poserThemeDuMoment();
+  } catch (erreur) {
+    console.error("Thème du moment :", erreur.message);
+  }
 }
 
 function demarrer() {
@@ -83,12 +103,14 @@ function demarrer() {
   lancerObs();
   // Première installation : rien n'est nouveau pour ce joueur.
   if (!fs.existsSync(chemins.jeux)) marquerNouveautesLues();
+  habiller();
   ouvrirFenetre();
   rapport.commencer();
-  lireManette();
+  lireManettes();
   surveillerMaj();
   choisirCarte();
   suivreDiscord();
+  themes.surveiller(pousser);
 }
 
 /** Sans ça, l'appli resterait ouverte sans fenêtre, et bloquerait les lancements suivants. */

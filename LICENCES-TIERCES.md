@@ -28,6 +28,32 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
+## SDL
+
+https://github.com/libsdl-org/SDL
+
+`electron/SDL3.dll`, version 3.4.22 officielle, sans modification. Elle lit les manettes.
+
+```
+Copyright (C) 1997-2026 Sam Lantinga <slouken@libsdl.org>
+  
+This software is provided 'as-is', without any express or implied
+warranty.  In no event will the authors be held liable for any damages
+arising from the use of this software.
+
+Permission is granted to anyone to use this software for any purpose,
+including commercial applications, and to alter it and redistribute it
+freely, subject to the following restrictions:
+  
+1. The origin of this software must not be misrepresented; you must not
+   claim that you wrote the original software. If you use this software
+   in a product, an acknowledgment in the product documentation would be
+   appreciated but is not required. 
+2. Altered source versions must be plainly marked as such, and must not be
+   misrepresented as being the original software.
+3. This notice may not be removed or altered from any source distribution.
+```
+
 ## Trystero
 
 https://github.com/dmotz/trystero
@@ -61,4 +87,10 @@ OTHER DEALINGS IN THE SOFTWARE.
 
 https://github.com/kwsch/PKHeX
 
-`electron/outil-banque.exe` (`electron/outil-banque` sur Mac, code dans `banque/`) contient PKHeX.Core 26.12.2, de Kaphotics et ses contributeurs, non modifié, sous licence GPL-3.0-or-later, comme Cartouche : voir `LICENSE`. Il contient aussi le moteur .NET de Microsoft, sous licence MIT : https://github.com/dotnet/runtime
+`electron/outil-banque.exe` (`electron/outil-banque` sur Mac et sous Linux, code dans `banque/`) contient PKHeX.Core 26.12.2, de Kaphotics et ses contributeurs, non modifié, sous licence GPL-3.0-or-later, comme Cartouche : voir `LICENSE`. Il contient aussi le moteur .NET de Microsoft, sous licence MIT : https://github.com/dotnet/runtime
+
+## UPR FVX
+
+https://github.com/upr-fvx/universal-pokemon-randomizer-fvx
+
+`java/fvx/` contient quelques fichiers d'UPR FVX, version 1.6.3, modifiés par ErwanH7 et Ismalav pour lire Boundless Black 2. Licence GPL-3.0, comme Cartouche : voir `LICENSE`.

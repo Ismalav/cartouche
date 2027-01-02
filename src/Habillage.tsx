@@ -63,7 +63,7 @@ export function QuoiDeNeuf({ versions, fermer }: { versions: Nouveaute[]; fermer
                 {offerts
                   .filter((cadeau) => cadeau.version === version)
                   .map((cadeau) => (
-                    <Cadeau key={version} cadeau={cadeau} recuperer={() => recuperer(version)} />
+                    <Cadeau key={cadeau.cle} cadeau={cadeau} recuperer={() => recuperer(cadeau.cle)} />
                   ))}
                 <ul>
                   {points.map((point) => (

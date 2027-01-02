@@ -40,6 +40,14 @@ describe("Fiche", () => {
     expect(s.tombes({ equipe: [p({ pv: 0 })] }, m, []).length).toBe(1);
     expect(s.tombes({ equipe: [p({ pv: 0 })] }, m, [1])).toEqual([]);
   });
+  it("ne relève pas un mort, sauf si l'équipe n'a plus personne debout", () => {
+    const [un, deux] = [p({ pid: 1 }), p({ pid: 2 })];
+    expect(s.releves({ equipe: [un, deux] }, [1])).toEqual({ aTerre: [un], tousMorts: false });
+    expect(s.releves({ equipe: [un, deux] }, [1, 2])).toEqual({ aTerre: [], tousMorts: true });
+    expect(s.releves({ equipe: [un, deux], combat: {} }, [1]).aTerre).toEqual([]);
+    const [ninjask, munja] = [p({ pid: 3, espece: 291 }), p({ pid: 3, espece: 292 })];
+    expect(s.releves({ equipe: [ninjask, munja] }, [s.identite(munja)]).aTerre).toEqual([munja]);
+  });
   it("sait quand la run est finie", () => {
     expect(s.fini({ equipe: [p({ pv: 0 }), p({ pv: 3 })] })).toBe(false);
     expect(s.fini({ equipe: [p({ pv: 0 }), p({ oeuf: true })] })).toBe(true);

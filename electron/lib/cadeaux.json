@@ -1,5 +1,47 @@
 [
   {
+    "cle": "1.18.0-wattouat",
+    "version": "1.18.0",
+    "generation": 4,
+    "talent": 15,
+    "histoire": {
+      "fr": "2027 est l'année du Mouton. Voici celui qu'on compte pour s'endormir, sauf que lui n'y arrive jamais : il a Insomnia et connaît Ronflement. Shiny. Pour les jeux DS et 3DS.",
+      "en": "2027 is the Year of the Sheep. Here's the one you count to fall asleep, except it never can: it has Insomnia and knows Snore. Shiny. For DS and 3DS games."
+    },
+    "octets": {
+      "fr": "5NbJ7gAAZAizAJYA6wfGP4cAAABGDwADAAAAAAAAAAAAAAAAAAAAAFQAGQEvAK0AHgoPDwAAAAA555wzAAAAIAEAAAAAAAMMQQErAT4BPgE5AT8BKwE+Af//AAAAAAAMAAAAAAAAAAAtATwBPgE5AT8BLQEyAf//AAAAGwEBAAADDAAEBQAAAA==",
+      "en": "5NbJ7gAA0QSzAJYA6wfGP4cAAABGDwACAAAAAAAAAAAAAAAAAAAAAFQAGQEvAK0AHgoPDwAAAAA555wzAAAAIAEAAAAAAAMMNwErATwBLwEvAToB//8AAAAAAAAAAAAMAAAAAAAAAAAtATwBPgE5AT8BLQEyAf//AAAAGwEBAAADDAAEBQAAAA=="
+    }
+  },
+  {
+    "cle": "1.18.0-lainergie",
+    "version": "1.18.0",
+    "generation": 4,
+    "talent": 18,
+    "histoire": {
+      "fr": "2027 est plus exactement l'année du Mouton de Feu. Celui-ci l'a pris au mot : il crache un Lance-Flammes et les flammes ne lui font rien, grâce à Torche. Shiny. Pour les jeux DS et 3DS.",
+      "en": "2027 is, more precisely, the Year of the Fire Sheep. This one took it literally: it breathes Flamethrower, and flames can't hurt it thanks to Flash Fire. Shiny. For DS and 3DS games."
+    },
+    "octets": {
+      "fr": "N0zuGQAA61K0APkA6wcyUvMHAABGEgADAAAAAAAAAAAAAAAAAAAAADUAVABWALIADx4UKAAAAAA555wzAAAAIAMAAAAAAAMMNgErATMBOAEvATwBMQEzAS8B//8AAAAMAAAAAAAAAAAtATwBPgE5AT8BLQEyAf//AAAAGwEBAAADDAAEDwAAAA==",
+      "en": "N0zuGQAAgE+0APkA6wcyUvMHAABGEgACAAAAAAAAAAAAAAAAAAAAADUAVABWALIADx4UKAAAAAA555wzAAAAIAMAAAAAAAMMMAE2ASsBKwEwATABQwH//wAAAAAAAAAMAAAAAAAAAAAtATwBPgE5AT8BLQEyAf//AAAAGwEBAAADDAAEDwAAAA=="
+    }
+  },
+  {
+    "cle": "1.18.0-pharamp",
+    "version": "1.18.0",
+    "generation": 4,
+    "talent": 26,
+    "histoire": {
+      "fr": "Pour finir l'année du Mouton, le phare d'Oliville s'est envolé. Avec Lévitation, ce Pharamp n'a plus aucune faiblesse, et Draco-Choc s'occupe du reste. Shiny. Pour les jeux DS et 3DS.",
+      "en": "To round off the Year of the Sheep, the Olivine Lighthouse took off. With Levitate, this Ampharos has no weaknesses left, and Dragon Pulse handles the rest. Shiny. For DS and 3DS games."
+    },
+    "octets": {
+      "fr": "+P2W8wAAnTi1AA0B6weFCQBVAABGGgADAAAAAAAAAAAAAAAAAAAAAJYBswGUAEQBCg8UDwAAAAA555wzAAAAIAEAAAAAAAMMOgEyASsBPAErATcBOgH//wAAAAAAAAAMAAAAAAAAAAAtATwBPgE5AT8BLQEyAf//AAAAGwEBAAADDAAEHgAAAA==",
+      "en": "+P2W8wAA2Ti1AA0B6weFCQBVAABGGgACAAAAAAAAAAAAAAAAAAAAAJYBswGUAEQBCg8UDwAAAAA555wzAAAAIAEAAAAAAAMMKwE3AToBMgErATwBOQE9Af//AAAAAAAMAAAAAAAAAAAtATwBPgE5AT8BLQEyAf//AAAAGwEBAAADDAAEHgAAAA=="
+    }
+  },
+  {
     "version": "1.17.0",
     "generation": 4,
     "talent": 11,

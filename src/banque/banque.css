@@ -1191,7 +1191,44 @@ dialog.envoyer-b {
   padding: 6px;
 }
 .trouves svg.oeuf {
+  grid-row: 1 / 3;
+  justify-self: center;
   width: 40px;
+}
+.evenements-b[open] {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.evenements-b .segments {
+  align-self: flex-start;
+  width: auto;
+  margin-bottom: 14px;
+}
+.evenements-b [role="status"] {
+  margin: 14px 0 0;
+}
+.evenements-b .choisis {
+  flex: 1;
+  min-height: 0;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  margin-top: 8px;
+  overflow-y: auto;
+}
+.evenements-b li {
+  content-visibility: auto;
+  contain-intrinsic-height: 84px;
+}
+.evenements-b button,
+.evenements-b span {
+  min-width: 0;
+}
+.evenements-b small,
+.objets-b small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .minis {
   display: grid;
@@ -1316,6 +1353,9 @@ dialog.envoyer-b {
   font-weight: 400;
 }
 @media (max-width: 1450px) {
+  .vue-banque time {
+    display: none;
+  }
   .banque .outils-b h1 {
     display: none;
   }
@@ -1326,4 +1366,14 @@ dialog.envoyer-b {
   [data-theme="pixel"] .banque .outil-b.outil-b {
     font-size: 18px;
   }
+}
+.objets-b .choisis {
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+}
+/* Le lieu se lit en entier. */
+.objets-b small {
+  white-space: normal;
+}
+.objets-b button:disabled {
+  opacity: 0.6;
 }

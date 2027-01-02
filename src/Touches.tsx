@@ -210,7 +210,7 @@ export function Attente<T>({
     addEventListener("keyup", ecoute, true);
     const lacher = attendreBouton((bouton) => {
       if (mode !== "manette") return;
-      const non = bouton > 15 ? t("Ce bouton est réservé à Windows.") : refuser(bouton);
+      const non = bouton > 15 ? t("Ce bouton est réservé au système.") : refuser(bouton);
       if (non) {
         setSouci(non);
         setReste(10);

@@ -54,6 +54,21 @@ describe("Isolation des runs", () => {
     runs.supprimerEtat(run, runs.REPRISE);
     expect(runs.obtenir("run-a").reprise).toBe(false);
   });
+  it("recharge la sauvegarde la plus récente, sans compter celle de la reprise", () => {
+    const run = creer("run-recente", "trois");
+    expect(runs.derniereSauvegarde(run)).toBe(null);
+    for (const [n, date] of [
+      [1, 3000],
+      [3, 2000],
+      [10, 4000],
+    ] as const) {
+      poser(run, n);
+      const fiche = path.join(path.dirname(runs.imageEtat(run.id, n)), `${n}.json`);
+      fs.writeFileSync(fiche, JSON.stringify({ ...JSON.parse(fs.readFileSync(fiche, "utf8")), date }));
+    }
+    expect(runs.derniereSauvegarde(run)).toBe(1);
+    fs.rmSync(runs.dossier(run.id), { recursive: true });
+  });
   it("renomme une sauvegarde sans la rendre illisible", () => {
     runs.renommerEtat(a, 1, "  Avant l'arène  ");
     expect(runs.emplacements(a)[0].nom).toBe("Avant l'arène");

@@ -41,10 +41,10 @@ const avecSousDossiers = (dossier) => [
 ];
 
 /** « jeux » : melonDS et mGBA écrivent à côté de la ROM. */
-function chercher(jeux, donnees = systeme.donnees()) {
+function chercher(jeux, { azahar, retroarch } = systeme.autresEmulateurs()) {
   const chemins = [
-    ...["Azahar", "Citra", "Lime3DS", "Mandarine"].flatMap((nom) => de3ds(path.join(donnees, nom))),
-    ...systeme.retroarch(donnees).flatMap(avecSousDossiers),
+    ...azahar.flatMap(de3ds),
+    ...retroarch.flatMap(avecSousDossiers),
     ...new Set(jeux.map((jeu) => path.dirname(jeu.chemin))),
   ].flatMap((chemin) => (estSauvegarde(chemin) ? [chemin] : avecSousDossiers(chemin)));
   return [...new Set(chemins)]

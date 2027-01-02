@@ -9,8 +9,12 @@ export const CONSOLES: [string, string][] = [
   ["switch", "Switch"],
   ["ds", "DS"],
   ["gba", "GBA"],
+  ["gbc", "Game Boy Color"],
   ["gb", "Game Boy"],
 ];
+
+/** Six onglets doivent tenir sur une ligne. */
+const COURTS: Record<string, string> = { gbc: "GBC", gb: "GB" };
 
 export const nomConsole = (c: string) => CONSOLES.find((x) => x[0] === c)?.[1] ?? c;
 export const jeuxDe = (e: Etat, c: string) => e.jeux.filter((x) => x.console === c);
@@ -36,8 +40,13 @@ export function Onglets({
   return (
     <nav className="consoles" data-pages={t("Console")} aria-label={t("Consoles")}>
       {consoles.map((console) => (
-        <button key={console.id} aria-current={console.id === valeur} onClick={() => changer(console.id)}>
-          {console.nom}
+        <button
+          key={console.id}
+          title={console.nom}
+          aria-current={console.id === valeur}
+          onClick={() => changer(console.id)}
+        >
+          {COURTS[console.id] ?? console.nom}
           <small>{console.n}</small>
         </button>
       ))}

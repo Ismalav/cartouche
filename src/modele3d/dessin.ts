@@ -155,9 +155,10 @@ function momentDe({ debut, nombre }: Suite, image: number): Moment {
   return { avant: debut + avant, apres: debut + ((avant + 1) % nombre), part: image - Math.floor(image) };
 }
 
-/** Joue l'attente en boucle, et chaque geste une fois par-dessus. */
+/** Joue l'attente ou la marche en boucle, et chaque geste une fois par-dessus. */
 function creerLecteur(suites: Bloc["suites"]) {
-  let suite = suites.attente;
+  let boucle = suites.attente;
+  let suite = boucle;
   let debut = 0;
   let quittee: number | null = null;
   let vue = suite.debut;
@@ -165,14 +166,20 @@ function creerLecteur(suites: Bloc["suites"]) {
     [suite, debut, quittee] = [suivante, secondes, vue];
   };
   return {
+    marcher: (oui: boolean, secondes: number) => {
+      const voulue = (oui && suites.marche) || suites.attente;
+      if (voulue === boucle) return;
+      boucle = voulue;
+      passerA(boucle, secondes);
+    },
     jouer: (geste: Geste, secondes: number) => {
       const suivante = suites[geste];
       if (suivante) passerA(suivante, secondes);
       return suivante ? suivante.nombre / IMAGES_PAR_SECONDE : 0;
     },
     moment: (secondes: number): Moment => {
-      if (suite !== suites.attente && (secondes - debut) * IMAGES_PAR_SECONDE >= suite.nombre - 1)
-        passerA(suites.attente, secondes);
+      if (suite !== boucle && (secondes - debut) * IMAGES_PAR_SECONDE >= suite.nombre - 1)
+        passerA(boucle, secondes);
       const image = (secondes - debut) * IMAGES_PAR_SECONDE;
       const moment = momentDe(suite, image);
       if (quittee !== null && image < FONDU)
@@ -182,6 +189,9 @@ function creerLecteur(suites: Bloc["suites"]) {
     },
   };
 }
+
+/** À retirer de « tour » pour voir le modèle de face. */
+export const DE_FACE = -TOUR;
 
 export async function preparer(toile: HTMLCanvasElement, bloc: Bloc) {
   const gl = toile.getContext("webgl2", { stencil: true, antialias: true, powerPreference: "low-power" });
@@ -286,6 +296,10 @@ export async function preparer(toile: HTMLCanvasElement, bloc: Bloc) {
   return {
     /** Rend la durée du geste en secondes, ou 0 si le jeu ne le donne pas. */
     jouer: lecteur.jouer,
+    marcher: lecteur.marcher,
+    /** La taille du modèle, et sa vitesse de marche par seconde, dans la même unité. 0 : il ne marche pas. */
+    hauteur: 2 * place.haut,
+    allure: bloc.suites.marche ? (bloc.foulee * IMAGES_PAR_SECONDE) / bloc.suites.marche.nombre : 0,
     /** Le modèle remplit la toile, posé en bas. « marge » : la part laissée libre de chaque côté. */
     dessiner: (secondes: number, tour: number, marge: number) => {
       const utile = 1 - 2 * marge;

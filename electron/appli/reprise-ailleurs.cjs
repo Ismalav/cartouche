@@ -12,7 +12,7 @@ const session = require("../lib/session.cjs");
 const { Souci } = require("../lib/util.cjs");
 const { demanderChemin } = require("./dialogues.cjs");
 const { pousser } = require("./etat.cjs");
-const { jeu, jeux } = require("./jeux.cjs");
+const { jeu, jeuxConnus } = require("./jeux.cjs");
 const { ficheDeRun } = require("./parties.cjs");
 
 const VIDE = { langue: "en", sauvegardes: [], pokemon: [] };
@@ -24,7 +24,7 @@ async function reconnaitre(fichiers) {
     ...VIDE,
     reconnaitre: fichiers.map(({ chemin }, i) => ({ id: String(i), chemin })),
   });
-  const miens = new Set(jeux().map(({ cle }) => cle));
+  const miens = new Set(jeuxConnus().map(({ cle }) => cle));
   return reconnues.flatMap(({ id, jeux: possibles, ...sauvegarde }) => {
     if (!possibles.length || !sauvegarde.dresseur) return [];
     const siens = possibles.filter((cle) => miens.has(cle));
@@ -33,7 +33,7 @@ async function reconnaitre(fichiers) {
   });
 }
 
-const chercher = () => reconnaitre(ailleurs.chercher(jeux()));
+const chercher = () => reconnaitre(ailleurs.chercher(jeuxConnus()));
 
 async function regarder(chemin) {
   const infos = fs.statSync(chemin, { throwIfNoEntry: false });

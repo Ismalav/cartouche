@@ -30,8 +30,10 @@ export function Sauvegardes({
   demander,
   statistiques,
   importer,
+  objets,
   arrivee,
 }: {
+  objets: (run: string) => void;
   statistiques: () => void;
   importer: () => void;
   /** La partie qui vient d'être importée. */
@@ -58,7 +60,7 @@ export function Sauvegardes({
           <button data-retour onClick={fermer}>
             {t("Retour")}
           </button>
-          <button onClick={importer}>{t("Importer une sauvegarde")}</button>
+          {!jeu.libre && <button onClick={importer}>{t("Importer une sauvegarde")}</button>}
         </div>
       </section>
     );
@@ -104,6 +106,9 @@ export function Sauvegardes({
             <button className="fort" data-start={t("Continuer")} onClick={() => agir("jouer", run.id)}>
               {t("Continuer")}
             </button>
+            {!!jeu.objetsEvenement.length && !run.strict && !run.ephemere && (
+              <button onClick={() => objets(run.id)}>{t("Objets d'événement")}</button>
+            )}
             {run.options && (
               <button
                 onClick={() =>
@@ -123,6 +128,13 @@ export function Sauvegardes({
                 {seed ? t`Seed : ${seed}` : t("Voir la seed")}
               </button>
             )}
+            <button
+              role="switch"
+              aria-checked={!!run.definitif}
+              onClick={() => agir("mortsDefinitives", run.id, !run.definitif)}
+            >
+              {run.definitif ? t("Morts définitives : oui") : t("Morts définitives : non")}
+            </button>
             {run.strict && <LeverStrict run={run.id} demander={demander} />}
             {run.options && run.options.portes !== "origine" && (
               <button
@@ -203,10 +215,14 @@ export function Sauvegardes({
         <button data-retour onClick={fermer}>
           {t("Retour")}
         </button>
-        <button data-y={t("Statistiques")} onClick={statistiques}>
-          {t("Statistiques")}
-        </button>
-        <button onClick={importer}>{t("Importer une sauvegarde")}</button>
+        {!jeu.libre && (
+          <>
+            <button data-y={t("Statistiques")} onClick={statistiques}>
+              {t("Statistiques")}
+            </button>
+            <button onClick={importer}>{t("Importer une sauvegarde")}</button>
+          </>
+        )}
       </div>
     </section>
   );

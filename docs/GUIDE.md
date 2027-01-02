@@ -6,9 +6,11 @@
 
 1. Open `Installer-Cartouche` and click Install. Windows may say "Windows protected your PC", because the app is not signed: click "More info", then "Run anyway".
 2. Launch Cartouche from the Desktop.
-3. Choose the folder where you keep your games, or drop it in the window. A single ROM works too. Cartouche then downloads the emulator you need (Azahar for 3DS, melonDS for DS, mGBA for GBA) and the UPR FVX randomizer from their official repositories. You only need Internet that one time.
+3. Choose the folder where you keep your games, or drop it in the window. A single ROM works too. Cartouche then downloads the emulator you need (Azahar for 3DS, melonDS for DS, mGBA for GBA, Game Boy and Game Boy Color) and the UPR FVX randomizer from their official repositories. You only need Internet that one time.
 
-You need a copy of a game you own: a `.gba` for GBA, a `.nds` for DS, a **decrypted** `.3ds`, `.cci` or `.cxi` for 3DS. Cartouche never modifies this file and does not provide any game.
+**On Linux (beta)**, use `Cartouche-….AppImage` instead of the first two steps: put the file wherever you like, allow running it as a program (right-click, "Properties"), then open it. On Wayland you need XWayland, which most systems include.
+
+You need a copy of a game you own: a `.gb` or `.gbc` for Game Boy and Game Boy Color, a `.gba` for GBA, a `.nds` for DS, a **decrypted** `.3ds`, `.cci` or `.cxi` for 3DS. Cartouche never modifies this file and does not provide any game.
 
 ## Your games folder
 
@@ -17,8 +19,36 @@ Cartouche searches the folder and all its subfolders. Your files are only read, 
 - New games in the folder are added when Cartouche starts and when you come back to its window, or with "Search now" in Options.
 - The most played game comes first. To arrange them yourself, drag an icon with the mouse. "Most played first", in Options, brings back the default order.
 - A game whose ROM is gone leaves the menu. It comes back with its runs when the ROM does, even from another place in the folder.
-- Game Boy and Switch games are sorted in their own tab, but can't be launched yet. Switch games are recognized by file name.
+- Gold, Silver and Crystal run on Game Boy Color, even if their file ends in `.gb`. Red, Blue and Yellow run on Game Boy.
+- Switch games are sorted in their own tab, but can't be launched. They are recognized by file name.
 - A game in an archive (zip, 7z, rar) must be extracted first.
+
+## ROM hacks and fangames (beta)
+
+This is in beta: not everything has been tested yet. Any problem? Tell us on Discord.
+
+A GBA, DS or 3DS ROM hack or fangame is added like any other game. Cartouche doesn't know what is inside, so it becomes a "free game", played as is. Only Boundless Black 2, Renegade Platinum, Blaze Black 2 Redux, Emerald Legacy, Inclement Emerald, SoulGold, Wishes of Tomorrow and Radical Red get everything else too: randomizer, tracker and bank. Their Pokémon can only go to games of the same hack.
+
+Every version of a hack stores its data elsewhere: the randomizer, tracker and bank only work with the known version. Any other version is added as a free game.
+
+| ROM hack | Known version |
+| --- | --- |
+| Boundless Black 2 | 1.0.9 FR (RC4) and 1.1.1 EN |
+| Emerald Legacy | 1.1.4 |
+| Inclement Emerald | 1.13 |
+| SoulGold | 1.2.1 |
+| Wishes of Tomorrow | 1.3.3 |
+| Radical Red | 4.1 |
+| Renegade Platinum, Blaze Black 2 Redux | one each, recognized when you add it |
+
+- It is named after its file and has its own place: the original and your saves are not touched.
+- Your games, save states, speed, screenshots, controls and picture settings work as usual. The randomizer, tracker, bank, achievements and save import don't work with it.
+- A DS or 3DS hack close enough to the original can still be randomized. It then takes that game's place, as long as the original is not in your list.
+- In a folder, Cartouche picks up games with "Pokémon" in their file name or title, and the ROM hacks listed below. For any other, add its file by hand.
+- A new version of the hack is another game to Cartouche. Keep the old ROM to finish your game.
+- A patch (`.ips`, `.ups`, `.bps`, `.xdelta`) must be applied to your ROM first. A PC fangame (`.exe`) has no ROM: it runs without Cartouche.
+
+**Recognized by name:** Blaze Black, Blaze Black 2 Redux, Bloody Platinum Redux, Boundless Black 2, Boundless Black 2 Definitiva, Boundless Black 2 Definitive Edition, Clover, Contemporary Emerald, Dark Realm, Dark Worship, Delta Emerald, Elite Redux, Emerald Crest, Emerald EX, Emerald Imperium, Emerald Kaizo, Emerald Legacy, Emerald Rogue, Emerald Seaglass, Exceeded, FireRed Multiplayer, FireRed Rocket Edition, Gen 3 Evolved, Glazed, Heart & Soul, Inclement Emerald, Lazarus, Light Platinum, Light Platinum DS, Moemon Emerald, Monomyth, Omega Red, Origin HeartGold, Quetzal, Radical Red, Renegade Platinum, Rouge Rogue, Run & Bun, Sacred Gold, SoulGold, Storm Silver, Super Dark Worship, Super Emerald, Super Mariomon, Team Rocket Edition, The Last Fire Red, Unbound, Unbound Battle Frontier, Volt White, Volt White 2 Redux, Wishes of Tomorrow. Boundless Black 2, Renegade Platinum, Blaze Black 2 Redux, Emerald Legacy, Inclement Emerald, SoulGold, Wishes of Tomorrow and Radical Red are tested. The others should work, but are not tested yet.
 
 ## Start a game
 
@@ -32,6 +62,8 @@ Next time, your last settings are already selected: just start, with new randomn
 **Shinies.** "Shiny rate" goes from the game's own rate to 1 in 2, and also applies to trainers' Pokémon. It is set when the run is created.
 
 **Stronger trainers.** "Always fully evolved", in Trainers, evolves all their Pokémon from level 20, 30, 40 or 50.
+
+**On Game Boy and Game Boy Color.** Presets and settings work, except for what did not exist yet, such as abilities. There is no IronMon, whose rules start with Ruby and Sapphire, and no tracker or bank.
 
 ## Continue a save from another emulator
 
@@ -55,10 +87,25 @@ In New game, "Share a code" copies a code you can send in a message. Your friend
 
 Pick the "Nuzlocke" preset, or turn on these options in "Run rules":
 
+- **Permanent deaths**: a Pokémon that faints stays down, even after healing. Cartouche sets its HP back to zero. A mistake? “Remove a death”, on the tracker, brings the last one back. If your whole team is dead, it stops touching anything and tells you. You can also change this in Saves, for a run you already started.
 - **Level caps**: Cartouche shows the level you must not go over before the next boss. It is the level of their strongest Pokémon in your run, even if you raised trainer levels. Once the boss is beaten, press Shift + F2 (or Select + D-pad up) to move to the next one. The game itself blocks nothing.
 - **Strict mode**: no going back.
 
+- **One catch per area** (DS games): only the first encounter in each area counts, caught or missed. Extra catches stay at 0 HP. With the Nuzlocke preset, it is on in a new run. To change it: Esc, "Nuzlocke and Soul Link".
+
 In Sun, Moon, Ultra Sun and Ultra Moon, the bosses are the Totem Pokémon, the Kahunas and the League.
+
+## Play a Soul Link (beta)
+
+This is in beta: not everything has been tested yet. Any problem? Tell us on Discord.
+
+Two to four players, each on their own PC. Pokémon caught in the same area are linked: if one faints, the others are lost.
+
+1. Start your game, then Esc, "Nuzlocke and Soul Link".
+2. One player picks "Create a room" and shares the code. The others type it, then "Join".
+3. Next to the game, you see where your friends are, their battles, their party and the linked Pokémon.
+
+Messages go through [ntfy.sh](https://ntfy.sh), encrypted with the room code. A Soul Link run can't receive Pokémon from the bank.
 
 ## Play IronMon
 
@@ -78,7 +125,7 @@ IronMon is a very hard challenge: almost everything is random, opponents are muc
 
 **Achievements.** The "Achievements" button on the home screen shows those of the chosen game and those that count all games. They unlock as you play, in normal and randomized games, and stay even if you delete the run. The first time, your play time and past runs count. A badge you already had unlocks when you open that game again; a League you already beat does not. In Options, "Achievements" removes the sound or turns them off. "Start over", at the bottom of the page, erases those of the game or of all games: after that, only new saves count.
 
-**Choose your starters.** In New game, "Detailed settings", "Starters and gifts", set Starters to "My choice". Pick up to three Pokémon among those that exist in the game, legendaries included. A slot left on "Random" gets a surprise Pokémon, never a legendary. The starters given later in X, Y, Omega Ruby and Alpha Sapphire are also random.
+**Choose your starters.** In New game, "Detailed settings", "Starters and gifts", set Starters to "My choice". Pick up to three Pokémon among those that exist in the game, legendaries included. A slot left on "Random" gets a surprise Pokémon, never a legendary; "Original" keeps the game's own starter. The starters given later in X, Y, Omega Ruby and Alpha Sapphire are also random.
 
 **Skip the intro.** Save in the game right before choosing your starter, then Esc and "Skip the intro". All your new attempts on this game will start there, with new randomness.
 
@@ -131,6 +178,8 @@ On the home screen, “Bank” shows the Pokémon from your games, team and boxe
 - For a Pokémon sent before 1.17.0, a shadow and the game's name show where it is.
 - **Search** finds a Pokémon in the bank and in all your games: name, type, move, ability, “shiny”.
 - **Import** and **Export** read and write `.pk3` to `.pk7` files, the same ones as PKHeX and PKForge. A Pokémon you already have, or traded away, cannot be imported.
+- **Link Cable** evolves Pokémon that evolve by trading, with nobody on the other side. A Pokémon sent from the bank also evolves, as in a real trade. An Everstone prevents it.
+- **Rare Candies** puts 10, 50 or 99 in the bag of a game.
 - **Release** removes it from the bank forever.
 - **C**, or pressing the right stick, plays its cry.
 
@@ -143,6 +192,28 @@ The bank stays even if you delete the run. The cry comes from your game. The Pok
 - An HM move may be forgotten when moving to a newer generation, as in the real games.
 - “Continue” then starts from your in-game save. Savestates made before sending or depositing can no longer be loaded: they would duplicate a Pokémon, or make one disappear.
 - Before sending or depositing, the save is copied to `copies/banque`, in Cartouche's data folder.
+
+### Events
+
+In the bank, **Events** offers the Pokémon Nintendo used to give away, from Ruby and Sapphire to Ultra Sun and Ultra Moon: more than 1,100, with their original moves, trainer and item.
+
+- Choose the generation, then search by name, move, year, “shiny”…
+- Confirm on a Pokémon: it goes to your bank. You can take it as many times as you like.
+- Then send it to a game of the same generation or newer. An Egg only goes to a game of its own generation.
+- A distribution released only in Japan or Korea keeps its trainer's name in that language.
+
+**Event items** puts the item given away back then in your bag, so you can catch the Pokémon in the game. While playing: Esc, **Event items**, then **Take**. The game resumes with the item in your bag. The same button is also in Saves.
+
+| Game | Item | Pokémon | Where to use it |
+| --- | --- | --- | --- |
+| Ruby, Sapphire | Eon Ticket | Latias or Latios | Lilycove harbor, after the League |
+| Emerald | Eon Ticket, Old Sea Map, Aurora Ticket, Mystic Ticket | Latias and Latios, Mew, Deoxys, Lugia and Ho-Oh | Lilycove harbor, after the League |
+| FireRed, LeafGreen | Aurora Ticket, Mystic Ticket | Deoxys, Lugia and Ho-Oh | Vermilion harbor, with the Tri-Pass |
+| Diamond, Pearl, Platinum | Member Card, Oak's Letter, Azure Flute | Darkrai, Shaymin, Arceus | Canalave City, Route 224, Spear Pillar, after the League |
+| Platinum | Secret Key | Rotom | Galactic building in Eterna City |
+| HeartGold, SoulSilver | Enigma Stone | Latios or Latias | Pewter Museum |
+| Black, White | Liberty Pass | Victini | Castelia City harbor |
+| Omega Ruby, Alpha Sapphire | Eon Ticket | Latias or Latios | Norman's Gym, in Petalburg City |
 
 ## Gifts
 
@@ -173,6 +244,18 @@ On the home screen, “Online” lets you trade Pokémon from your bank with ano
 
 F10 changes their layout: one large and one small, side by side, one above the other, or only one. F7 swaps them. On DS, click in the bottom screen to touch it. The GBA only has one screen.
 
+“Small inside big” puts the small screen in a corner of the big one.
+
+### One big screen for DS and GBA
+
+In Options, “DS games” then “One big screen”, or “GBA games” then “Wide picture”. The game is shown wide, and the music keeps its tempo when sped up. Cartouche downloads FullDex the first time (103 MB).
+
+- **Experience for the whole party**: everyone gains experience after each battle.
+- **Level capped by badges**, on GBA.
+- Both are off in IronMon.
+- A savestate only opens in the display it was made in. The in-game save works in both.
+- French Diamond and fan games keep two screens. This choice is not available on Linux yet.
+
 ## Choose the picture
 
 At first, the picture is the console's own. Each game has its own setting, in Options or mid-game: Esc, then "Settings".
@@ -188,7 +271,7 @@ Mid-game, "Apply picture" restarts the game right where you were, in a few secon
 
 ## Change the language
 
-Options, "Language". Automatic gives French if Windows is in French, English otherwise. The first time you start a save, the game asks for its own language; it can't be changed later in that save.
+Options, "Language". Automatic gives French if your system is in French, English otherwise. The first time you start a save, the game asks for its own language; it can't be changed later in that save.
 
 ## Rename
 
@@ -212,6 +295,48 @@ Options, "Theme": Purple Night, Console or Pixel. The round button at the top ri
 
 "Change colors" sets the main color, the background and its brightness. Each theme keeps its own. The IronMon tracker does not change.
 
+### Write your theme in CSS
+
+Options, “CSS themes”, then “My themes”. “New theme” opens an editor, and you see the result as you type.
+
+```css
+/**
+ * @name Cherry
+ * @author Your name
+ */
+:root {
+  --accent: #ff4d6d;
+  --fond: #1a0710;
+}
+body {
+  background: url("image.png") center / cover fixed;
+}
+```
+
+- A theme is a `.css` file. **Open the folder** shows where they are: put your pictures next to them.
+- **Import a theme** adds a friend's. Several themes can be on at once.
+- **Ctrl + Shift + T** turns all themes off, then back on: handy if a theme hides a button.
+- A theme can't load anything from the Internet.
+
+**An example.** The New Year theme is a complete theme, with Mareep, Flaaffy and Ampharos walking around, fireworks and box wallpapers. In 1.18, it is on by default. To get the previous look back: **Options**, **My themes**, then click **On**. “Edit” shows how it is made: change it, or copy a part of it. It takes its pictures from your games, with two addresses you can use too:
+
+| Address | Picture |
+| --- | --- |
+| `url("etat://pokemon/25")` | A Pokémon, by its national number |
+| `url("etat://pokemon/25-brillant")` | The same one, shiny |
+| `url("etat://boite/6")` | A PC box wallpaper, from 0 to 23 |
+
+You need at least one GBA, DS or 3DS game that knows this Pokémon. Otherwise, the spot stays empty.
+
+Two lines in `:root` bring the home screen to life:
+
+| Line | Effect |
+| --- | --- |
+| `--pokemon: 179 180 181-brillant;` | These Pokémon walk around at the bottom of the home screen, six at most |
+| `--feux: 1;` | Fireworks |
+
+They walk with any game from Sun to Ultra Moon. With another 3DS game, they move on the spot. Otherwise, it is their picture.
+
 ## Discord status
 
 When Discord is open, your friends see which game you are playing, the challenge and for how long. The names you type are never shown. Options, "Discord status" turns it off.
@@ -225,6 +350,8 @@ During a game: Esc, Settings, "Change keys", then "Apply controls". The game res
 ## Update
 
 When a new version is out, an "Update" banner appears. Cartouche closes, installs it and restarts. Your runs are not touched.
+
+On Linux, Cartouche replaces its AppImage, which keeps its name and place. If it is in a protected folder, the app tells you: download the new version yourself.
 
 ## In game
 
@@ -240,7 +367,7 @@ Esc pauses and opens the Cartouche menu over the game: saves, speed, new attempt
 | Next speed | F6 | Y |
 | Normal speed | Shift + F6 | D-pad left |
 | Screenshot | F8 | X |
-| Quick load | F9 | LB |
+| Reload the last save | F9 | LB |
 | Game menu | Esc | Start |
 | Restart the game (twice) | Shift + F9 | Press the right stick |
 | New attempt (twice) | Shift + F1 | D-pad right |
@@ -253,11 +380,11 @@ The table lists the buttons of an Xbox controller. In game, Esc then Settings sh
 
 All of these shortcuts can be changed, on keyboard and controller: click a key in Options, or in Settings during a game.
 
-**Speed**: in the Esc menu or with F6. x1 to x5 on 3DS and GBA. On DS, x1, x3 and x5, because melonDS only keeps two fast speeds. If your PC can't keep up, the game runs as fast as it can.
+**Speed**: in the Esc menu or with F6. x1 to x5 on 3DS, GBA and Game Boy. On DS, x1, x3 and x5, because melonDS only keeps two fast speeds. If your PC can't keep up, the game runs as fast as it can.
 
 **Windowed**: F11, or "Display" in Options. Cartouche remembers your choice, the window size and its position.
 
-**No sound?** A connected PlayStation controller often becomes the Windows sound output. Click the sound icon in the taskbar and pick your headset or speakers.
+**No sound?** A connected PlayStation controller often becomes the PC's sound output. Click the sound icon on your desktop and pick your headset or speakers.
 
 ## For your videos
 
@@ -268,11 +395,12 @@ All of these shortcuts can be changed, on keyboard and controller: click a key i
 
 ## If something goes wrong
 
-- **A bug or a crash?** After a crash, Cartouche puts a report, a text file, on your Desktop by itself. For any other bug, make one in Options, "Create a report". Send it on Discord. It contains your version, your hardware, your settings and the latest errors, but not your name, and nothing is sent automatically.
+- **A bug or a crash?** After a crash, Cartouche puts a report, a text file, on your Desktop by itself. For any other bug, make one in Options, "Create a report". Send it on Discord. It contains your version, your hardware, your settings, your latest games and the latest errors, but not your name, and nothing is sent automatically.
+- **The game froze but the sound keeps playing.** Cartouche tells you after 30 seconds. Press Esc, then load a save state, or pick "Restart the game" to go back to your last in-game save. A frozen game is never saved.
 - **I'm stuck because of a shuffled building.** Save in the game, quit, then in Saves choose "I'm stuck". Buildings go back to their place, and the rest of the run does not change.
 - **The ROM is refused.** The message says why: encrypted, incomplete or unknown game.
 - **The game picture is black or broken.** Update your graphics driver (Nvidia, AMD or Intel). If that doesn't help, set "Graphics card" to OpenGL in Options.
 - **The game is slow.** Set "Picture style" back to "Original".
 - **The disk is filling up.** A run takes about 500 MB (much less on DS and GBA). Lost or replaced IronMon runs are deleted as you go. For the others, delete the ones you no longer need in Saves, then "Free up space" in Options.
 
-Your saves are in `%LOCALAPPDATA%\Cartouche`. Uninstalling the app does not delete them.
+Your saves are in `%LOCALAPPDATA%\Cartouche` (Linux: `~/.local/share/Cartouche`). Uninstalling the app does not delete them.

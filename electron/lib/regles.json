@@ -101,6 +101,20 @@
     "À partir de 400 au total, interdits : Coloforce, Force Pure, Armurbaston, Coque Armure, Garde Magik."
    ]
   },
+  "sg": {
+   "standard": [
+    "La run est gagnée quand l'autre héros est battu, au Mont Argenté.",
+    "Tu peux changer l'heure du jeu pour un événement qui demande un jour précis.",
+    "Éclate-Roc peut servir plusieurs fois sur un rocher pour trouver un Pokémon, mais on ne garde pas les objets en plus.",
+    "Le Léviator rouge ne se bat qu'une fois."
+   ]
+  },
+  "wt": {
+   "standard": [
+    "La run est gagnée quand l'Oni est battu.",
+    "Les codes mystère et les Pokémon qu'ils donnent sont interdits."
+   ]
+  },
   "hgss": {
    "standard": [
     "La run est gagnée quand Red est battu, au Mont Argenté.",

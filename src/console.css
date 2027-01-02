@@ -99,7 +99,7 @@
   }
   kbd {
     background: var(--texte);
-    color: #fff;
+    color: var(--plan);
     border-radius: 99px;
   }
   footer {

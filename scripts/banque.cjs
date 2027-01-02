@@ -1,25 +1,25 @@
 // Compile l'outil qui lit les sauvegardes (dossier banque) vers electron/outil-banque.exe, ou
-// electron/outil-banque sur Mac, pour le processeur de ce Mac.
+// electron/outil-banque sur Mac (pour le processeur de ce Mac) et sous Linux.
 // Il faut le SDK .NET 10, rangé dans .dotnet ou installé. Usage : node scripts/banque.cjs
 const { execFileSync } = require("child_process");
 const fs = require("fs");
 const path = require("path");
 
+const { programme } = require("../electron/lib/plateforme/index.cjs");
+
 const racine = path.join(__dirname, "..");
-const mac = process.platform === "darwin";
-const local = path.join(racine, ".dotnet", mac ? "dotnet" : "dotnet.exe");
+const local = path.join(racine, ".dotnet", programme.outil("dotnet"));
 const sortie = path.join(racine, "banque", "sortie");
-const nom = mac ? "outil-banque" : "outil-banque.exe";
+const nom = programme.outil("outil-banque");
 const copie = path.join(racine, "electron", nom);
-// Sans précision, le projet vise Windows.
-const cible = mac ? ["-r", `osx-${process.arch}`] : [];
+const cible = { darwin: `osx-${process.arch}`, linux: "linux-x64" }[process.platform] ?? "win-x64";
 /** À sa première utilisation, .NET ajouterait sinon un certificat pour les sites web au trousseau. */
 const DISCRET = { DOTNET_CLI_TELEMETRY_OPTOUT: "1", DOTNET_GENERATE_ASPNET_CERTIFICATE: "false" };
 
 execFileSync(
   fs.existsSync(local) ? local : "dotnet",
   [
-    ...["publish", path.join(racine, "banque"), "-c", "Release", ...cible],
+    ...["publish", path.join(racine, "banque"), "-c", "Release", "-r", cible],
     ...["-o", sortie, "--nologo", "-v", "quiet"],
   ],
   { stdio: "inherit", env: { ...process.env, ...DISCRET } },

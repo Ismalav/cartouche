@@ -1,0 +1,10 @@
+/* Tout le style de l'appli est dans une couche : les thèmes CSS des joueurs, hors couche, passent devant. */
+@import "../electron/trophees.css" layer(cartouche);
+@import "./styles.css" layer(cartouche);
+@import "./nuit.css" layer(cartouche);
+@import "./console.css" layer(cartouche);
+@import "./pixel.css" layer(cartouche);
+@import "./tracker.css" layer(cartouche);
+@import "./banque/banque.css" layer(cartouche);
+@import "./enligne/enligne.css" layer(cartouche);
+@import "./enligne/scene.css" layer(cartouche);

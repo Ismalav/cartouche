@@ -13,11 +13,11 @@ const { t } = require("../lib/langue.cjs");
 const { reglesDe: reglesJeu } = require("../lib/familles.cjs");
 const { lire, Souci } = require("../lib/util.cjs");
 const { reglages, langueVoulue } = require("./reglages.cjs");
-const { jeux } = require("./jeux.cjs");
+const { jeuxConnus } = require("./jeux.cjs");
 
 /** Prochain boss et niveau à ne pas dépasser, pour les runs qui jouent avec des limites. */
 function limiteDe(run) {
-  if (!run.options?.limites || !run.niveaux?.length) return null;
+  if (!options.avecLimites(run.options, rom.famille(run.jeu)) || !run.niveaux?.length) return null;
   const rang = run.boss ?? 0;
   const liste = BOSS[rom.famille(run.jeu)];
   const boss = liste[rang];
@@ -35,9 +35,10 @@ function reglesDe(run) {
   const rang = ["standard", "ultimate", "kaizo", "survie"].indexOf(run.options?.ironmon);
   if (rang < 0) return null;
   const famille = rom.famille(run.jeu);
+  const duJeu = (niveau) => REGLES.jeux[famille]?.[niveau] ?? REGLES.jeux[reglesJeu(famille)][niveau] ?? [];
   const regles = ["standard", "ultimate", "kaizo", "survie"].slice(0, rang + 1).map((niveau) => ({
     nom: options.IRONMON[niveau],
-    regles: [...REGLES[niveau], ...(REGLES.jeux[reglesJeu(famille)][niveau] ?? [])].map((x) => t(x)),
+    regles: [...REGLES[niveau], ...duJeu(niveau)].map((x) => t(x)),
   }));
   return regles.reverse();
 }
@@ -88,7 +89,7 @@ function tirageDe(choix) {
  * 7, qui les connaît tous.
  */
 async function especes(cle) {
-  const presents = jeux().filter((j) => fs.existsSync(j.chemin));
+  const presents = jeuxConnus().filter((j) => fs.existsSync(j.chemin));
   const reference = cle
     ? presents.find((jeu) => jeu.cle === cle)
     : (presents.find((x) => ["sm", "usum"].includes(rom.famille(x.cle))) ?? presents[0]);
@@ -119,7 +120,7 @@ const soinsDe = (run) =>
         faits: run.soins ?? 0,
         max: 10 + (run.soinPlus ? 1 : 0) + (run.soinLigue ? 7 : 0),
         plus: !!run.soinPlus,
-        ligue: rom.famille(run.jeu) === "hgss" ? !!run.soinLigue : null,
+        ligue: reglesJeu(rom.famille(run.jeu)) === "hgss" ? !!run.soinLigue : null,
       }
     : null;
 

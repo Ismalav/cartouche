@@ -1,7 +1,7 @@
 // La fiche à côté du jeu. Sa disposition, ses couleurs et ses pages de détails suivent Ironmon-Tracker
 // (Besteon et ses contributeurs, licence MIT).
 import { useEffect, useState } from "react";
-import { chrono, type Etat, type Fiche } from "../pont";
+import { chrono, perdus, type Etat, type Fiche } from "../pont";
 import { type Page, type Regler } from "./commun";
 import { PageReglages, Roue } from "./PageReglages";
 import { MesFavoris, PageFavoris } from "./PageFavoris";
@@ -111,6 +111,11 @@ export function Tracker({ f: lue, etat, regler }: { f: Fiche | null; etat: Etat;
           {reglages.trackerEquipe && fiche.equipe.length > 1 && <MonEquipe fiche={fiche} />}
         </>
       )}
+      {perdus(etat.lien).map((x) => (
+        <p key={x.pid} className="cadre perdu">
+          {t`${x.nom} : lien mort, à mettre au PC`}
+        </p>
+      ))}
       {reglages.trackerTemps && (
         <p className="pied">
           <Chrono temps={session?.temps ?? 0} />

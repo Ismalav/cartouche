@@ -16,7 +16,7 @@ const dossierUser = (id) => path.join(dossier(id), "user");
 const dossierMod = (id, titre) => path.join(dossierUser(id), "load", "mods", titre);
 
 /** Un état d'Azahar, de melonDS ou de mGBA. */
-const ETATS = { "3ds": "cst", ds: "mln", gba: "mga" };
+const ETATS = { "3ds": "cst", ds: "mln", gba: "mga", gbc: "mga", gb: "mga" };
 const fichierEtat = (run, emplacement) =>
   path.join(
     dossierUser(run.id),
@@ -110,6 +110,18 @@ function emplacements(run) {
 const reprisePresente = (run) =>
   !!run.reprise && fs.existsSync(metaEtat(run.id, REPRISE)) && fs.existsSync(fichierEtat(run, REPRISE));
 
+/** Un état ne se relit que dans l'émulateur qui l'a fait. « moteur » absent : celui d'origine. */
+const estDuMoteur = (run, emplacement, moteur) =>
+  lireSansSouci(metaEtat(run.id, emplacement), null)?.moteur === moteur;
+
+/** L'emplacement de la dernière sauvegarde faite par le joueur dans Cartouche, ou null. */
+function derniereSauvegarde(run, moteur) {
+  const siennes = emplacements(run).filter(
+    (x) => x.n !== REPRISE && !x.depassee && estDuMoteur(run, x.n, moteur),
+  );
+  return siennes.toSorted((a, b) => b.date - a.date)[0]?.n ?? null;
+}
+
 /** Refuse tout état qui ne vient pas exactement de cette run et de ce mod. */
 function verifierEtat(run, emplacement) {
   const infos = lire(metaEtat(run.id, emplacement), null);
@@ -123,11 +135,17 @@ function verifierEtat(run, emplacement) {
   return infos;
 }
 
-function noterEtat(run, emplacement, png) {
+function noterEtat(run, emplacement, png, moteur) {
   fs.mkdirSync(dossierEtats(run.id), { recursive: true });
   if (png) fs.writeFileSync(imageEtat(run.id, emplacement), png);
   else fs.rmSync(imageEtat(run.id, emplacement), { force: true });
-  ecrire(metaEtat(run.id, emplacement), { run: run.id, mod: run.mod, date: Date.now(), temps: run.temps });
+  ecrire(metaEtat(run.id, emplacement), {
+    run: run.id,
+    mod: run.mod,
+    moteur,
+    date: Date.now(),
+    temps: run.temps,
+  });
 }
 
 /**
@@ -281,6 +299,8 @@ module.exports = {
   estIronmon,
   emplacements,
   reprisePresente,
+  estDuMoteur,
+  derniereSauvegarde,
   verifierEtat,
   noterEtat,
   nomPropre,

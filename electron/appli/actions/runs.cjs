@@ -57,6 +57,7 @@ module.exports = {
     renommer,
     supprimerRun,
     garder: (id, oui) => runs.modifier(id, { gardee: !!oui }),
+    mortsDefinitives: (id, oui) => runs.modifier(id, { definitif: !!oui }),
     leverStrict: (id) => runs.modifier(id, { strict: false, strictLeve: true }),
     oublierDepart: (cle) => relance.oublierDepart(jeu(cle).cle),
     renommerEtat: (id, n, nom) => runs.renommerEtat(runs.obtenir(id), n, nom),

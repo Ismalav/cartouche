@@ -10,6 +10,7 @@ const { limiteDe, optionsDe, phraseLimite, reglesDe } = require("./defi.cjs");
 const { envoyerFiche, pousser } = require("./etat.cjs");
 const { tourFiche } = require("./fiche.cjs");
 const { jeu } = require("./jeux.cjs");
+const lien = require("./lien.cjs");
 const { avecRapport } = require("./rapport.cjs");
 const { reglages } = require("./reglages.cjs");
 const { montrerStatut } = require("./statut-discord.cjs");
@@ -27,8 +28,10 @@ session.ev.on("maj", () => {
   pousser();
   if (!courante?.pret || annonce === courante.pid) return;
   annonce = courante.pid;
-  tourFiche(courante.pid);
+  lien.ouvrir(courante.run);
   const joue = runs.obtenir(courante.run);
+  // La mémoire d'un jeu libre n'est pas rangée comme celle d'un jeu connu : la lire donnerait n'importe quoi.
+  if (!rom.estLibre(joue.jeu)) tourFiche(courante.pid);
   if (reglesDe(joue))
     setTimeout(() => {
       if (session.courante()?.pid === courante.pid)
@@ -39,7 +42,10 @@ session.ev.on("maj", () => {
       if (oui)
         setTimeout(() => {
           if (session.courante()?.pid === courante.pid)
-            direEnJeu("Le son sort sur ta manette. Choisis ton casque ou tes enceintes dans Windows.", 6000);
+            direEnJeu(
+              "Le son sort sur ta manette. Choisis ton casque ou tes enceintes dans les réglages de son.",
+              6000,
+            );
         }, 5500);
     });
   const limite = limiteDe(runs.obtenir(courante.run));
@@ -48,6 +54,16 @@ session.ev.on("maj", () => {
       if (session.courante()?.pid === courante.pid) direEnJeu(phraseLimite(limite));
     }, 3000);
 });
+
+/** L'image ne bouge plus mais la musique continue : sans ce message, le joueur ne sait pas s'en sortir. */
+session.ev.on("fige", (aUneSauvegarde) =>
+  direEnJeu(
+    aUneSauvegarde
+      ? "Le jeu s'est figé. Échap, puis charge ta sauvegarde ou redémarre le jeu."
+      : "Le jeu s'est figé. Échap, puis redémarre le jeu.",
+    15_000,
+  ),
+);
 
 session.ev.on("souci", (x) => {
   dire(x, "erreur");
@@ -69,6 +85,7 @@ function effacerPerdue(id) {
 
 session.ev.on("fin", (erreur, id, rendu) => {
   arreterVeille();
+  lien.fermer();
   montrerStatut();
   // « enchaine » : le jeu va rouvrir tout de suite, ou la run suivante s'en charge.
   if (!erreur && !commun.enchaine) effacerPerdue(id);

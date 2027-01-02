@@ -33,6 +33,12 @@ function java(args, calme) {
   });
 }
 
+/**
+ * Java reçoit ses arguments dans l'encodage Windows d'Europe de l'Ouest. Un « é » écrit par un Mac, en deux
+ * caractères, n'y entre pas : ces arguments-là voyagent codés, et OutilCartouche les décode.
+ */
+const pourJava = (arg) => (/[^\u0000-\u00ff]/.test(arg) ? `utf8:${encodeURIComponent(arg)}` : arg);
+
 const lancer = (calme, ...args) =>
   java(
     [
@@ -41,7 +47,7 @@ const lancer = (calme, ...args) =>
       "-cp",
       [jarOutil(), path.join(outils.fvx.dossier(), "UPR-FVX.jar")].join(path.delimiter),
       "OutilCartouche",
-      ...args,
+      ...args.map(pourJava),
     ],
     calme,
   );
@@ -59,10 +65,18 @@ const REFUS = {
 
 async function verifier(rom) {
   const resultat = await outil("verifier", rom);
+  const refus = champ(resultat.out, "ERREUR");
   if (!champ(resultat.out, "NOM"))
-    throw new Souci(
-      REFUS[champ(resultat.out, "ERREUR")] ||
-        "Le randomizer n'arrive pas à lire la ROM. L'extraction est peut-être incomplète.",
+    throw Object.assign(
+      new Souci(
+        REFUS[refus] || "Le randomizer n'arrive pas à lire la ROM. L'extraction est peut-être incomplète.",
+      ),
+      // Un hack trop différent fait aussi planter FVX. Un manque de mémoire ne dit rien de la ROM.
+      {
+        inconnu:
+          refus === "UNSUPPORTED_ROM" ||
+          (!refus && /^Exception in thread/m.test(resultat.err) && !/OutOfMemory/.test(resultat.err)),
+      },
     );
   return { nomFvx: champ(resultat.out, "NOM"), intacte: champ(resultat.out, "INTACTE") === "true" };
 }
@@ -88,15 +102,15 @@ const nouvelleSeed = () => crypto.randomBytes(6).readUIntBE(0, 6);
 
 /**
  * Randomise vers `dossierMod` : des fichiers qui remplacent ceux du jeu pour la 3DS, une ROM entière
- * (jeu.nds, jeu.gba) pour la DS et la GBA. La ROM d'origine est seulement lue. Rend le plus haut niveau
+ * (jeu.nds, jeu.gba, jeu.gbc, jeu.gb) pour les autres consoles. La ROM d'origine est seulement lue. Rend le plus haut niveau
  * de chaque boss.
  */
 async function randomiser({ rom, titre, famille, options, seed, dossierRun, dossierMod, calme = false }) {
   const args = traduire(options, famille);
   const reglages = path.join(dossierRun, "reglages.rnqs");
 
-  // Une ROM entière sur DS et GBA, un dossier de fichiers changés sur 3DS.
-  const ext = { ds: ".nds", gba: ".gba" }[consoleDe(famille)];
+  // Une ROM entière ailleurs, un dossier de fichiers changés sur 3DS.
+  const ext = { ds: ".nds", gba: ".gba", gbc: ".gbc", gb: ".gb" }[consoleDe(famille)];
   const sortie = path.join(dossierRun, "sortie" + (ext ?? ""));
   const resultat = await outil("reglages", reglages, ...args.fvx);
   if (resultat.code || !champ(resultat.out, "REGLAGES"))
@@ -167,14 +181,31 @@ async function visuels(jeu, dossier) {
   fs.writeFileSync(path.join(dossier, `${jeu.cle}.fait`), "");
 }
 
+const fichesEnCours = new Map();
+
 /** Fiche des Pokémon du jeu d'origine : pour les parties normales, une seule par jeu. */
 async function ficheOrigine(rom, famille, sortie) {
   // Une fiche d'avant les succès n'a pas l'équipe des derniers boss.
-  if (!fs.existsSync(sortie) || !fs.readFileSync(sortie, "utf8").includes('"finales":')) {
-    fs.mkdirSync(path.dirname(sortie), { recursive: true });
-    await outil("fiche", rom, famille, sortie, boss.demandeFinales(famille));
-  }
+  // Un hack a plusieurs éditions : une ROM remplacée depuis demande une nouvelle fiche.
+  const aJour = fs.existsSync(sortie) && fs.statSync(sortie).mtimeMs >= fs.statSync(rom).ctimeMs;
+  if (aJour && fs.readFileSync(sortie, "utf8").includes('"finales":')) return true;
+  // La fiche, les favoris et la banque peuvent la demander en même temps.
+  if (!fichesEnCours.has(sortie))
+    fichesEnCours.set(
+      sortie,
+      ecrireFiche(rom, famille, sortie).finally(() => fichesEnCours.delete(sortie)),
+    );
+  await fichesEnCours.get(sortie);
   return fs.existsSync(sortie);
+}
+
+/** Écrite à côté puis renommée : personne ne lit une fiche à moitié faite. */
+async function ecrireFiche(rom, famille, sortie) {
+  const brouillon = `${sortie}.tmp`;
+  fs.mkdirSync(path.dirname(sortie), { recursive: true });
+  const { code, err } = await outil("fiche", rom, famille, brouillon, boss.demandeFinales(famille));
+  if (code === 0 && fs.existsSync(brouillon)) fs.renameSync(brouillon, sortie);
+  else console.error("Fiche du jeu :", err);
 }
 
 /**
@@ -189,4 +220,4 @@ async function lieux(rom, famille, sortie) {
   return lire(sortie, []);
 }
 
-module.exports = { ficheOrigine, lieux, visuels, verifier, randomiser, nouvelleSeed };
+module.exports = { pourJava, ficheOrigine, lieux, visuels, verifier, randomiser, nouvelleSeed };

@@ -29,7 +29,7 @@ export function Accueil({
     ["sauvegardes", t("Sauvegardes"), true, () => aller("sauvegardes")],
     ["banque", t("Banque"), true, () => aller("banque")],
     ["enligne", t("En ligne"), true, () => aller("enligne")],
-    ...(etat.reglages.succes === "non"
+    ...(etat.reglages.succes === "non" || jeu.libre
       ? []
       : [["succes", t("Succès"), true, () => aller("succes")] as [string, string, boolean, () => void]]),
     ["options", t("Options"), true, () => aller("options")],

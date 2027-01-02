@@ -1,5 +1,5 @@
 -- Écrit dans la run par Cartouche (mgba.cjs), qui remplace PORT et JETON, puis lancé par mGBA avec le jeu.
--- Il répond à six demandes de Cartouche, une par ligne : « numéro demande arguments ». Rien n'est écrit dans la mémoire du jeu.
+-- Il répond aux demandes de Cartouche, une par ligne : « numéro demande arguments ».
 local cartouche = socket.connect("127.0.0.1", PORT)
 local reste = ""
 
@@ -12,6 +12,12 @@ local demandes = {
   lire = function(x)
     local place, taille = x:match("^(%d+) (%d+)$")
     return hexa(emu:readRange(tonumber(place), tonumber(taille)))
+  end,
+  -- Pour les PV d'un Pokémon mort pour de bon et les objets d'événement.
+  ecrire = function(x)
+    local place, valeur = x:match("^(%d+) (%d+)$")
+    emu:write16(tonumber(place), tonumber(valeur))
+    return "true"
   end,
   -- 31 : tout ce que mGBA sait garder. 30 : pareil, sans l'image. La sauvegarde du jeu revient avec l'état.
   sauver = function(x) return tostring(emu:saveStateFile(x, 31)) end,

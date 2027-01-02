@@ -11,8 +11,7 @@ const { emballer } = req("../electron/lib/colis.cjs");
 const { notice } = req("../electron/lib/pokedex.cjs");
 const { wav, pcm8, differencesGba } = req("../electron/lib/cris/onde.cjs");
 
-const { programme } = req("../electron/lib/plateforme/index.cjs");
-const outil = path.join(import.meta.dirname, "../electron", programme.outil("outil-banque"));
+const { outil } = banque;
 /** Un Draco fabriqué pour les essais, au format des jeux GBA. */
 const DRACO =
   "k6WnSjkwCt/O3ejdof8AAAAAAgLD5+HV4NXqAAT0AACUAA0AKrUIAAAAAAAhAC0AoAA5ACMoHg8AFAAAAAAAAAAAAAAAEIUhWbHrDgAAAAA=";
@@ -50,6 +49,18 @@ describe("Banque : envoyer vers un jeu", () => {
     expect(page.refusDeRecevoir({ options: { ironmon: "kaizo" } })).toMatch(/IronMon/);
     expect(page.refusDeRecevoir({ options: {}, strict: true })).toMatch(/strict/);
     expect(page.refusDeRecevoir({ options: null })).toBe(null);
+  });
+  it("protège les runs en Soul Link, tant que le salon n'est pas quitté", () => {
+    const dossier = path.join(base, "runs", "liee");
+    fs.mkdirSync(dossier, { recursive: true });
+    const noter = (lien: object) =>
+      fs.writeFileSync(path.join(dossier, "soullink.json"), JSON.stringify(lien));
+    noter({ code: "ABC" });
+    expect(page.refusDeRecevoir({ id: "liee", options: {} })).toMatch(/Soul Link/);
+    noter({ code: "ABC", quitte: true });
+    expect(page.refusDeRecevoir({ id: "liee", options: {} })).toBe(null);
+    noter({ code: null });
+    expect(page.refusDeRecevoir({ id: "liee", options: {} })).toBe(null);
   });
   it("refuse une run inconnue", async () => {
     await expect(envoyer("absente", 0, 0)).rejects.toThrow(/n'existe plus/);

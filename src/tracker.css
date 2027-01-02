@@ -480,6 +480,189 @@
     color: var(--texte);
   }
 
+  &.panneau-lien {
+    height: 100%;
+
+    > .cadre {
+      padding: 0.15em 0.6em;
+    }
+  }
+  .camps-lien {
+    display: grid;
+    grid-template-columns: repeat(var(--camps), minmax(0, 1fr));
+    gap: 0.5em;
+    padding: 0 0.7em;
+    color: var(--doux);
+    font-size: 0.9em;
+  }
+  &.panneau-lien {
+    position: relative;
+  }
+  &.plusieurs .lien-t > div {
+    height: 3.4em;
+  }
+  &.plusieurs .lien-t .lie {
+    display: grid;
+    justify-items: center;
+    text-align: center;
+    font-size: 0.8em;
+  }
+  &.plusieurs .lien-t .absent {
+    font-size: 0.7em;
+  }
+  &.plusieurs .nom-lie {
+    max-width: 100%;
+    white-space: nowrap;
+  }
+  &.plusieurs .camps-lien {
+    text-align: center;
+  }
+  .camps-lien span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .serre .equipe-ami .modele {
+    width: 2.2em;
+    height: 2.2em;
+  }
+  .compagnon p,
+  .iv p {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.6em;
+    white-space: nowrap;
+  }
+  .compagnon p > span,
+  .iv p > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .compagnon .date {
+    color: var(--moyen);
+  }
+  .equipe-ami {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 0.3em;
+    text-align: center;
+
+    > span {
+      display: grid;
+      justify-items: center;
+    }
+    .modele {
+      width: 2.6em;
+      height: 2.6em;
+    }
+    .modele img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+    .dessin {
+      image-rendering: pixelated;
+    }
+    .ko {
+      opacity: 0.4;
+      filter: grayscale(1);
+    }
+    small {
+      font-size: 0.8em;
+      line-height: 1.2;
+    }
+    i {
+      display: block;
+      width: 100%;
+      height: 0.3em;
+      background: var(--page);
+    }
+    i > i {
+      background: var(--plus);
+    }
+    i > .moyen {
+      background: var(--moyen);
+    }
+    i > .bas {
+      background: var(--moins);
+    }
+  }
+  .iv {
+    position: absolute;
+    inset: auto 0 0;
+    z-index: 1;
+
+    > div {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      text-align: center;
+    }
+    div > span {
+      display: grid;
+    }
+    small {
+      color: var(--doux);
+      font-size: 0.8em;
+    }
+    .parfait b {
+      color: var(--plus);
+    }
+    .faible b {
+      color: var(--moins);
+    }
+  }
+  .tete-lien,
+  .lien-t p {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 0.6em;
+  }
+  .tete-lien span,
+  .lien-t p span,
+  .absent {
+    color: var(--doux);
+  }
+  .lien-t p span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .lien-t p b {
+    flex: none;
+    color: var(--moins);
+  }
+  .lien-t > div {
+    display: grid;
+    grid-template-columns: repeat(var(--camps), minmax(0, 1fr));
+    align-items: center;
+    gap: 0.5em;
+    height: 2.7em;
+  }
+  .lien-t .lie {
+    gap: 0.3em;
+    min-width: 0;
+    line-height: 1.1;
+  }
+  .lien-t .lie .modele {
+    width: 2.6em;
+    height: 2.6em;
+  }
+  .nom-lie {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .lien-t.r0 {
+    border-color: var(--moins);
+  }
+  .perdu {
+    padding: 0.2em 0.6em;
+    color: var(--moins);
+    font-weight: 700;
+  }
+
   .page-t {
     display: flex;
     flex-direction: column;

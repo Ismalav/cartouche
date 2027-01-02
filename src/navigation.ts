@@ -11,7 +11,7 @@ import {
   type Touches,
 } from "../electron/lib/touches.cjs";
 import { t } from "../electron/lib/langue.cjs";
-import type { ManetteXbox } from "./pont";
+import type { ManetteLue } from "./pont";
 type Sens = "haut" | "bas" | "gauche" | "droite";
 
 const couche = (): ParentNode =>
@@ -21,9 +21,11 @@ const couche = (): ParentNode =>
   document;
 
 const cibles = () =>
-  [...couche().querySelectorAll<HTMLElement>("button:not(:disabled), input, select, [data-parcours]")].filter(
-    (e) => e.getClientRects().length > 0 && !e.closest("[inert], [data-hors-parcours]"),
-  );
+  [
+    ...couche().querySelectorAll<HTMLElement>(
+      "button:not(:disabled), input, select, textarea, [data-parcours]",
+    ),
+  ].filter((e) => e.getClientRects().length > 0 && !e.closest("[inert], [data-hors-parcours]"));
 
 export function premier() {
   const l = cibles();
@@ -245,6 +247,7 @@ export function brancherNavigation(options: {
   servie: (oui: boolean) => void;
   surEntree: (genre: "clavier" | "manette" | "souris") => void;
   basculerSon: () => void;
+  couperThemes: () => void;
 }) {
   sonner = options.basculerSon;
   addEventListener("keydown", (evenement) => {
@@ -253,6 +256,11 @@ export function brancherNavigation(options: {
       evenement.preventDefault();
       return options.basculerSon();
     }
+    if (evenement.ctrlKey && evenement.shiftKey && evenement.code === "KeyT") {
+      evenement.preventDefault();
+      return options.couperThemes();
+    }
+    if (evenement.target instanceof HTMLTextAreaElement && evenement.key !== "Escape") return;
     if (
       evenement.key === "Enter" &&
       evenement.target instanceof HTMLInputElement &&
@@ -322,18 +330,22 @@ export function brancherNavigation(options: {
       options.tenir(appuis);
     }
   };
-  let xbox: ManetteXbox | null = null;
+  const lues: Record<"xbox" | "autre", ManetteLue | null> = { xbox: null, autre: null };
   let utilisee = false;
   /**
-   * Les manettes Xbox viennent de Windows, les autres du navigateur. S'il y en a plusieurs, celle qui
-   * sert l'emporte.
+   * Les manettes Xbox viennent de Windows, les autres de SDL. Le navigateur ne sert que si SDL n'en voit
+   * aucune. S'il y en a plusieurs, celle qui sert l'emporte.
    */
   const choisir = () => {
-    const branchees = navigator
+    const { xbox, autre } = lues;
+    const duNavigateur = navigator
       .getGamepads()
       .filter((x) => x?.connected && x.mapping === "standard" && !(xbox && /xinput/i.test(x.id)))
       .map((x) => ({ id: x!.id, boutons: x!.buttons.map((y) => y.pressed), axes: x!.axes }));
-    const toutes = xbox ? [{ id: "Xbox", ...xbox }, ...branchees] : branchees;
+    const toutes = [
+      ...(xbox ? [{ id: "Xbox", ...xbox }] : []),
+      ...(autre ? [{ id: "Manette", ...autre }] : duNavigateur),
+    ];
     return (
       toutes.find((x) => x.boutons.includes(true)) ??
       toutes.find((x) => x.id === present) ??
@@ -421,8 +433,8 @@ export function brancherNavigation(options: {
     );
   };
   addEventListener("gamepadconnected", lire);
-  window.cartouche.surManette((lue) => {
-    xbox = lue;
+  window.cartouche.surManette((genre, lue) => {
+    lues[genre] = lue;
     // Lue à chaque changement : un appui bref ne tombe pas entre deux regards de la boucle.
     lire();
   });

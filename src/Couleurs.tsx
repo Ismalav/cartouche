@@ -4,13 +4,16 @@ import { t } from "../electron/lib/langue.cjs";
 import { Curseur } from "./Curseur";
 import { agir, type Etat, type Reglages } from "./pont";
 
+const feuille = document.createElement("style");
+
 /** Pose les couleurs du joueur sur la page. Le thème garde les siennes s'il n'a rien changé. */
 export function peindre(theme: Reglages["theme"], couleurs: Reglages["couleurs"]) {
-  const { style } = document.documentElement;
-  [...style].filter((nom) => nom.startsWith("--")).forEach((nom) => style.removeProperty(nom));
-  Object.entries(palette(theme, couleurs) ?? {}).forEach(([nom, valeur]) =>
-    style.setProperty(`--${nom}`, valeur),
+  const variables = Object.entries(palette(theme, couleurs) ?? {}).map(
+    ([nom, valeur]) => `--${nom}:${valeur}`,
   );
+  feuille.textContent = `:root{${variables.join(";")}}`;
+  // Avant les thèmes CSS du joueur, qui ont le dernier mot.
+  if (!feuille.isConnected) document.head.append(feuille);
 }
 
 function Nuances({

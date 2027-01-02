@@ -1,7 +1,7 @@
 // Lancé à part : liste les cartes graphiques dans l'ordre de Vulkan, celui qu'utilise Azahar. Si un
 // pilote plante, l'appli n'est pas touchée.
 const koffi = require("koffi");
-const vk = koffi.load("vulkan-1.dll");
+const vk = koffi.load(process.platform === "linux" ? "libvulkan.so.1" : "vulkan-1.dll");
 const creer = vk.func("int32_t __stdcall vkCreateInstance(void* ci, void* a, _Out_ void** i)");
 const lister = vk.func("int32_t __stdcall vkEnumeratePhysicalDevices(void* i, _Inout_ uint32_t* n, void* t)");
 const props = vk.func("void __stdcall vkGetPhysicalDeviceProperties(void* c, void* p)");

@@ -6,6 +6,7 @@ const { compter, t } = require("../lib/langue.cjs");
 const runs = require("../lib/runs.cjs");
 const session = require("../lib/session.cjs");
 const { optionsDe } = require("./defi.cjs");
+const rom = require("../lib/rom.cjs");
 const { jeu } = require("./jeux.cjs");
 const { reglages } = require("./reglages.cjs");
 
@@ -23,16 +24,19 @@ function debutDe(pid) {
 
 function defiDe(run) {
   const options = optionsDe(run);
-  if (!options) return "Vanilla";
+  if (!options) return rom.estLibre(run.jeu) ? t("Jeu libre") : "Vanilla";
   const niveau = IRONMON[options.ironmon];
   return `${niveau ? `IronMon ${niveau}` : t("Randomisé")}, ${compter(run.morts ?? 0, "mort")}`;
 }
+
+/** Un jeu libre porte le nom de son fichier, écrit par le joueur : il reste chez lui. */
+const nomPublic = (cle) => (rom.estLibre(cle) ? t("ROM hack") : t(jeu(cle).nom));
 
 function statut() {
   const courante = session.courante();
   const run = courante && runs.obtenir(courante.run);
   return {
-    details: run ? t(jeu(run.jeu).nom) : t("Dans les menus"),
+    details: run ? nomPublic(run.jeu) : t("Dans les menus"),
     ...(run && { state: defiDe(run) }),
     timestamps: { start: debutDe(courante?.pid ?? null) },
     assets: { large_image: IMAGE, large_text: "Cartouche" },

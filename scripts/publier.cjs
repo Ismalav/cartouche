@@ -30,6 +30,8 @@ if (genre === "envoyer") {
       "create",
       "v" + version.version,
       path.join(sortie, `Installer-Cartouche-${version.version}.exe`),
+      // Fabriquée à part, sous Linux : npm run dist:linux.
+      ...[path.join(sortie, `Cartouche-${version.version}.AppImage`)].filter((f) => fs.existsSync(f)),
       "--repo",
       DEPOT,
       "--title",

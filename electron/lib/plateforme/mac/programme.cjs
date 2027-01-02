@@ -65,6 +65,8 @@ module.exports = {
   exe: (nom) => path.join(`${APPLICATIONS[nom] ?? nom}.app`, "Contents", "MacOS", nom),
   /** Un outil compilé avec Cartouche. */
   outil: (nom) => nom,
+  /** melonDS cherche ses données à côté de son application, pas à l'intérieur. */
+  portable: () => "portable",
   /**
    * melonDS plante parfois en se fermant : il compile du code pour la DS, et Qt fait de même, sur le même
    * fil, pour ses expressions régulières. Sans la compilation de Qt, le plantage disparaît.
@@ -75,7 +77,7 @@ module.exports = {
   /** Le plein écran de macOS mettrait le jeu dans un bureau à part. L'agent retire déjà la bordure. */
   pleinEcranMgba: 0,
   pleinEcranAzahar: false,
-  ouvert: async (exe) => (await executer("/usr/bin/pgrep", ["-x", path.basename(exe)])).bon,
+  ouvert: async (fichier) => (await executer("/usr/bin/pgrep", ["-x", path.basename(fichier)])).bon,
   lancer,
   arreter,
   forcer,

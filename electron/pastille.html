@@ -78,7 +78,7 @@
   <script>
     const q = new URLSearchParams(location.search);
     const rang = q.get("rang");
-    t.querySelector("b").textContent = q.get("texte");
+    t.querySelector("b").textContent = q.get("message");
     t.querySelector("small").textContent = q.get("titre");
     t.className = q.get("theme") + (rang ? ` rang rang-${rang}` : "");
     for (const nom of ["fond", "texte", "accent"])

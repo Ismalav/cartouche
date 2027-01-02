@@ -49,7 +49,9 @@ export type Suite = { debut: number; nombre: number };
 export type Geste = "sortie" | "cri";
 
 type Entete = {
-  suites: { attente: Suite } & Partial<Record<Geste, Suite>>;
+  suites: { attente: Suite; marche?: Suite } & Partial<Record<Geste, Suite>>;
+  /** Ce qu'un cycle de marche fait parcourir, en unités du modèle. */
+  foulee: number;
   nombreOs: number;
   peau: Tableau;
   monde: Tableau | null;
@@ -66,6 +68,7 @@ export function lireBloc(bloc: ArrayBuffer) {
   const octets = ({ debut, nombre }: Tableau) => new Uint8Array(bloc, base + debut, nombre);
   return {
     suites: entete.suites,
+    foulee: entete.foulee,
     nombreOs: entete.nombreOs,
     peau: reels(entete.peau),
     monde: entete.monde && reels(entete.monde),

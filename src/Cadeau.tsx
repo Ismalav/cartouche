@@ -7,7 +7,13 @@ import { Dialogue } from "./Dossier";
 import { agir } from "./pont";
 import { son } from "./sons";
 
-export type CadeauOffert = { version: string; pris: boolean; histoire: string; pokemon: Pokemon | null };
+export type CadeauOffert = {
+  cle: string;
+  version: string;
+  pris: boolean;
+  histoire: string;
+  pokemon: Pokemon | null;
+};
 
 /** Le cadeau de chaque version, et de quoi le ranger dans la banque. */
 export function useCadeaux() {
@@ -19,8 +25,8 @@ export function useCadeaux() {
   useEffect(() => {
     lire();
   }, []);
-  const recuperer = async (version: string) => {
-    await agir("recupererCadeau", version);
+  const recuperer = async (cle: string) => {
+    await agir("recupererCadeau", cle);
     son("valide");
     await lire();
   };
@@ -62,9 +68,9 @@ export function FenetreCadeaux({ fermer }: { fermer: () => void }) {
   const { offerts, reste, recuperer } = useCadeaux();
   // Un cadeau qu'on vient de prendre reste affiché jusqu'à la fermeture.
   const [repris, setRepris] = useState<string[]>([]);
-  const prendre = (version: string) => {
-    setRepris([...repris, version]);
-    recuperer(version);
+  const prendre = (cle: string) => {
+    setRepris([...repris, cle]);
+    recuperer(cle);
   };
   return (
     <Dialogue fermer={fermer}>
@@ -73,9 +79,9 @@ export function FenetreCadeaux({ fermer }: { fermer: () => void }) {
           <h2>{t("Un cadeau t'attend")}</h2>
           <div className="nouveautes">
             {offerts
-              .filter(({ version, pris }) => !pris || repris.includes(version))
+              .filter(({ cle, pris }) => !pris || repris.includes(cle))
               .map((cadeau) => (
-                <Cadeau key={cadeau.version} cadeau={cadeau} recuperer={() => prendre(cadeau.version)} />
+                <Cadeau key={cadeau.cle} cadeau={cadeau} recuperer={() => prendre(cadeau.cle)} />
               ))}
           </div>
           <div className="barre">

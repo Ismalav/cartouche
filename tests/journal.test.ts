@@ -21,4 +21,18 @@ describe("Rapport de bug", () => {
     expect(finDe(fichier, 2)).toBe("trois\nqua");
     expect(finDe(path.join(base, "absent.txt"))).toBe("");
   });
+  it("compte les erreurs d'Azahar, sans celles que nos lectures provoquent", () => {
+    const { erreursDe } = req("../electron/lib/journal.cjs");
+    const fichier = path.join(base, "erreurs.txt");
+    const lignes = [
+      "[1.2] A <Info> rien",
+      "[2.0] B <Error> disque",
+      "[3.0] C <Critical> carte",
+      "[9.6] B <Error> disque",
+    ];
+    fs.writeFileSync(fichier, [...lignes, "[10.0] RPC <Error> No target process selected, x"].join("\n"));
+    expect(erreursDe(fichier)).toBe(
+      "1 fois, dernière à 3 s : C <Critical> carte\n2 fois, dernière à 10 s : B <Error> disque",
+    );
+  });
 });

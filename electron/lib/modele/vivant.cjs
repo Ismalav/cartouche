@@ -35,6 +35,17 @@ function mouvement(os, poses, rigide) {
   return matrices;
 }
 
+/** La longueur d'un pas complet : ce que le pied le plus ample parcourt au sol, aller et retour. */
+function foulee(os, [pose]) {
+  const monde = Array.from({ length: nombreImages(pose) }, (_, image) => squelette(os, pose, image));
+  const suivis = os.map((_, i) => {
+    const [hauteurs, avances] = [10, 11].map((k) => monde.map((matrices) => matrices[i][k]));
+    return { bas: Math.min(...hauteurs), ample: Math.max(...avances) - Math.min(...avances) };
+  });
+  const sommet = Math.max(...suivis.map(({ bas }) => bas));
+  return 2 * Math.max(...suivis.filter(({ bas }) => bas < sommet * 0.12).map(({ ample }) => ample), 0);
+}
+
 /** Où commence chaque mouvement, une fois tous mis bout à bout. */
 function placerSuites(mouvements) {
   let debut = 0;
@@ -98,6 +109,7 @@ function vivant({ lu, pose, gestes, textures }) {
   }
   const entete = {
     suites: placerSuites(mouvements),
+    foulee: gestes.marche ? foulee(lu.os, gestes.marche) : 0,
     nombreOs: lu.os.length,
     peau: ranger(mouvement(lu.os, poses, false)),
     monde: visibles.some((p) => p.subs.some((sub) => sub.rigide))

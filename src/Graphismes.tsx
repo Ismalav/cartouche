@@ -1,6 +1,7 @@
 // L'image d'un jeu : trois styles tout prêts, ou chaque réglage à la main.
 import { agir, type Graphismes, type Jeu } from "./pont";
 import { t } from "../electron/lib/langue.cjs";
+import { unSeulEcran } from "../electron/lib/plan.cjs";
 import { Choix } from "./Choix";
 
 const STYLES: Record<string, Graphismes> = {
@@ -42,7 +43,7 @@ export function ReglagesImage({ jeu, rendusDs }: { jeu: Jeu; rendusDs: string[] 
   const graphismes = jeu.graphismes;
   const regler = (choix: Partial<Graphismes>) => agir("reglerGraphismes", jeu.cle, choix);
   const style = Object.keys(STYLES).find((k) => memeImage(STYLES[k], graphismes)) ?? "";
-  const gba = jeu.console === "gba";
+  const unEcran = unSeulEcran(jeu.console);
   // Le rendu logiciel de melonDS n'a qu'une résolution, celle de la console.
   const logiciel = jeu.console === "ds" && dessinDe(graphismes) === "logiciel";
   return (
@@ -61,7 +62,7 @@ export function ReglagesImage({ jeu, rendusDs }: { jeu: Jeu; rendusDs: string[] 
           changer={(v) => regler({ dessin: v })}
         />
       )}
-      {!gba && !logiciel && (
+      {!unEcran && !logiciel && (
         <>
           <Choix
             nom={t("Style de l'image")}
@@ -84,7 +85,7 @@ export function ReglagesImage({ jeu, rendusDs }: { jeu: Jeu; rendusDs: string[] 
       <Choix
         nom={t("Lissage")}
         valeur={graphismes.filtre}
-        choix={(LISSAGES[jeu.console] ?? LISSAGES["3ds"])()}
+        choix={(LISSAGES[unEcran ? "gba" : jeu.console] ?? LISSAGES["3ds"])()}
         changer={(v) => regler({ filtre: v })}
       />
       {jeu.console === "3ds" && (

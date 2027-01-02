@@ -3,6 +3,7 @@ import { sonSucces } from "./sons";
 import { useState } from "react";
 import { agir, pluriel, quand, type Etat, type Jeu, type Nouveaute, type Question } from "./pont";
 import { t } from "../electron/lib/langue.cjs";
+import { unSeulEcran } from "../electron/lib/plan.cjs";
 import { Choix } from "./Choix";
 import { Curseur } from "./Curseur";
 import { ReglagesImage } from "./Graphismes";
@@ -18,6 +19,7 @@ export function OptionsPage({
   regler,
   touches,
   couleurs,
+  themes,
   dossier,
   relire,
 }: {
@@ -28,6 +30,7 @@ export function OptionsPage({
   regler: (k: any, v: any) => void;
   touches: () => void;
   couleurs: () => void;
+  themes: () => void;
   dossier: () => void;
   relire: () => void;
 }) {
@@ -54,6 +57,12 @@ export function OptionsPage({
           <strong>{t("Couleurs")}</strong>
         </div>
         <button onClick={couleurs}>{t("Changer les couleurs")}</button>
+      </div>
+      <div className="ligne">
+        <div>
+          <strong>{t("Thèmes CSS")}</strong>
+        </div>
+        <button onClick={themes}>{t("Mes thèmes")}</button>
       </div>
       <Choix
         nom={t("Affichage")}
@@ -98,17 +107,70 @@ export function OptionsPage({
           if (valeur === "son") sonSucces("or");
         }}
       />
-      {!etat.jeux.every((j) => j.console === "gba") && (
+      {!etat.jeux.every((j) => unSeulEcran(j.console)) && (
         <Choix
           nom={t("Écrans du jeu")}
           valeur={reglages.disposition}
           choix={[
             ["large", t("Grand et petit")],
+            ["incruste", t("Petit dans le grand")],
             ["cote", t("Côte à côte")],
             ["hybride", jeu?.console === "ds" ? t("L'un sur l'autre") : t("Hybride")],
             ["unique", t("Un seul")],
           ]}
           changer={(v) => regler("disposition", v)}
+        />
+      )}
+      {etat.fulldex && etat.jeux.some((j) => j.console === "ds") && (
+        <Choix
+          nom={t("Jeux DS")}
+          aide={
+            reglages.affichageDs === "large" ? t("Avec FullDex. Musique normale en accéléré.") : undefined
+          }
+          valeur={reglages.affichageDs}
+          choix={[
+            ["ecrans", t("Deux écrans")],
+            ["large", t("Un grand écran")],
+          ]}
+          changer={(v) => regler("affichageDs", v)}
+        />
+      )}
+      {etat.fulldex && etat.jeux.some((j) => j.console === "gba") && (
+        <Choix
+          nom={t("Jeux GBA")}
+          aide={
+            reglages.affichageGba === "large" ? t("Avec FullDex. Musique normale en accéléré.") : undefined
+          }
+          valeur={reglages.affichageGba}
+          choix={[
+            ["origine", t("Image d'origine")],
+            ["large", t("Image large")],
+          ]}
+          changer={(v) => regler("affichageGba", v)}
+        />
+      )}
+      {etat.fulldex && (reglages.affichageDs === "large" || reglages.affichageGba === "large") && (
+        <Choix
+          nom={t("Expérience pour toute l'équipe")}
+          aide={t("Avec FullDex. Sauf en IronMon.")}
+          valeur={reglages.multiExp}
+          choix={[
+            [true, t("Oui")],
+            [false, t("Non")],
+          ]}
+          changer={(v) => regler("multiExp", v)}
+        />
+      )}
+      {etat.fulldex && reglages.affichageGba === "large" && (
+        <Choix
+          nom={t("Niveau limité par les badges")}
+          aide={t("Jeux GBA, avec FullDex. Sauf en IronMon.")}
+          valeur={reglages.niveauLimite}
+          choix={[
+            [true, t("Oui")],
+            [false, t("Non")],
+          ]}
+          changer={(v) => regler("niveauLimite", v)}
         />
       )}
       <Choix
@@ -204,7 +266,7 @@ export function OptionsPage({
             nom={t("Arrière-plan")}
             valeur={jeu.choixFond === "image" && !jeu.illustration ? "auto" : jeu.choixFond}
             choix={[
-              ["auto", t("Légendaire en 3D")],
+              ["auto", jeu.libre ? t("Automatique") : t("Légendaire en 3D")],
               ...(jeu.illustration ? [["image", t("Illustration 2D")] as [string, string]] : []),
               ["partie", t("Dernière partie")],
               ["perso", t("Mon image")],

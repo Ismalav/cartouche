@@ -1,6 +1,7 @@
 // Règles du catalogue d'options, partagées par le moteur et par l'interface. Aucune dépendance à Node ici.
 // Un identifiant sans « moteur » est le nom exact du réglage dans la classe Settings d'UPR FVX.
-// « pour » : familles de jeux concernées (familles.cjs). Sans « pour », l'option existe partout.
+// « pour » : familles de jeux concernées (familles.cjs). Sans « pour », l'option existe partout, sauf
+// dans les familles et les générations de « sans ».
 const { categories, prereglages, conflits: CONFLITS } = require("./catalogue.json");
 const { prereglages: officiels } = require("./ironmon.json");
 const { dernierPokemon, generation, reglesDe } = require("./familles.cjs");
@@ -15,12 +16,13 @@ const PREREGLAGES = Object.fromEntries(
 
 /**
  * Les quatre niveaux d'IronMon, avec les réglages officiels de chaque jeu. Ultra-Soleil et Ultra-Lune
- * suivent ceux de Soleil et Lune.
+ * suivent ceux de Soleil et Lune. IronMon commence à la génération 3.
  */
 const IRONMON = { standard: "Standard", ultimate: "Ultimate", kaizo: "Kaizo", survie: "Survival" };
 
 const reglesIronmon = (famille) => {
   const officiel = officiels[reglesDe(famille)];
+  if (!officiel) return [];
   return Object.keys(IRONMON).map((niveau) => ({
     id: `ironmon-${niveau}`,
     niveau,
@@ -29,7 +31,12 @@ const reglesIronmon = (famille) => {
   }));
 };
 
-const existe = (o, famille) => !o.pour || o.pour.includes(famille);
+const existe = (o, famille) =>
+  (!o.pour || o.pour.includes(famille)) &&
+  !o.sans?.some((exclue) => exclue === famille || exclue === generation(famille));
+
+/** Un préréglage les active partout, même dans un jeu qui a déjà les siennes et ne les propose pas. */
+const avecLimites = (options, famille) => !!options?.limites && existe(parId.get("limites"), famille);
 
 /**
  * Catégories et options d'un jeu. Un choix peut porter un second nom pour les jeux d'avant Alola, qui
@@ -72,6 +79,10 @@ const completer = (choisies) =>
     ]),
   );
 
+/** Les règles IronMon changent toute la run : un préréglage ne les impose pas à un jeu qui n'en a pas. */
+const sansAbsentes = (choisies, famille) =>
+  existe(parId.get("ironmon"), famille) ? choisies : { ...choisies, ironmon: DEFAUTS.ironmon };
+
 /**
  * Une option ne compte que si elle existe dans ce jeu, si celle dont elle dépend est active (« si ») et
  * si rien ne la contredit (« sauf »).
@@ -100,18 +111,20 @@ const conflits = (o, famille) => [
     : []),
 ];
 
-/** Les numéros des starters choisis par le joueur, 0 pour une place au hasard. */
+/** Les numéros des starters choisis par le joueur : 0 pour une place au hasard, -1 pour celui d'origine. */
 const startersChoisis = (choisies, famille) =>
   TOUTES.filter((o) => o.moteur === "starter" && active(o, choisies, famille)).map((o) => choisies[o.id]);
 
 module.exports = {
   IRONMON,
   reglesIronmon,
+  sansAbsentes,
   TOUTES,
   DEFAUTS,
   PREREGLAGES,
   defaut,
   pourJeu,
+  avecLimites,
   permis,
   completer,
   active,

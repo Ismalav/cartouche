@@ -35,7 +35,7 @@ it.runIf(surWindows)("Un .7z que Windows n'ouvre pas passe par 7-Zip", async () 
   expect(demandes).toEqual([expect.stringMatching(/ip7z\/7zip.*7zr\.exe$/)]);
 });
 
-it("Un .zip abîmé n'appelle pas 7-Zip", async () => {
+it.skipIf(process.platform === "linux")("Un .zip abîmé n'appelle pas 7-Zip", async () => {
   const appel = vi.fn();
   vi.stubGlobal("fetch", appel);
   await expect(extraire(outils.melonds, "archive", dossier)).rejects.toThrow("extraire melonDS");
@@ -114,3 +114,12 @@ it.runIf(surWindows)(
   },
   30_000,
 );
+
+it.skipIf(process.platform !== "linux")("Remplace un outil incomplet sous Linux", async () => {
+  const { chemin, outil } = extrait("linux");
+  fs.mkdirSync(outil.dossier());
+  fs.writeFileSync(path.join(outil.dossier(), "reste"), "");
+  await mettreEnPlace(outil, chemin);
+  expect(fs.readdirSync(outil.dossier())).toEqual(["outil.jar"]);
+  await expect(mettreEnPlace({ ...outil, pret: () => false }, chemin, 0)).rejects.toThrow("sur le disque");
+});

@@ -58,12 +58,20 @@ function cheminLibre(dossier, nom, extension) {
   }
 }
 
-/** « place » null : toute la boîte. */
-function exporter(dossier, boite, place) {
+/** Les places à exporter ; « place » null : toute la boîte. */
+function exportables(boite, place) {
   const places = page.vue().boites[boite]?.places ?? [];
-  const octets = banque.boites()[boite]?.places ?? [];
-  const choisies = place === null ? [...places.keys()] : [place];
-  const presentes = choisies.filter((i) => places[i]);
+  const choisies = (place === null ? [...places.keys()] : [place]).filter((i) => places[i]);
+  // Les autres logiciels liraient de travers un Pokémon de hack.
+  const permises = choisies.filter((i) => !places[i].monde);
+  if (choisies.length && !permises.length) throw new Souci("Un Pokémon d'un jeu modifié ne s'exporte pas.");
+  return permises;
+}
+
+function exporter(dossier, boite, place) {
+  const { places } = page.vue().boites[boite] ?? {};
+  const octets = banque.boites()[boite]?.places;
+  const presentes = exportables(boite, place);
   for (const i of presentes)
     fs.writeFileSync(
       cheminLibre(dossier, nomDeFichier(places[i]), `pk${octets[i].generation}`),
@@ -73,6 +81,8 @@ function exporter(dossier, boite, place) {
 }
 
 async function choisirPuisExporter(boite, place) {
+  // Refuse avant de faire choisir un dossier pour rien.
+  exportables(boite, place);
   const dossier = await demanderChemin({
     title: t("Où ranger les fichiers .pk ?"),
     properties: ["openDirectory", "createDirectory"],

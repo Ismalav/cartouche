@@ -1,4 +1,4 @@
-// Pilote de mGBA, l'émulateur GBA. Un petit script (mgba.lua), lancé avec le jeu, répond à Cartouche :
+// Pilote de mGBA, l'émulateur GBA, Game Boy Color et Game Boy. Un petit script (mgba.lua), lancé avec le jeu, répond à Cartouche :
 // lire la mémoire, sauver, charger, prendre une image.
 // La pause et la vitesse passent par ses raccourcis clavier. Réglages relevés dans son code (version
 // 0.11.0) : src/platform/qt et src/core/config.c.
@@ -11,17 +11,20 @@ const runs = require("./runs.cjs");
 const { fenetre, processus, programme, volume } = require("./plateforme/index.cjs");
 const cadre = require("./cadre.cjs");
 const touches = require("./touches.cjs");
-const memoire = require("./memoire-gba.cjs");
+const memoireGba = require("./memoire-gba.cjs");
+const memoireGb = require("./memoire-gb.cjs");
+const { consoleDe } = require("./rom.cjs");
 const { suivreNom } = require("./melon.cjs");
 const { png } = require("./rendu.cjs");
 const { attendre } = require("./util.cjs");
+const { estGameBoy } = require("./familles.cjs");
 
-/** Raccourcis de mGBA sur F13 à F17, absentes des claviers. */
-const PAUSE = fenetre.F(13);
-const RAPIDE = fenetre.F(14);
-const PLUS = fenetre.F(15);
-const MOINS = fenetre.F(16);
-const BARRE = fenetre.F(17);
+/** Raccourcis de mGBA sur des touches que seul Cartouche peut envoyer. */
+const [PAUSE, , NOM_PAUSE] = fenetre.reservee(13);
+const [RAPIDE, , NOM_RAPIDE] = fenetre.reservee(14);
+const [PLUS, , NOM_PLUS] = fenetre.reservee(15);
+const [MOINS, , NOM_MOINS] = fenetre.reservee(16);
+const [BARRE, , NOM_BARRE] = fenetre.reservee(17);
 
 /** Les raccourcis d'origine de mGBA gêneraient les touches du jeu et ceux de Cartouche. */
 const SANS_TOUCHE = [
@@ -43,7 +46,7 @@ const SANS_TOUCHE = [
   ...Array.from({ length: 10 }, (_, i) => [`quickLoad.${i}`, `quickSave.${i}`]).flat(),
 ];
 
-const GBA = ["A", "B", "L", "R", "Start", "Select", "Up", "Down", "Left", "Right"];
+const BOUTONS = ["A", "B", "L", "R", "Start", "Select", "Up", "Down", "Left", "Right"];
 
 const EFFETS = { xbrz: "xbr-lv3", mmpx: "mmpx" };
 
@@ -85,6 +88,12 @@ const ini = (r) =>
  */
 function reglages({ touches: choix, filtre = "aucun" }, dossier) {
   const { clavier } = touches.completer(choix);
+  const commandes = Object.fromEntries(
+    touches.DS.filter((x) => BOUTONS.includes(x.nom)).map((x) => [
+      `key${x.nom}`,
+      fenetre.toucheQt(clavier[x.clavier]),
+    ]),
+  );
   const dans = (d) => path.join(dossier, d).replaceAll("\\", "/");
   return {
     "ports.qt": {
@@ -104,6 +113,13 @@ function reglages({ touches: choix, filtre = "aucun" }, dossier) {
       autoload: 0,
       autosave: 0,
       useBios: 0,
+      // Or et Argent marchent sur les deux consoles : sans ça, mGBA prendrait la vieille Game Boy.
+      useCgbColors: 1,
+      "gb.model": "DMG",
+      "sgb.model": "DMG",
+      "cgb.model": "CGB",
+      "cgb.hybridModel": "CGB",
+      "cgb.sgbModel": "CGB",
       skipBios: 1,
       lockAspectRatio: 1,
       lockIntegerScaling: 0,
@@ -121,12 +137,8 @@ function reglages({ touches: choix, filtre = "aucun" }, dossier) {
       patchPath: dans("mgba"),
       cheatsPath: dans("mgba"),
     },
-    "gba.input.QT_K": Object.fromEntries(
-      touches.DS.filter((x) => GBA.includes(x.nom)).map((x) => [
-        `key${x.nom}`,
-        fenetre.toucheQt(clavier[x.clavier]),
-      ]),
-    ),
+    "gba.input.QT_K": commandes,
+    "gb.input.QT_K": commandes,
   };
 }
 
@@ -134,11 +146,11 @@ const raccourcis = (script) => ({
   autorunSettings: { 0: scriptAuto(script) },
   shortcutKey: {
     ...Object.fromEntries(SANS_TOUCHE.map((k) => [k, ""])),
-    pause: "F13",
-    fastForward: "F14",
-    fastForwardUp: "F15",
-    fastForwardDown: "F16",
-    hideMenu: "F17",
+    pause: NOM_PAUSE,
+    fastForward: NOM_RAPIDE,
+    fastForwardUp: NOM_PLUS,
+    fastForwardDown: NOM_MOINS,
+    hideMenu: NOM_BARRE,
   },
 });
 
@@ -247,11 +259,10 @@ const juste = (moi) =>
 
 const chemin = (moi, nom) => path.join(runs.dossierUser(moi.run.id), "mgba", nom);
 
-module.exports = {
+const pilote = {
   nom: "mGBA",
-  console: "gba",
   vitesses: [1, 2, 3, 4, 5],
-  exe: programme.exe("mGBA"),
+  exe: outils.mgba.temoin,
   dossier: () => outils.mgba.dossier(),
   lien: "portable",
   reglages,
@@ -287,12 +298,14 @@ module.exports = {
     const { clavier } = touches.completer(choix.touches);
     return {
       tuyau,
-      carte: touches.DS.map((x) => (GBA.includes(x.nom) ? fenetre.versSysteme(clavier[x.clavier]) : null)),
+      carte: touches.DS.map((x) =>
+        BOUTONS.includes(x.nom) ? fenetre.versSysteme(clavier[x.clavier]) : null,
+      ),
       enfonces: 0,
     };
   },
   rom: (run, origine) => {
-    const f = path.join(runs.dossierMod(run.id, run.titre), "jeu.gba");
+    const f = path.join(runs.dossierMod(run.id, run.titre), `jeu.${consoleDe(run.jeu)}`);
     return fs.existsSync(f) ? f : origine;
   },
   args: (rom) => [rom],
@@ -380,10 +393,16 @@ module.exports = {
       fs.rm(path.join(runs.dossierUser(run.id), f), { force: true }, () => {});
   },
   async memoire(moi, famille) {
-    return memoire.creer(famille, moi.run.titre, async (a, taille) => {
+    const lire = async (a, taille) => {
       const reponse = await moi.tuyau.demander(`lire ${a} ${taille}`);
       if (reponse?.length !== taille * 2) throw new Error("Lecture impossible");
       return Buffer.from(reponse, "hex");
-    });
+    };
+    const ecrire = (a, octets) => moi.tuyau.demander(`ecrire ${a} ${octets.readUInt16LE()}`);
+    const { creer } = estGameBoy(famille) ? memoireGb : memoireGba;
+    return creer(famille, moi.run.titre, lire, ecrire);
   },
 };
+
+/** Le même émulateur sert trois consoles, qui n'ont pas la même taille d'image. */
+module.exports = { ...pilote, console: "gba", pour: (console) => ({ ...pilote, console }) };

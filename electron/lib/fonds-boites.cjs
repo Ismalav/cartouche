@@ -124,7 +124,7 @@ function dessinsDeLArchive(fichiers) {
     .map((carreaux, i) => dessinDs(carreaux, suite[nombre + i], fichiers[plans[0]]));
 }
 
-const ARCHIVES_DS = { nb: "a/1/1/6", nb2: "a/1/1/7" };
+const ARCHIVES_DS = { nb: "a/1/1/6", nb2: "a/1/1/7", bb2: "a/1/1/7", bz: "a/1/1/7" };
 
 function deDs(chemin, famille) {
   return ouvrirDs(chemin, (noms, lire) => {
@@ -289,4 +289,13 @@ function lister(cles) {
     .filter(({ fonds }) => fonds.length);
 }
 
-module.exports = { preparer, lister, imageDe, dessinsDeLArchive, semblables, couleurDuCadre };
+/** Le premier de ces jeux qui a ce fond : un thème le demande sans savoir quels jeux a le joueur. */
+async function trouver(jeux, numero) {
+  for (const jeu of jeux) {
+    await preparer([jeu]);
+    if (lireIndex(jeu.cle)?.[numero]) return imageDe(jeu.cle, numero);
+  }
+  return null;
+}
+
+module.exports = { preparer, lister, trouver, imageDe, dessinsDeLArchive, semblables, couleurDuCadre };

@@ -1,0 +1,62 @@
+# Fabrique l'AppImage et la joint à la version qui vient d'être publiée.
+name: Linux
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version à laquelle joindre l'AppImage (v1.18.0)
+permissions:
+  contents: write
+env:
+  FVX: https://github.com/upr-fvx/universal-pokemon-randomizer-fvx/releases/download/vFVX1.6.3/UPR_FVX-v1_6_3-Linux_x86.zip
+  FVX_SHA256: 2a84f84d68be25dab1584000ab68587c435b330ab2225ea18ffe330e4909587e
+jobs:
+  appimage:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 25
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: npm ci
+      - name: Outil Java
+        run: |
+          curl -fsSL "$FVX" -o "$RUNNER_TEMP/fvx.zip"
+          echo "$FVX_SHA256  $RUNNER_TEMP/fvx.zip" | sha256sum --check
+          unzip -q "$RUNNER_TEMP/fvx.zip" UPR-FVX.jar -d "$RUNNER_TEMP"
+          CARTOUCHE_JDK="$JAVA_HOME" node scripts/java.cjs "$RUNNER_TEMP/UPR-FVX.jar"
+      # Electron et les fenêtres du système demandent un écran.
+      - run: sudo apt-get update && sudo apt-get install -y xvfb libpulse0 libxtst6
+      - run: xvfb-run --auto-servernum npm run dist:linux
+      - name: L'appli s'ouvre
+        run: |
+          export CARTOUCHE_EXE="$(find release/linux-unpacked -maxdepth 1 -type f -iname 'cartouche*' -perm -u+x | head -1)"
+          xvfb-run --auto-servernum timeout 90 node scripts/essai-appli.cjs scripts/essai-ouverture.cjs release/ouverture.png
+        env:
+          CARTOUCHE_DATA_DIR: ${{ runner.temp }}/donnees
+          CARTOUCHE_MUET: 1
+          ELECTRON_DISABLE_SANDBOX: 1
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Ouverture
+          path: release/ouverture.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Cartouche-Linux
+          path: release/*.AppImage
+      - if: github.event_name == 'release' || inputs.version
+        run: gh release upload "$VERSION" release/*.AppImage
+        env:
+          VERSION: ${{ inputs.version || github.ref_name }}
+          GH_TOKEN: ${{ github.token }}

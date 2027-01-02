@@ -15,10 +15,11 @@ const { t } = require("../lib/langue.cjs");
 const { jeu } = require("./jeux.cjs");
 const { envoyerFiche, pousser } = require("./etat.cjs");
 const { direEnJeu } = require("./messages.cjs");
+const lien = require("./lien.cjs");
 const succes = require("./succes.cjs");
 const { soins } = require("./compteurs.cjs");
 const { reglesDe, limiteDe, phraseLimite } = require("./defi.cjs");
-const { bossBattus } = require("../lib/badges.cjs");
+const { bossBattus, confirmer } = require("../lib/badges.cjs");
 const { FINALES } = require("../lib/boss.cjs");
 const { finalesDuJournal } = require("../lib/succes.cjs");
 
@@ -120,7 +121,7 @@ async function lireFiche() {
     try {
       releve =
         generation(lue.famille) < 6
-          ? objets.deListe(donnees.donnees.objets, generation(lue.famille))
+          ? objets.deListe(donnees.donnees.objets, lue.famille)
           : objets.donnees(
               jeu(run.jeu).chemin,
               lue.famille,
@@ -140,9 +141,12 @@ async function lireFiche() {
     });
     // La fiche n'attend pas les noms de lieux.
     fvx
-      .lieux(jeu(run.jeu).chemin, lue.famille, path.join(chemins.commun, `cartes-${run.jeu}.json`))
+      .lieux(jeu(run.jeu).chemin, lue.famille, path.join(chemins.commun, `zones-${run.jeu}.json`))
       .then((noms) => (lue.noms = noms))
-      .catch((e) => console.error("Lieux :", e.message));
+      .catch((e) => {
+        lue.sansNoms = true;
+        console.error("Lieux :", e.message);
+      });
   }
   const enCours = lecture;
   if (!enCours?.donnees) return;
@@ -157,7 +161,7 @@ async function lireFiche() {
   } catch {}
   try {
     // Un combat efface une partie de cette mémoire sur certains jeux : on garde la dernière lecture.
-    if (equipe.length && !combat) enCours.badges = await enCours.lecteur.badges();
+    if (equipe.length && !combat) confirmer(enCours, await enCours.lecteur.badges());
   } catch {}
   let sauvage = false;
   try {
@@ -191,13 +195,15 @@ async function lireFiche() {
     (run.dresseurs ?? SOINS_COMPTES) >= SOINS_COMPTES
   )
     direEnJeu(soins(run.id, 1));
+  if (run.definitif && !run.finie) await garderMorts(instant, run.tombes ?? [], enCours);
   const tombes = suivi.tombes(instant, enCours.m, run.tombes ?? []);
+  lien.observer(run, instant, tombes, enCours, sauvage);
   if (tombes.length) {
     const total = (run.morts ?? 0) + tombes.length;
     const finie = suivi.fini(instant) && !!reglesDe(run);
     runs.modifier(run.id, {
       morts: total,
-      tombes: [...(run.tombes ?? []), ...tombes.map((p) => p.pid)],
+      tombes: [...(run.tombes ?? []), ...tombes.map(suivi.identite)],
       ...(finie ? { finie: true } : {}),
     });
     pousser();
@@ -211,6 +217,15 @@ async function lireFiche() {
         if (session.courante()?.pid === enCours.pid) session.ouvrirMenu().catch(() => {});
       }, 3500);
   }
+}
+
+/** Morts définitives : un Centre Pokémon ou un Rappel ne relève personne. */
+async function garderMorts(instant, morts, lue) {
+  const { aTerre, tousMorts } = suivi.releves(instant, morts);
+  for (const pokemon of aTerre) await lue.lecteur.mettreKo(pokemon);
+  if (tousMorts && !lue.prevenu)
+    direEnJeu("Toute ton équipe est morte. Prends d'autres Pokémon au PC.", 5000);
+  lue.prevenu = tousMorts;
 }
 
 /** Pour les statistiques : le Pokémon de tête et son niveau, notés seulement quand ils changent. */
@@ -233,4 +248,6 @@ async function tourFiche(pid) {
   if (!session.courante()) lecture = null;
 }
 
-module.exports = { marquer, noter, tourFiche };
+const enCombat = () => !!lecture?.vu?.combat;
+
+module.exports = { enCombat, marquer, noter, tourFiche };

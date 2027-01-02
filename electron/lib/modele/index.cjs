@@ -44,8 +44,11 @@ const lireGestes = (poseDe) =>
     }),
   );
 
+/** Les jeux d'Alola contiennent la marche de chaque Pokémon, sans jamais la montrer. */
+const MARCHE = { fichier: 6, rang: 2 };
+
 /** Le modèle, ses mouvements et ses textures, tels que le jeu les range. */
-function lireModele(rom, famille, { espece, forme = 0, femelle = false, brillant = false, gestes = false }) {
+function lireModele(rom, famille, { espece, forme = 0, femelle, brillant, gestes, marche }) {
   const archives = ARCHIVES[famille];
   if (!archives) return null;
   const garc = rom.garc(archives.garc);
@@ -71,7 +74,10 @@ function lireModele(rom, famille, { espece, forme = 0, femelle = false, brillant
     ? modele7(modele[0], [...paquet(modele[2]), ...paquet(modele[3])].map(programme7))
     : modele6(modele[0]);
   const poseDe = (numero) => (sept ? pose7(anim[numero]) : pose6(anim[0], numero));
-  return { lu, pose: poseDe(ATTENTE), gestes: gestes ? lireGestes(poseDe) : {}, textures };
+  const mouvements = gestes ? lireGestes(poseDe) : {};
+  const pas = marche && sept && pose7(lire(MARCHE.fichier, (p) => p[MARCHE.rang]?.length > 64)[MARCHE.rang]);
+  if (pas) mouvements.marche = [pas];
+  return { lu, pose: poseDe(ATTENTE), gestes: mouvements, textures };
 }
 
 /** Le modèle figé au début de son animation. */

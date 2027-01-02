@@ -1,7 +1,9 @@
 const { execFile, spawn } = require("child_process");
+const path = require("path");
 
-const ouvert = (exe) =>
-  new Promise((resoudre) =>
+function ouvert(fichier) {
+  const exe = path.basename(fichier);
+  return new Promise((resoudre) =>
     execFile(
       "tasklist",
       ["/FI", `IMAGENAME eq ${exe}`, "/NH", "/FO", "CSV"],
@@ -9,6 +11,7 @@ const ouvert = (exe) =>
       (e, out) => resoudre(String(out).toLowerCase().includes(exe.toLowerCase())),
     ),
   );
+}
 
 const arreter = (processus) => processus.kill();
 
@@ -16,6 +19,8 @@ module.exports = {
   exe: (nom) => `${nom}.exe`,
   /** Un outil compilé avec Cartouche. */
   outil: (nom) => `${nom}.exe`,
+  /** Là où melonDS cherche ses données : à côté de son programme. */
+  portable: (temoin) => path.join(path.dirname(temoin), "portable"),
   /** Ce que melonDS doit recevoir en plus au lancement. */
   envMelon: {},
   envMgba: {},

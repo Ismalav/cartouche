@@ -3,12 +3,15 @@ import { agir, type Etat, type Question } from "../pont";
 import { t } from "../../electron/lib/langue.cjs";
 import { premier } from "../navigation";
 import { court } from "../Vignette";
+import { Bonbons } from "./Bonbons";
 import { ToutesLesBoites } from "./Boites";
 import { ChoixDecor } from "./ChoixDecor";
 import { Chercher, type Lieu } from "./Chercher";
 import { couleurDe } from "./couleurs";
-import { avertissements, avertissementsDepot, refusDe } from "./envoi";
+import { avertissements, avertissementsDepot, refusDe, retourAuJeu } from "./envoi";
 import { Envoyer } from "./Envoyer";
+import { Evenements } from "./Evenements";
+import { ObjetsEvenement } from "./ObjetsEvenement";
 import { Etagere } from "./Etagere";
 import { Fiche } from "./Fiche";
 import { useGlisser } from "./glisser";
@@ -20,14 +23,19 @@ import { Rangement } from "./Rangement";
 import {
   annulerTransfert,
   appeler,
+  brancherCable,
   compte,
   decorer,
   deplacer,
   deposer,
+  donnerBonbons,
+  donnerObjet,
   envoyer,
   exporter,
   fondDe,
   importer,
+  recupererEvenement,
+  type Evenement,
   nommer,
   ouvrir,
   relacher,
@@ -56,17 +64,20 @@ const numeroDansLeJeu = (pages: Boite[], rang: number) =>
 
 export function PageBanque({
   etat,
+  objetsPour,
   fermer,
   demander,
 }: {
   etat: Etat;
+  /** Arrivée depuis les sauvegardes d'une partie : ses objets d'événement s'ouvrent tout de suite. */
+  objetsPour: string | null;
   fermer: () => void;
   demander: (q: Question) => void;
 }) {
   const [banque, setBanque] = useState<Banque | null>(null);
   const [lue, setLue] = useState(false);
   /** Le lieu affiché : une partie, ou null pour la banque. */
-  const [lieu, setLieu] = useState<string | null>(null);
+  const [lieu, setLieu] = useState<string | null>(objetsPour);
   const [numero, setNumero] = useState(0);
   const [choisie, setChoisie] = useState(0);
   const [survolee, setSurvolee] = useState<number | null>(null);
@@ -77,11 +88,15 @@ export function PageBanque({
   const [deploye, setDeploye] = useState<string | null>(null);
   /** Ce qui vient de se passer. « run » : la partie qui a reçu un Pokémon. */
   const [nouvelle, setNouvelle] = useState<{ texte: string; run?: string; annulable?: boolean } | null>(null);
-  const [fenetre, setFenetre] = useState<"boites" | "chercher" | "decor" | "envoyer" | null>(null);
+  const [fenetre, setFenetre] = useState<
+    "boites" | "chercher" | "decor" | "envoyer" | "bonbons" | "objets" | "evenements" | null
+  >(objetsPour ? "objets" : null);
   useEffect(() => {
     ouvrir().then((ouverte) => {
       setBanque(ouverte ?? null);
       setLue(true);
+      if (objetsPour && !ouverte?.parties.some(({ run }) => run === objetsPour))
+        setNouvelle({ texte: t("Sauvegarde d'abord une fois dans le menu du jeu.") });
     });
   }, [etat.langue]);
   useEffect(() => () => void agir("fermerBanque"), []);
@@ -155,6 +170,28 @@ export function PageBanque({
       faire: partir,
     });
   };
+  const montrerDon = (resultat: { texte: string; vue: Banque } | undefined) => {
+    if (!resultat) return;
+    setBanque(resultat.vue);
+    setNouvelle({ texte: resultat.texte, annulable: true });
+  };
+  const ajouterBonbons = async (nombre: number) => {
+    setFenetre(null);
+    montrerDon(await donnerBonbons(partie!.run, nombre));
+  };
+  const ajouterObjet = async (numero: number) => {
+    setFenetre(null);
+    montrerDon(await donnerObjet(partie!.run, numero));
+  };
+  const evoluerParCable = () =>
+    demander({
+      titre: t`Échanger ${appeler(pokemon!)} avec le câble link ?`,
+      texte: [t("Il évolue comme après un échange, et reste dans cette partie."), ...retourAuJeu(partie!)]
+        .filter(Boolean)
+        .join(" "),
+      oui: t("Échanger"),
+      faire: async () => montrerDon(await brancherCable(partie!.run, numeroDansLeJeu(boites, rang), choisie)),
+    });
   const annuler = async () => {
     setNouvelle(null);
     recevoir(await annulerTransfert());
@@ -225,7 +262,7 @@ export function PageBanque({
   /** Échap repose d'abord le Pokémon tenu, puis revient à la banque. */
   const revenir = () => {
     if (tenue) return setTenue(null);
-    if (partie) return aller(null);
+    if (partie && !objetsPour) return aller(null);
     fermer();
   };
 
@@ -241,6 +278,11 @@ export function PageBanque({
     if (typeof resultat !== "object") return;
     setBanque(resultat.vue);
     direCopies(resultat.copies);
+  };
+  const recuperer = async (evenement: Evenement) => {
+    const resultat = await recupererEvenement(evenement);
+    if (resultat) setBanque(resultat.vue);
+    return resultat?.texte;
   };
   const exporterFichier = async () => {
     const resultat = await exporter(rang, choisie);
@@ -273,6 +315,24 @@ export function PageBanque({
                   bloque={!compte(boite.places)}
                   faire={() => garder(rang, null)}
                 />
+                <Outil
+                  icone="echanger"
+                  nom={t("Câble link")}
+                  bloque={!pokemon || !!partie.refus}
+                  faire={evoluerParCable}
+                />
+                <Outil
+                  icone="bonbon"
+                  nom={t("Super Bonbons")}
+                  bloque={!!partie.refus}
+                  faire={() => setFenetre("bonbons")}
+                />
+                <Outil
+                  icone="cadeau"
+                  nom={t("Objets")}
+                  bloque={!!partie.refus}
+                  faire={() => setFenetre("objets")}
+                />
               </>
             ) : (
               <>
@@ -284,6 +344,7 @@ export function PageBanque({
                   bloque={!pokemon || !!tenue || !banque!.parties.length}
                   faire={() => setFenetre("envoyer")}
                 />
+                <Outil icone="cadeau" nom={t("Événements")} faire={() => setFenetre("evenements")} />
                 <Outil icone="importer" nom={t("Importer")} faire={importerFichiers} />
                 <Outil
                   icone="exporter"
@@ -411,6 +472,19 @@ export function PageBanque({
       )}
       {fenetre === "chercher" && (
         <Chercher banque={banque!} nomDe={nomDe} choisir={allerA} fermer={() => setFenetre(null)} />
+      )}
+      {fenetre === "evenements" && (
+        <Evenements
+          generation={banque!.parties[0]?.generation ?? 3}
+          recuperer={recuperer}
+          fermer={() => setFenetre(null)}
+        />
+      )}
+      {fenetre === "bonbons" && partie && (
+        <Bonbons partie={partie} donner={ajouterBonbons} fermer={() => setFenetre(null)} />
+      )}
+      {fenetre === "objets" && partie && !partie.refus && (
+        <ObjetsEvenement partie={partie} donner={ajouterObjet} fermer={() => setFenetre(null)} />
       )}
       {fenetre === "envoyer" && pokemon && (
         <Envoyer

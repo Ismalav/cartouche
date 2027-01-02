@@ -24,7 +24,7 @@ import { EntrerCode, MontrerCode, type Partage } from "./Codes";
 
 const FOURNIS = [
   { id: "leger", nom: "Léger", aide: "Rencontres au hasard" },
-  { id: "nuzlocke", nom: "Nuzlocke", aide: "Limites de niveau, mode strict" },
+  { id: "nuzlocke", nom: "Nuzlocke", aide: "Morts définitives, limites de niveau" },
   { id: "hardcore", nom: "Hardcore", aide: "Dresseurs +30 %" },
   { id: "chaos", nom: "Chaos", aide: "Tout au hasard" },
 ].map((p) => ({ ...p, options: PREREGLAGES[p.id] }));
@@ -151,6 +151,7 @@ export function NouvellePartie({
   return (
     <section className="page large">
       <h1>{t("Nouvelle partie")}</h1>
+      {jeu.hack && <p>{t("Les ROM hacks sont en bêta.")}</p>}
       <div className="presets" role="radiogroup" aria-label={t("Préréglage")}>
         <button
           role="radio"
@@ -163,18 +164,20 @@ export function NouvellePartie({
           <span>{t("Le jeu d'origine")}</span>
         </button>
         {fournis.map((p, i) => carte(p, p.id, i))}
-        <button
-          role="radio"
-          aria-checked={!!niveau && !miens.includes(choisi as any)}
-          data-premier={niveau && niveau === choisi ? "" : undefined}
-          className="preset p-ironmon"
-          onClick={() => {
-            if (!niveau || !ironmon.includes(choisi as any)) prendre(niveau ?? ironmon[0]);
-          }}
-        >
-          <strong>IronMon</strong>
-          <span>{t("Quatre difficultés")}</span>
-        </button>
+        {!!ironmon.length && (
+          <button
+            role="radio"
+            aria-checked={!!niveau && !miens.includes(choisi as any)}
+            data-premier={niveau && niveau === choisi ? "" : undefined}
+            className="preset p-ironmon"
+            onClick={() => {
+              if (!niveau || !ironmon.includes(choisi as any)) prendre(niveau ?? ironmon[0]);
+            }}
+          >
+            <strong>IronMon</strong>
+            <span>{t("Quatre difficultés")}</span>
+          </button>
+        )}
         {miens.map((p) => carte(p, "mien"))}
         <button className="preset p-mien" disabled={vanilla} onClick={() => setNommer({ nom: "" })}>
           <strong>{t("Créer le mien")}</strong>

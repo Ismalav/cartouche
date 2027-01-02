@@ -1,5 +1,6 @@
 // Écrit nos réglages dans le qt-config.ini d'Azahar (format QSettings), sans toucher au reste.
 const fs = require("fs");
+const { incruster } = require("./plan.cjs");
 const path = require("path");
 
 const touches = require("./touches.cjs");
@@ -88,7 +89,27 @@ function commandes(mode, choix) {
 }
 
 // Numéros des dispositions : enum LayoutOption d'Azahar.
-const DISPOSITIONS = { large: 2, cote: 3, hybride: 5, unique: 1 };
+const DISPOSITIONS = { large: 2, cote: 3, hybride: 5, unique: 1, incruste: 6 };
+
+const SANS_BORDURES = { gauche: 0, haut: 0, l: 0, h: 0 };
+
+/**
+ * Azahar veut la place des deux écrans en pixels : elle ne vaut que pour cette taille de fenêtre. En plein
+ * écran, il dessine comme si sa fenêtre avait des bordures : son image est étirée, puis décalée vers le
+ * haut et la gauche. Ce qui dépasse serait perdu.
+ */
+function placesIncrustees({ l, h, bordures = SANS_BORDURES }) {
+  const { haut, bas } = incruster(l, h - bordures.haut, 5 / 3);
+  const enLargeur = (v, decalage = 0) => String(Math.round(((v + decalage) * (l - bordures.l)) / l));
+  const enHauteur = (v, decalage = 0) => String(Math.round(((v + decalage) * (h - bordures.h)) / h));
+  const places = (nom, zone) => [
+    ["Layout", `custom_${nom}_x`, enLargeur(zone.x, bordures.gauche)],
+    ["Layout", `custom_${nom}_y`, enHauteur(zone.y, bordures.haut)],
+    ["Layout", `custom_${nom}_width`, enLargeur(zone.l)],
+    ["Layout", `custom_${nom}_height`, enHauteur(zone.h)],
+  ];
+  return [...places("top", haut), ...places("bottom", bas)];
+}
 
 // Tous les raccourcis d'Azahar sont coupés, sauf ceux utiles en jeu. C'est aussi ce qui
 // rend le blocage du chargement rapide fiable : Azahar n'a plus de touche pour charger.
@@ -127,14 +148,14 @@ const GARDES = {
   "Continue/Pause Emulation": "F4",
   "Swap Screens": "F7",
   // Touches absentes des claviers : Cartouche les envoie directement à la fenêtre d'Azahar.
-  "Audio Mute/Unmute": "F17",
-  "Audio Volume Up": "F18",
-  "Audio Volume Down": "F24",
-  "Enable Turbo": "F19",
-  "Disable Turbo": "F20",
-  "Increase Speed Limit": "F21",
-  "Decrease Speed Limit": "F22",
-  "Toggle Screen Layout": "F23",
+  "Audio Mute/Unmute": fenetre.reservee(17)[2],
+  "Audio Volume Up": fenetre.reservee(18)[2],
+  "Audio Volume Down": fenetre.reservee(24)[2],
+  "Enable Turbo": fenetre.reservee(19)[2],
+  "Disable Turbo": fenetre.reservee(20)[2],
+  "Increase Speed Limit": fenetre.reservee(21)[2],
+  "Decrease Speed Limit": fenetre.reservee(22)[2],
+  "Toggle Screen Layout": fenetre.reservee(23)[2],
 };
 
 const echappe = (s) =>
@@ -173,10 +194,13 @@ function imposes({
   filtre = "aucun",
   contours = 0,
   langue = "fr",
+  surface = { l: 1920, h: 1080 },
 } = {}) {
   const valeurs = [
     // Volume à zéro au départ si le son est coupé : pas un bruit, même pendant le chargement.
     ["Audio", "volume", son && !process.env.CARTOUCHE_MUET ? String(volume / 100) : "0"],
+    // En accéléré, la musique garde sa hauteur au lieu de monter dans les aigus.
+    ["Audio", "enable_audio_stretching", "true"],
     // Vulkan : en plein écran, le rendu OpenGL d'Azahar décale l'image de 39 px sur carte AMD.
     ["Renderer", "graphics_api", carte.rendu === "opengl" ? "1" : "2"],
     ["Renderer", "physical_device", String(carte.numero)],
@@ -192,8 +216,10 @@ function imposes({
     ["Renderer", "turbo_limit", "200"],
     ["Layout", "layout_option", String(DISPOSITIONS[disposition] ?? 2)],
     ["Layout", "large_screen_proportion", "2.25"],
+    ["Layout", "swap_screen", "false"],
     ["Layout", "screen_gap", "4"],
-    ["Layout", "layouts_to_cycle", "2, 3, 5, 1"],
+    ["Layout", "layouts_to_cycle", Object.values(DISPOSITIONS).join(", ")],
+    ...placesIncrustees(surface),
     ["Renderer", "bg_red", String(fond[0])],
     ["Renderer", "bg_green", String(fond[1])],
     ["Renderer", "bg_blue", String(fond[2])],

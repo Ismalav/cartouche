@@ -6,6 +6,9 @@ const { lire, Souci } = require("../lib/util.cjs");
 
 const jeux = () => lire(chemins.jeux, []);
 
+/** Sans les jeux libres, dont Cartouche ne sait pas lire le contenu. */
+const jeuxConnus = () => jeux().filter((x) => !rom.estLibre(x.cle));
+
 const jeu = (cle) => {
   const trouve = jeux().find((x) => x.cle === cle);
   if (!trouve) throw new Souci("Ce jeu n'est pas dans ta liste.");
@@ -19,10 +22,10 @@ function consolesUtiles() {
 }
 
 /**
- * Le dossier de jeux choisi, les jeux des autres consoles qui s'y trouvent, et ceux que le joueur a
- * retirés de sa liste.
+ * Le dossier de jeux choisi, les jeux des autres consoles qui s'y trouvent, ceux que le joueur a retirés
+ * de sa liste, et les empreintes des ROM en double déjà vérifiées.
  */
 const fDossier = path.join(chemins.base, "dossier.json");
-const leDossier = () => ({ chemin: null, autres: [], retires: [], ...lire(fDossier, {}) });
+const leDossier = () => ({ chemin: null, autres: [], retires: [], doubles: [], ...lire(fDossier, {}) });
 
-module.exports = { jeux, jeu, consolesUtiles, fDossier, leDossier };
+module.exports = { jeux, jeuxConnus, jeu, consolesUtiles, fDossier, leDossier };

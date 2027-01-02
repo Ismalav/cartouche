@@ -2,6 +2,9 @@
 const fs = require("fs");
 const path = require("path");
 const carte = require("../lib/carte.cjs");
+const fulldex = require("../lib/fulldex.cjs");
+const fulldexGba = require("../lib/fulldex-gba.cjs");
+const { paquets } = require("../lib/plateforme/index.cjs");
 const fvx = require("../lib/fvx.cjs");
 const rom = require("../lib/rom.cjs");
 const runs = require("../lib/runs.cjs");
@@ -20,6 +23,39 @@ const mods = require("./mods.cjs");
 const commun = require("./commun.cjs");
 const { graphismesDe } = require("./graphismes.cjs");
 
+/**
+ * Azahar numérote les boutons autrement selon la marque, et écoute toutes les manettes à la fois. Il ne lit
+ * donc lui-même qu'une Xbox seule ; les autres passent par Cartouche, comme dans les menus.
+ */
+function commandesPour(choisies) {
+  if (choisies === "clavier") return "clavier";
+  const { xbox, autre } = commun.manettes;
+  const voulue = choisies === "manette" || commun.manette;
+  return voulue && xbox && !autre ? "manette" : "clavier";
+}
+
+const LARGES = {
+  ds: { pilote: fulldex, reglage: "affichageDs" },
+  gba: { pilote: fulldexGba, reglage: "affichageGba" },
+};
+/** FullDex ne connaît que les jeux officiels : un hack en garde le code, pas le programme. */
+const enLarge = (cle) =>
+  !!paquets.fulldex &&
+  !rom.estHack(cle) &&
+  !rom.estLibre(cle) &&
+  reglages()[LARGES[rom.consoleDe(cle)]?.reglage] === "large";
+
+/** Ce qu'il faut télécharger pour lancer ce jeu : sa console, ou FullDex. */
+const outilPour = ({ cle, titre }) =>
+  enLarge(cle) && LARGES[rom.consoleDe(cle)].pilote.connait(titre) ? "fulldex" : rom.consoleDe(cle);
+
+/** Les changements de règles que FullDex sait faire. Jamais en IronMon, qui a les siennes. */
+const aidesDe = (run) => {
+  const permis = !runs.estIronmon(run.options);
+  const { multiExp, niveauLimite } = reglages();
+  return { multiExp: permis && multiExp, niveauLimite: permis && niveauLimite };
+};
+
 const choixJeu = async (cle) => {
   const choisis = reglages();
   const vue = (commun.carte ??= await carte.detecter());
@@ -31,7 +67,8 @@ const choixJeu = async (cle) => {
     son: choisis.son,
     volume: choisis.volume,
     disposition: choisis.disposition,
-    commandes: choisis.commandes === "auto" ? (commun.manette ? "manette" : "clavier") : choisis.commandes,
+    large: enLarge(cle),
+    commandes: commandesPour(choisis.commandes),
     fond: [0, 0, 0],
   };
 };
@@ -54,21 +91,24 @@ function ficheDeRun({
   unJeu,
   numero,
   nom,
-  nomPrereglage = "Vanilla",
+  nomPrereglage = rom.estLibre(unJeu.cle) ? "Jeu libre" : "Vanilla",
   options: choisies = null,
   version = {},
 }) {
   const { mods: sesMods } = mods.poser(unJeu.cle, runs.dossierMod(id, unJeu.titre));
-  const emulateur = { "3ds": "azahar", ds: "melonds", gba: "mgba" }[rom.consoleDe(unJeu.cle)];
+  const emulateur = outils.emulateurDe(rom.consoleDe(unJeu.cle));
   return {
     id,
     jeu: unJeu.cle,
     titre: unJeu.titre,
-    nom: runs.nomPropre(nom) || (choisies ? `Run ${numero}` : `Vanilla ${numero}`),
+    nom:
+      runs.nomPropre(nom) ||
+      (choisies ? `Run ${numero}` : rom.estLibre(unJeu.cle) ? t`Partie ${numero}` : `Vanilla ${numero}`),
     numero,
     nomPrereglage,
     options: choisies,
     strict: !!choisies?.strict,
+    definitif: !!choisies?.definitif,
     morts: 0,
     dresseurs: 0,
     seed: version.seed ?? null,
@@ -94,16 +134,17 @@ function ficheDeRun({
 async function nouvelleRun({ cle, options: choix, prereglage, normale, nom, remplace = [] }) {
   if (session.courante()) throw new Souci("Ferme d'abord la partie en cours.");
   const unJeu = jeu(cle);
+  if (unJeu.libre && !normale) throw new Souci("Ce jeu se joue tel quel : il ne peut pas être randomisé.");
   const famille = rom.famille(cle);
   rom.controler(unJeu);
-  const opts = normale ? null : options.valider(choix);
+  const opts = normale ? null : options.sansAbsentes(options.valider(choix), famille);
   const effacees = runs
     .lister()
     .filter((r) => r.jeu === cle && runs.estIronmon(opts) && runs.estEphemere(r) && remplace.includes(r.id));
-  const nomPrereglage = normale ? "Vanilla" : String(prereglage || "Personnalisé").slice(0, 30);
+  const nomPrereglage = normale ? undefined : String(prereglage || "Personnalisé").slice(0, 30);
   if (opts) options.traduire(opts, famille); // refuse tout de suite une association impossible
   const run = await travail("Préparation de la nouvelle run", async (avance) => {
-    await outils.installer(avance, rom.consoleDe(cle));
+    await outils.installer(avance, outilPour(unJeu));
     const derniere = runs.lister().find((r) => r.jeu === cle);
     if (
       derniere?.jouee &&
@@ -152,7 +193,7 @@ async function nouvelleRun({ cle, options: choix, prereglage, normale, nom, remp
   });
   for (const r of effacees) runs.modifier(r.id, { abandonnee: true });
   allegerAnciennes(cle);
-  await session.lancer(run, unJeu.chemin, await choixJeu(cle));
+  await session.lancer(run, unJeu.chemin, { ...(await choixJeu(cle)), ...aidesDe(run) });
 }
 
 /** Sans gravité si un fichier est encore pris : ce sera fait à la run suivante. */
@@ -277,11 +318,13 @@ async function ouvrir(id, emplacement) {
   if (run.abandonnee) run = runs.modifier(id, { abandonnee: false });
   if (emplacement !== undefined && !(emplacement === runs.REPRISE && run.reprise)) refuserStrict(run);
   rom.controler(unJeu);
-  const c = rom.consoleDe(run.jeu);
+  const c = outilPour({ cle: run.jeu, titre: run.titre });
   if (!outils.prets(c)) await travail("Installation des outils", (a) => outils.installer(a, c));
-  const reprise = runs.reprisePresente(run);
+  const moteur = c === "fulldex" ? fulldex.moteur : undefined;
+  const reprise = runs.reprisePresente(run) && runs.estDuMoteur(run, runs.REPRISE, moteur);
   await session.lancer(run, unJeu.chemin, {
     ...(await choixJeu(run.jeu)),
+    ...aidesDe(run),
     etat: emplacement ?? (reprise ? runs.REPRISE : null),
   });
   if (emplacement === undefined && run.reprise && !reprise)

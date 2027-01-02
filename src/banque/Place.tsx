@@ -84,7 +84,7 @@ export const Porte = ({ pokemon }: { pokemon: Pokemon }) => (
   </span>
 );
 
-export function Dessin({ pokemon }: { pokemon: Pokemon }) {
+export function Dessin({ pokemon }: { pokemon: Pick<Pokemon, "oeuf" | "nom" | "image"> }) {
   if (pokemon.oeuf) return <Oeuf />;
   if (!pokemon.image.jeu) return <span>{pokemon.nom}</span>;
   const { jeu, nom } = pokemon.image;

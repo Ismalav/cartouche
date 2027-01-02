@@ -43,15 +43,16 @@ const ouvrir = (chemin) =>
     prise.once("error", () => resoudre(null));
   });
 
-async function trouver(prefixe) {
-  for (let numero = 0; numero < CANAUX; numero++) {
-    const prise = await ouvrir(prefixe + numero);
-    if (prise) return prise;
-  }
+async function trouver(prefixes) {
+  for (const prefixe of prefixes)
+    for (let numero = 0; numero < CANAUX; numero++) {
+      const prise = await ouvrir(prefixe + numero);
+      if (prise) return prise;
+    }
   return null;
 }
 
-function creer({ prefixe = systeme.discord() } = {}) {
+function creer({ prefixe } = {}) {
   let prise = null;
   let pret = false;
   let cherche = false;
@@ -107,7 +108,7 @@ function creer({ prefixe = systeme.discord() } = {}) {
     if (prise) return envoyer();
     if (!statut || cherche) return;
     cherche = true;
-    prise = await trouver(prefixe);
+    prise = await trouver(prefixe ? [prefixe] : systeme.discord());
     cherche = false;
     if (prise) ecouter();
   }

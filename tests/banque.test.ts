@@ -61,6 +61,12 @@ describe("Banque : ce que la run a changé", () => {
     expect(points({ niveau: 12 }, commune)).toBe(12 ** 3);
     expect(points({ niveau: 12, forme: 1 }, commune)).toBe((5 * 12 ** 3) / 4);
   });
+  it("suit la courbe qu'un hack a donnée à une espèce", () => {
+    const hack = { ...fiche, especes: { ...fiche.especes, 25: { ...fiche.especes[25], c: 4 } } };
+    expect(banque.changements(pokemon({ experience: 800 }), hack, null).niveau).toBe(10);
+    expect(banque.experienceDansLeJeu(pokemon({ experience: 1000, niveau: 10 }), hack, null)).toBe(1000);
+    expect(banque.experienceDansLeJeu(pokemon({ experience: 8000, niveau: 10 }), hack, null)).toBe(800);
+  });
   it("calcule les statistiques comme le jeu", () => {
     const vu = banque.decrire(
       pokemon({

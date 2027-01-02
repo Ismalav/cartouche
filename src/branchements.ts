@@ -38,6 +38,7 @@ export function brancherPage({
     },
     servie: (oui) => agir("manette", oui),
     surEntree: setEntree,
+    couperThemes: () => agir("couperThemes"),
     basculerSon: () => {
       const { etat } = courant.current;
       if (etat) agir("regler", "son", !etat.reglages.son);

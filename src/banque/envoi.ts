@@ -5,13 +5,15 @@ import type { Partie, Pokemon } from "./modele";
 export function refusDe(partie: Partie, envoyes: Pokemon[]) {
   if (partie.refus) return partie.refus;
   if (envoyes.every((pokemon) => pokemon.dans?.run === partie.run)) return t("Il y est déjà.");
+  if (envoyes.every((pokemon) => pokemon.monde !== partie.monde))
+    return t("Un Pokémon d'un jeu modifié ne va que dans ce même jeu, qui ne reçoit que les siens.");
   if (envoyes.every((pokemon) => pokemon.generation > partie.generation))
     return t("Ce jeu est trop ancien pour lui.");
   return null;
 }
 
 /** Un passage par la banque ne touche que la sauvegarde faite dans le jeu. */
-const retourAuJeu = (partie: Partie) => [
+export const retourAuJeu = (partie: Partie) => [
   partie.reprise && t("« Continuer » repartira de ta dernière sauvegarde faite dans le jeu."),
   partie.instantanees && t("Les sauvegardes instantanées d'avant ne pourront plus être chargées."),
 ];

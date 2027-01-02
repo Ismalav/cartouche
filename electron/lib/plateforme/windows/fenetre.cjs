@@ -17,7 +17,8 @@ function pid() {
 }
 
 const GetAsyncKeyState = user32.func("int16_t __stdcall GetAsyncKeyState(int vk)");
-const basEnfonce = () => [1, 2].some((b) => GetAsyncKeyState(b) & 0x8000);
+const tenue = (vk) => (GetAsyncKeyState(vk) & 0x8000) !== 0;
+const basEnfonce = () => [1, 2].some(tenue);
 
 koffi.proto("bool __stdcall Rappel(void* h, intptr_t p)");
 const EnumWindows = user32.func("bool __stdcall EnumWindows(Rappel* f, intptr_t p)");
@@ -172,9 +173,12 @@ const fermer = (cible) => {
 const fermerFenetre = (h) => PostMessageW(h, 0x10, 0, 0);
 /** Code d'une touche F. F13 à F24 sont absentes des claviers : seul Cartouche les envoie. */
 const F = (n) => 0x70 + n - 1;
+/** Une touche que seul Cartouche peut envoyer, de F13 à F24 : code du système, code Qt, puis nom. */
+const reservee = (n) => [F(n), 16777276 + n - 13, `F${n}`];
 
 module.exports = {
   basEnfonce,
+  tenue,
   aBordure,
   hauteurAuDessus,
   toutes,
@@ -185,6 +189,7 @@ module.exports = {
   /** Sur Windows, un émulateur Qt voit arriver les touches sous leur propre numéro. */
   numeroQt: (code) => code,
   toucheQt: (code) => code,
+  reservee,
   tenir,
   fermerFenetre,
   F,

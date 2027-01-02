@@ -1,4 +1,4 @@
-// Regarde un programme lancé par Cartouche : mémoire (lecture seule) et image de sa fenêtre. melonDS n'a
+// Regarde un programme lancé par Cartouche : mémoire et image de sa fenêtre. melonDS n'a
 // pas d'interface de pilotage, contrairement à Azahar.
 const koffi = require("koffi");
 const kernel32 = koffi.load("kernel32.dll");
@@ -9,6 +9,10 @@ const CloseHandle = kernel32.func("bool __stdcall CloseHandle(void* h)");
 
 const ReadProcessMemory = kernel32.func(
   "bool __stdcall ReadProcessMemory(void* p, uintptr_t a, _Out_ uint8_t* b, uintptr_t n, _Out_ uintptr_t* lu)",
+);
+
+const WriteProcessMemory = kernel32.func(
+  "bool __stdcall WriteProcessMemory(void* p, uintptr_t a, const uint8_t* b, uintptr_t n, _Out_ uintptr_t* ecrits)",
 );
 
 const INFO = koffi.struct("INFO_MEMOIRE", {
@@ -41,12 +45,12 @@ const GetDIBits = gdi32.func(
   "int __stdcall GetDIBits(void* dc, void* bmp, uint32_t debut, uint32_t n, _Out_ uint8_t* b, _Inout_ uint8_t* info, uint32_t mode)",
 );
 
-const LIRE = 0x10 | 0x400;
+const DROITS = 0x8 | 0x10 | 0x20 | 0x400;
 const PRISE = 0x1000;
 const LISIBLE = 0x04;
 
 function ouvrir(pid) {
-  const processus = OpenProcess(LIRE, false, pid);
+  const processus = OpenProcess(DROITS, false, pid);
   if (!processus) throw new Error("Programme illisible");
   return processus;
 }
@@ -55,6 +59,9 @@ function lire(processus, adresse, taille) {
   const b = Buffer.alloc(taille);
   return ReadProcessMemory(processus, adresse, b, taille, [0]) ? b : null;
 }
+
+const ecrire = (processus, adresse, octets) =>
+  WriteProcessMemory(processus, adresse, octets, octets.length, [0]);
 
 /** Zones de mémoire accessibles d'au moins « mini » octets. */
 function* zones(processus, mini) {
@@ -100,4 +107,4 @@ function photographier(fenetre) {
   }
 }
 
-module.exports = { ouvrir, fermer: CloseHandle, lire, zones, photographier };
+module.exports = { ouvrir, fermer: CloseHandle, lire, ecrire, zones, photographier };

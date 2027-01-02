@@ -20,7 +20,12 @@ async function choisirRom() {
   const fichier = await demanderChemin({
     title: t("Choisis la ROM extraite de ta cartouche"),
     properties: ["openFile"],
-    filters: [{ name: t("Jeu 3DS, DS ou GBA"), extensions: ["3ds", "cci", "cxi", "nds", "gba"] }],
+    filters: [
+      {
+        name: t("Jeu 3DS, DS, GBA ou Game Boy"),
+        extensions: ["3ds", "cci", "cxi", "nds", "gba", "gbc", "gb"],
+      },
+    ],
   });
   return fichier && ajouterRom(fichier);
 }

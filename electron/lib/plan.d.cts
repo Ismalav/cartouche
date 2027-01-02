@@ -12,6 +12,7 @@ export function planDs(
   fiche: boolean,
   inverse?: boolean,
 ): { ecrans: [Zone | null, Zone | null]; fiche: Zone | null };
+export function unSeulEcran(console: string): boolean;
 export function placer(
   l: number,
   h: number,

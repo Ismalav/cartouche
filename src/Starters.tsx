@@ -10,8 +10,10 @@ const PLACES = ["Starter1", "Starter2", "Starter3"];
 const CLASSIQUES = Object.values(ORIGINE)
   .concat([[1, 4, 7]])
   .flat();
+const HASARD = 0;
+const DORIGINE = -1;
 
-/** Les trois starters choisis par le joueur. Une place vide est tirée au hasard. */
+/** Les trois starters : choisis par le joueur, d'origine ou tirés au hasard. */
 export function Starters({
   jeu,
   options,
@@ -28,18 +30,21 @@ export function Starters({
   }, [jeu.cle]);
   if (!especes) return <p role="status">{t("Lecture des Pokémon de ton jeu…")}</p>;
   const nom = (numero: number) => especes.find((e) => e.id === numero)?.nom;
+  const origine = ORIGINE[jeu.famille];
   const choisis = PLACES.map((place) => Number(options[place]));
+  /** Le Pokémon de chaque place, 0 au hasard. */
+  const presents = choisis.map((numero, i) => (numero === DORIGINE ? origine[i] : numero));
   return (
     <>
       <ul className="choisis starters-choisis">
-        {choisis.map((numero, i) => {
+        {presents.map((numero, i) => {
           const absent = numero > dernierPokemon(jeu.famille);
           return (
             <li key={PLACES[i]}>
               <button className={absent ? "refuse" : undefined} onClick={() => setOuverte(i)}>
                 {numero && !absent ? <Image jeu={jeu} numero={numero} /> : <i aria-hidden="true">?</i>}
                 <strong>{absent ? t("Absent de ce jeu") : (nom(numero) ?? t("Au hasard"))}</strong>
-                <span>{t`Remplace ${nom(ORIGINE[jeu.famille][i]) ?? ""}`}</span>
+                <span>{choisis[i] === DORIGINE ? t("D'origine") : t`Remplace ${nom(origine[i]) ?? ""}`}</span>
               </button>
             </li>
           );
@@ -49,7 +54,11 @@ export function Starters({
         <ChoixStarter
           jeu={jeu}
           especes={especes}
-          pris={choisis}
+          pris={presents}
+          origineLibre={
+            origine[ouverte] !== undefined &&
+            !presents.some((numero, i) => i !== ouverte && numero === origine[ouverte])
+          }
           choisir={(numero) => changer(PLACES[ouverte], numero)}
           fermer={() => setOuverte(null)}
         />
@@ -66,12 +75,15 @@ function ChoixStarter({
   jeu,
   especes,
   pris,
+  origineLibre,
   choisir,
   fermer,
 }: {
   jeu: Jeu;
   especes: Espece[];
   pris: number[];
+  /** Faux si le starter d'origine de cette place est déjà pris par une autre. */
+  origineLibre: boolean;
   choisir: (numero: number) => void;
   fermer: () => void;
 }) {
@@ -111,7 +123,10 @@ function ChoixStarter({
         ))}
       </ul>
       <div className="barre">
-        <button onClick={() => prendre(0)}>{t("Au hasard")}</button>
+        <button onClick={() => prendre(HASARD)}>{t("Au hasard")}</button>
+        <button disabled={!origineLibre} onClick={() => prendre(DORIGINE)}>
+          {t("D'origine")}
+        </button>
         <button data-retour onClick={() => boite.current?.close()}>
           {t("Annuler")}
         </button>

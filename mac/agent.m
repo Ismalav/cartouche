@@ -241,7 +241,7 @@ REMPLACER(parent, getppid);
 
 /* ---- Mémoire ---- */
 
-enum { ZONES = 1, LIRE = 2 };
+enum { ZONES = 1, LIRE = 2, ECRIRE = 3 };
 typedef struct { uint32_t quoi, taille; uint64_t adresse; } Demande;
 
 /** Le noyau refuse une adresse absente au lieu d'arrêter le programme. */
@@ -270,6 +270,16 @@ static NSData *zones(uint64_t mini) {
   }
 }
 
+/** Les octets suivent la demande. Réponse : 0, ou -1 si le noyau refuse l'adresse. Faux si le dialogue est coupé. */
+static BOOL recevoirEtEcrire(int s, Demande d) {
+  if (!d.taille || d.taille > 64 << 20) return NO;
+  NSMutableData *octets = [NSMutableData dataWithLength:d.taille];
+  if (recv(s, octets.mutableBytes, d.taille, MSG_WAITALL) != (ssize_t)d.taille) return NO;
+  kern_return_t refus = mach_vm_write(mach_task_self(), d.adresse, (vm_offset_t)octets.bytes, d.taille);
+  int32_t reponse = refus ? -1 : 0;
+  return write(s, &reponse, sizeof reponse) == sizeof reponse;
+}
+
 static BOOL toutEcrire(int s, const void *octets, size_t reste) {
   for (const char *place = octets; reste;) {
     ssize_t n = write(s, place, reste);
@@ -284,6 +294,10 @@ static BOOL toutEcrire(int s, const void *octets, size_t reste) {
 static void repondreMemoire(int s) {
   Demande d;
   while (recv(s, &d, sizeof d, MSG_WAITALL) == sizeof d) @autoreleasepool {
+      if (d.quoi == ECRIRE) {
+        if (!recevoirEtEcrire(s, d)) break;
+        continue;
+      }
       NSData *octets = d.quoi == ZONES ? zones(d.taille) : d.quoi == LIRE ? lire(d.adresse, d.taille) : nil;
       int32_t taille = octets ? (int32_t)octets.length : -1;
       if (!toutEcrire(s, &taille, sizeof taille) || (octets && !toutEcrire(s, octets.bytes, octets.length))) break;

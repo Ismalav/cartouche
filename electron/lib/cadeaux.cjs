@@ -1,7 +1,9 @@
-// Le Pokémon offert avec certaines mises à jour, en hommage aux distributions d'autrefois. Chacun est
+// Les Pokémon offerts avec certaines mises à jour, en hommage aux distributions d'autrefois. Chacun est
 // fabriqué par scripts/cadeau et rangé dans cadeaux.json, le plus récent en tête.
 const { plusRecent } = require("./maj.cjs");
-const CADEAUX = require("./cadeaux.json");
+
+/** « cle » distingue les cadeaux d'une même version. Un cadeau seul garde sa version pour clé. */
+const CADEAUX = require("./cadeaux.json").map((cadeau) => ({ cle: cadeau.version, ...cadeau }));
 
 /**
  * La personnalité du Pokémon et le numéro complet de son dresseur : deux nombres qu'il garde toute sa
@@ -19,16 +21,16 @@ const IDENTITES = new Map(CADEAUX.map((cadeau) => [identite(cadeau.octets.fr, ca
 const reconnaitre = ({ octets, generation }) => IDENTITES.get(identite(octets, generation));
 
 /**
- * Ceux que le joueur peut avoir. « suivis » : version → « laisse » ou « pris ». Qui saute une version
- * garde ses cadeaux ; qui découvre l'appli ne reçoit que le dernier.
+ * Ceux que le joueur peut avoir. « suivis » : clé → « laisse » ou « pris ». Qui saute une version
+ * garde ses cadeaux ; qui découvre l'appli ne reçoit que ceux de la dernière.
  */
 function accessibles(suivis, derniereLue, actuelle) {
   const sortis = CADEAUX.filter(({ version }) => !plusRecent(version, actuelle));
   const estNouveau = (cadeau) =>
-    derniereLue ? plusRecent(cadeau.version, derniereLue) : cadeau === sortis[0];
+    derniereLue ? plusRecent(cadeau.version, derniereLue) : cadeau.version === sortis[0].version;
   return sortis
-    .filter((cadeau) => suivis[cadeau.version] || estNouveau(cadeau))
-    .map((cadeau) => ({ ...cadeau, pris: suivis[cadeau.version] === "pris" }));
+    .filter((cadeau) => suivis[cadeau.cle] || estNouveau(cadeau))
+    .map((cadeau) => ({ ...cadeau, pris: suivis[cadeau.cle] === "pris" }));
 }
 
 module.exports = { reconnaitre, accessibles };

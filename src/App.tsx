@@ -22,12 +22,15 @@ import { commencerRun } from "./nouvelleRun";
 import { Entete } from "./Entete";
 import { Accueil, Machine } from "./Accueil";
 import { NouvellePartie } from "./NouvellePartie";
+import { JeuLibre } from "./JeuLibre";
 import { ImporterSauvegarde, estSauvegarde } from "./ImporterSauvegarde";
 import { Sauvegardes } from "./Sauvegardes";
 import { Statistiques } from "./Statistiques";
 import { PageSucces } from "./Succes";
 import { OptionsPage } from "./Options";
 import { PageCouleurs, peindre } from "./Couleurs";
+import { Ambiance } from "./fond/Ambiance";
+import { adressesDesThemes, habiller, PageThemes } from "./Themes";
 import { PageTouches } from "./Touches";
 import { Partie } from "./Partie";
 import { PageBanque } from "./banque/PageBanque";
@@ -45,6 +48,11 @@ export function App() {
   /** « fichier » : une sauvegarde déposée sur la fenêtre. */
   const [importation, setImportation] = useState<{ fichier?: string } | null>(null);
   const [arrivee, setArrivee] = useState<string | null>(null);
+  /** La partie dont on veut les objets d'événement, depuis ses sauvegardes. */
+  const [partieAuxObjets, setPartieAuxObjets] = useState<string | null>(null);
+  useEffect(() => {
+    if (vue !== "banque") setPartieAuxObjets(null);
+  }, [vue]);
   const [consoleChoisie, setConsoleChoisie] = useState<string>(localStorage.console ?? "3ds");
   const [autre, setAutre] = useState("");
   const [ajout, setAjout] = useState(false);
@@ -78,6 +86,9 @@ export function App() {
   }, [theme, etat?.reglages.son, etat?.reglages.volume]);
   const couleurs = JSON.stringify(etat?.reglages.couleurs ?? {});
   useEffect(() => peindre(theme, JSON.parse(couleurs)), [theme, couleurs]);
+  const feuilles = adressesDesThemes(etat).join(" ");
+  const [habits, setHabits] = useState(0);
+  useEffect(() => habiller(feuilles.split(" ").filter(Boolean), () => setHabits((n) => n + 1)), [feuilles]);
   useEffect(() => {
     document.documentElement.dataset.entree = entree;
   }, [entree]);
@@ -130,9 +141,13 @@ export function App() {
     else if (resultat?.nom)
       setMessage({
         genre: "info",
-        texte: resultat.intacte
-          ? t`${resultat.nom} est prêt.`
-          : t`${resultat.nom} est ajouté, mais cette ROM a été modifiée.`,
+        texte: resultat.versions
+          ? t`${resultat.nom} est ajouté en jeu libre : il se joue tel quel. Le randomizer et la fiche demandent une de ces versions : ${resultat.versions}.`
+          : resultat.libre
+            ? t`${resultat.nom} est ajouté en jeu libre : il se joue tel quel, sans randomizer.`
+            : resultat.intacte
+              ? t`${resultat.nom} est prêt.`
+              : t`${resultat.nom} est ajouté, mais cette ROM a été modifiée.`,
       });
   };
   const choisir = async () => recu(await agir("choisirRom"));
@@ -177,6 +192,7 @@ export function App() {
             fond: fondDe(courant.current.etat?.jeux.find((j) => j.cle === courant.current.cle)),
           })}
         />
+        {vue === "accueil" && !etat.session && <Ambiance habits={habits} />}
         <div className="contenu" inert={occupe}>
           <Entete
             etat={etat}
@@ -212,7 +228,18 @@ export function App() {
                 </div>
               </section>
             ))}
-          {vue === "nouvelle" && jeu && (
+          {vue === "nouvelle" && jeu?.libre && (
+            <JeuLibre
+              key={jeu.cle}
+              jeu={jeu}
+              fermer={accueil}
+              lancer={(nom) => {
+                accueil();
+                agir("nouvelleRun", { cle: jeu.cle, normale: true, nom });
+              }}
+            />
+          )}
+          {vue === "nouvelle" && jeu && !jeu.libre && (
             <NouvellePartie
               key={jeu.cle}
               etat={etat}
@@ -244,6 +271,10 @@ export function App() {
               demander={setQuestion}
               statistiques={() => aller("statistiques")}
               importer={() => setImportation({})}
+              objets={(run) => {
+                aller("banque");
+                setPartieAuxObjets(run);
+              }}
               arrivee={arrivee}
             />
           )}
@@ -251,7 +282,14 @@ export function App() {
             <Statistiques etat={etat} jeu={jeu} fermer={() => aller("sauvegardes")} />
           )}
           {vue === "succes" && jeu && <PageSucces jeu={jeu} fermer={accueil} demander={setQuestion} />}
-          {vue === "banque" && <PageBanque etat={etat} fermer={accueil} demander={setQuestion} />}
+          {vue === "banque" && (
+            <PageBanque
+              etat={etat}
+              objetsPour={partieAuxObjets}
+              fermer={() => aller(partieAuxObjets ? "sauvegardes" : "accueil")}
+              demander={setQuestion}
+            />
+          )}
           {vue === "enligne" && <PageEnLigne etat={etat} fermer={accueil} demander={setQuestion} />}
           {vue === "echange" && <PageEchange etat={etat} />}
           {vue === "options" && (
@@ -263,11 +301,15 @@ export function App() {
               regler={regler}
               touches={() => aller("touches")}
               couleurs={() => aller("couleurs")}
+              themes={() => aller("themes")}
               dossier={dossier}
               relire={async () => recu(await agir("relireDossier"))}
             />
           )}
           {vue === "couleurs" && <PageCouleurs etat={etat} fermer={() => aller("options")} />}
+          {vue === "themes" && (
+            <PageThemes etat={etat} fermer={() => aller("options")} demander={setQuestion} />
+          )}
           {vue === "touches" && <PageTouches etat={etat} fermer={() => aller("options")} />}
         </div>
         {(!etat.session?.pret || etat.session.menu || !etat.session.integre) && (

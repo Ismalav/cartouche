@@ -1,6 +1,6 @@
 // Pose les fenêtres du jeu sur celle de Cartouche. macOS ne permet pas de les y attacher : elles suivent
 // la sienne, et les deux programmes se passent le premier plan.
-const { app } = require("electron");
+const { app, screen } = require("electron");
 const agents = require("./agents.cjs");
 const objc = require("./objc.cjs");
 const { attendre } = require("../../util.cjs");
@@ -141,4 +141,9 @@ module.exports = {
   reprendre: (fen) => demander("reprendre", { fen }),
   /** Sur Mac, tout se compte en points, comme dans Electron. */
   surEcran: (fen, zone) => zone,
+  /** L'agent a retiré la bordure : l'émulateur n'en compte pas. */
+  bordures: () => undefined,
+  /** Un point vaut deux pixels de l'image sur un écran Retina. */
+  densite: (fen) => screen.getDisplayMatching(fen.getBounds()).scaleFactor,
+  dedans: false,
 };

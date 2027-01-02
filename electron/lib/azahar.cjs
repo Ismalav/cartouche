@@ -72,7 +72,7 @@ module.exports = {
   nom: "Azahar",
   console: "3ds",
   vitesses: [1, 2, 3, 4, 5],
-  exe: programme.exe("azahar"),
+  exe: outils.azahar.temoin,
   dossier: () => outils.azahar.dossier(),
   lien: "user",
   journal: (run) => path.join(runs.dossierUser(run.id), "log", "azahar_log.txt"),
@@ -116,7 +116,7 @@ module.exports = {
   async mesures(moi) {
     const m = await rpc.mesures();
     if (m?.fpsSysteme > 0 && moi.pret) accorder(moi);
-    return m && { marche: m.fpsSysteme > 0 };
+    return m && { ...m, marche: m.fpsSysteme > 0 };
   },
   pause: (moi) => touche(moi, fenetre.F(4)),
   capture: (moi, grand) => rpc.capture(grand ? 0 : 1),
@@ -179,10 +179,13 @@ module.exports = {
     let enCours = null;
     return {
       equipe: () => memoire.equipe(famille),
+      mettreKo: memoire.mettreKo,
       combat: async (equipe) => (enCours = await memoire.combat(famille, equipe)),
       lieu: () => memoire.lieu(famille),
       sauvage: () => !!enCours?.sauvage,
       sac: () => objets.sac(famille),
+      sauvegarde: async () =>
+        (await memoire.equipe(famille)).length ? { lire: rpc.lireMemoire, ecrire: rpc.ecrireMemoire } : null,
       badges: () => badges.lire3ds(famille),
     };
   },

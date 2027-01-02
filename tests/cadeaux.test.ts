@@ -22,7 +22,15 @@ it("garde un cadeau laissé ou une version sautée", () => {
 });
 
 it("ne donne que le dernier cadeau à un nouveau joueur", () => {
-  expect(accessibles({}, undefined, "99.0.0")).toEqual([[LISTE[0].version, false]]);
+  const derniers = LISTE.filter(({ version }: { version: string }) => version === LISTE[0].version);
+  expect(accessibles({}, undefined, "99.0.0")).toEqual(derniers.map(() => [LISTE[0].version, false]));
+});
+
+it("laisse prendre un à un les cadeaux d'une même version", () => {
+  const cles = cadeaux.accessibles({}, "1.17.0", "1.18.0").map(({ cle }: { cle: string }) => cle);
+  expect(new Set(cles).size).toBe(3);
+  const restants = cadeaux.accessibles({ [cles[1]]: "pris" }, "1.17.0", "1.18.0");
+  expect(restants.map(({ pris }: { pris: boolean }) => pris)).toEqual([false, true, false]);
 });
 
 it("n'offre que des Pokémon bien formés, racontés dans les deux langues", () => {

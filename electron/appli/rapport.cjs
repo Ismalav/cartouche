@@ -2,7 +2,7 @@
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
-const { app, screen, shell } = require("electron");
+const { app, powerMonitor, screen, shell } = require("electron");
 const azahar = require("../lib/azahar.cjs");
 const chemins = require("../lib/chemins.cjs");
 const journal = require("../lib/journal.cjs");
@@ -19,6 +19,13 @@ const { jeux } = require("./jeux.cjs");
 const { dire } = require("./messages.cjs");
 const { PERMIS, langueVoulue, reglages } = require("./reglages.cjs");
 
+/** « 32.0.15.6094 » : un pilote ancien explique beaucoup d'images figées et d'arrêts. */
+async function pilotesGraphiques() {
+  const { gpuDevice = [] } = await app.getGPUInfo("basic").catch(() => ({}));
+  return gpuDevice.filter((x) => x.driverVersion).map((x) => x.driverVersion);
+}
+
+const sinon = (contenu, absent) => contenu || absent;
 const enGo = (octets) => `${(octets / 2 ** 30).toFixed(1)} Go`;
 
 function ordinateur() {
@@ -35,9 +42,11 @@ function ordinateur() {
     `Processeur : ${os.cpus()[0]?.model.trim()}`,
     `Mémoire : ${enGo(os.totalmem())}, libre ${enGo(systeme.memoireLibre())}`,
     `Carte graphique : ${commun.carte?.nom ?? "inconnue"} (${commun.carte?.rendu ?? "?"})`,
+    `Pilote graphique : ${sinon(commun.pilotes.join(" ; "), "inconnu")}`,
     `Écrans : ${ecrans.join(" ; ")}`,
     `Disque : ${enGo(disque.bavail * disque.bsize)} libres`,
-    `Manette : ${commun.manette ? "oui" : "non"}`,
+    `Manette : ${commun.manette ? "utilisée" : "pas utilisée"}, Xbox ${ouiNon(commun.manettes.xbox)}, autre ${ouiNon(commun.manettes.autre)}`,
+    `Cartouche ouvert depuis ${duree(process.uptime() * 1000)}, PC allumé depuis ${duree(os.uptime() * 1000)}`,
   ];
 }
 
@@ -46,6 +55,14 @@ function reglagesChoisis() {
   return [...Object.keys(PERMIS), "volume"].map((cle) => `${cle} : ${choisis[cle]}`);
 }
 
+const ouiNon = (vrai) => (vrai ? "oui" : "non");
+
+function duree(ms) {
+  const minutes = Math.round(ms / 60_000);
+  return minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
+}
+const ilYA = (date) => `il y a ${duree(Date.now() - date)}`;
+
 /** Les runs n'y sont pas nommées : leur nom est au joueur. */
 function sesJeux() {
   return jeux().map((jeu) => {
@@ -53,7 +70,45 @@ function sesJeux() {
     const image = Object.entries(graphismesDe(jeu.cle))
       .map(([nom, valeur]) => `${nom} ${valeur}`)
       .join(", ");
-    return `${jeu.cle} (${jeu.titre}), ${jeu.intacte ? "d'origine" : "modifié"}, ${siennes.length} parties, ${image}`;
+    return `${jeu.cle} (${jeu.titre}), ${jeu.intacte ? "d'origine" : jeu.libre ? "jeu libre" : "modifié"}, empreinte ${jeu.empreinte?.slice(0, 12)}, ${siennes.length} parties, ${image}`;
+  });
+}
+
+/** La date du dernier fichier écrit par le jeu lui-même, ou null. */
+function sauvegardeDuJeu(run) {
+  const dates = ["sdmc", "saves"].flatMap((nom) => {
+    const dossier = path.join(runs.dossierUser(run.id), nom);
+    if (!fs.existsSync(dossier)) return [];
+    return fs
+      .readdirSync(dossier, { recursive: true, withFileTypes: true })
+      .filter((fichier) => fichier.isFile())
+      .map((fichier) => fs.statSync(path.join(fichier.parentPath, fichier.name)).mtimeMs);
+  });
+  return dates.length ? Math.max(...dates) : null;
+}
+
+const PARTIES_MONTREES = 3;
+const joueesRecemment = () =>
+  runs
+    .lister()
+    .filter((run) => run.jouee)
+    .sort((a, b) => b.jouee - a.jouee);
+
+/** Ce que la dernière sauvegarde permet de retrouver, et si la partie a des réglages particuliers. */
+function dernieresParties() {
+  const parties = joueesRecemment().slice(0, PARTIES_MONTREES);
+  if (!parties.length) return ["aucune"];
+  return parties.flatMap((run) => {
+    const duJeu = sauvegardeDuJeu(run);
+    const etats = runs
+      .emplacements(run)
+      .map(({ n, date, moteur }) => `${n} ${ilYA(date)}${moteur ? ` (${moteur})` : ""}`);
+    return [
+      `${run.jeu}, lancée ${ilYA(run.jouee)}, ${duree(run.temps ?? 0)} de jeu, ${run.options ? "randomisée" : "non randomisée"}`,
+      `  strict ${ouiNon(run.strict)}, IronMon ${ouiNon(runs.estIronmon(run.options))}, finie ${ouiNon(run.finie)}, mods ${run.mods?.length ?? 0}`,
+      `  sauvegarde du jeu : ${duJeu ? ilYA(duJeu) : "aucune"}`,
+      `  sauvegardes instantanées : ${sinon(etats.join(", "), "aucune")}`,
+    ];
   });
 }
 
@@ -66,11 +121,10 @@ const partieEnCours = () => {
 };
 
 function erreursAzahar() {
-  const derniere = runs
-    .lister()
-    .filter((run) => rom.consoleDe(run.jeu) === "3ds" && run.jouee)
-    .sort((a, b) => b.jouee - a.jouee)[0];
-  return derniere ? [journal.erreursDe(azahar.journal(derniere))] : ["aucune partie 3DS"];
+  const derniere = joueesRecemment().find((run) => rom.consoleDe(run.jeu) === "3ds");
+  if (!derniere) return ["aucune partie 3DS"];
+  const fichier = azahar.journal(derniere);
+  return [sinon(journal.erreursDe(fichier), "aucune erreur"), "Fin de son journal :", journal.finDe(fichier)];
 }
 
 /** Une partie illisible est justement une raison d'envoyer un rapport : les autres sont écrites quand même. */
@@ -84,14 +138,22 @@ function rubrique(titre, lire) {
   return `== ${titre} ==\n${lignes.join("\n")}`;
 }
 
+const A_REMPLIR = [
+  "Ce que je faisais : ",
+  "Ce qui s'est passé : ",
+  "Ça arrive à chaque fois, ou une seule fois : ",
+];
+
 function texte() {
   return [
     `Rapport de Cartouche, ${horodatage()}`,
+    rubrique("À remplir", () => A_REMPLIR),
     rubrique("Ordinateur", ordinateur),
     rubrique("Réglages", reglagesChoisis),
     rubrique("Émulateurs", () => Object.values(outils).map(({ nom, version }) => `${nom} ${version}`)),
     rubrique("Jeux", sesJeux),
     rubrique("Partie en cours", partieEnCours),
+    rubrique("Dernières parties", dernieresParties),
     rubrique("Erreurs d'Azahar", erreursAzahar),
     rubrique("Journal", () => [journal.relire()]),
   ].join("\n\n");
@@ -145,6 +207,10 @@ function surveiller() {
     journal.noter("Erreur :", ...morceaux);
     afficher(...morceaux);
   };
+  app.whenReady().then(() => {
+    powerMonitor.on("suspend", () => journal.noter("Le PC se met en veille"));
+    powerMonitor.on("resume", () => journal.noter("Le PC sort de veille"));
+  });
   let dejaDite = false;
   const imprevue = (erreur) => {
     console.error("Imprévu :", erreur);
@@ -185,17 +251,21 @@ function direArret() {
 
 /** Les moments d'une partie qui aident à comprendre un souci. */
 function suivrePartie() {
-  let avant = "";
+  let avant = {};
   session.ev.on("maj", () => {
     const partie = session.courante();
     if (!partie) return;
     const { console: machine, pret, vitesse, menu, integre, fin } = partie;
-    const moment = JSON.stringify({ console: machine, pret, vitesse, menu, integre, fin });
-    if (moment !== avant) journal.noter("Partie", moment);
+    const moment = { console: machine, pret, vitesse, menu, integre, fin };
+    const changes = Object.entries(moment).filter(([nom, valeur]) => avant[nom] !== valeur);
+    if (changes.length) journal.noter("Partie :", changes.map((x) => x.join(" ")).join(", "));
     avant = moment;
   });
-  session.ev.on("fin", (erreur) => journal.noter("Partie finie", erreur ?? "normalement"));
+  session.ev.on("fin", (erreur) => {
+    avant = {};
+    journal.noter("Partie finie", erreur ?? "normalement");
+  });
   session.ev.on("souci", (texteDuSouci) => journal.noter("Souci en jeu :", texteDuSouci));
 }
 
-module.exports = { avecRapport, commencer, creer, surveiller, suivrePartie };
+module.exports = { avecRapport, commencer, creer, pilotesGraphiques, surveiller, suivrePartie };

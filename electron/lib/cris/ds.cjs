@@ -16,13 +16,26 @@ function archive(rom) {
   return null;
 }
 
-function ouvrir(chemin) {
+/** Un hack range ses Pokémon en plus à sa façon. */
+const internes = (famille) =>
+  new Map(
+    famille === "bb2"
+      ? Object.entries(require("../hacks.json").IMWE.national).map(([interne, vrai]) => [
+          vrai,
+          Number(interne),
+        ])
+      : [],
+  );
+
+function ouvrir(chemin, famille) {
   const sons = archive(fs.readFileSync(chemin));
   if (!sons) return null;
   const infos = sons.readUInt32LE(0x18);
   const fichiers = sons.readUInt32LE(0x20) + 12;
   const groupes = infos + sons.readUInt32LE(infos + 8 + 4 * GROUPES);
-  return (espece) => {
+  const rangs = internes(famille);
+  return (numeroNational) => {
+    const espece = rangs.get(numeroNational) ?? numeroNational;
     if (espece >= sons.readUInt32LE(groupes)) return null;
     const groupe = sons.readUInt32LE(groupes + 4 + 4 * espece);
     if (!groupe) return null;

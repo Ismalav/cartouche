@@ -131,9 +131,12 @@ function sauvegardee(fichier, famille) {
 const NOM_DS = {
   dp: [0x64, 0x40064],
   pt: [0x68, 0x40068],
+  rp: [0x68, 0x40068],
   hgss: [0x64, 0x40064],
   nb: [0x19404, 0x3d404],
   nb2: [0x19404, 0x3f404],
+  bb2: [0x19404, 0x3f404],
+  bz: [0x19404, 0x3f404],
 };
 
 function sauvegardeeDs(fichier, famille) {
@@ -148,13 +151,28 @@ function sauvegardeeDs(fichier, famille) {
   }
 }
 
-/** Sauvegarde d'un jeu GBA : des blocs de 4 Ko, chacun signé par le jeu à la fin. */
+/** Sauvegarde d'un jeu GBA : des blocs de 4 Ko, chacun signé par le jeu à la fin. SoulGold a sa signature. */
+const SIGNATURES_GBA = [0x08012025, 0x21325842];
+
 function sauvegardeeGba(fichier) {
   try {
     const b = fs.readFileSync(fichier);
-    for (let i = 0xff8; i + 4 <= 0x1c000; i += 0x1000) if (b.readUInt32LE(i) === 0x08012025) return true;
+    for (let i = 0xff8; i + 4 <= 0x1c000; i += 0x1000)
+      if (SIGNATURES_GBA.includes(b.readUInt32LE(i))) return true;
   } catch {}
   return false;
+}
+
+/** Le nom du joueur. Jamais sauvegardée, la mémoire est unie : des zéros, ou 0xFF. */
+const NOM_GB = { rb: 0x2598, j: 0x2598, oa: 0x200b, c: 0x200b };
+
+function sauvegardeeGb(fichier, famille) {
+  try {
+    const lettre = fs.readFileSync(fichier)[NOM_GB[famille]];
+    return lettre > 0 && lettre < 0xff;
+  } catch {
+    return false;
+  }
 }
 
 /** Le fichier où le jeu sauvegarde, ou null. Une ROM renommée a pu en laisser un ancien à côté. */
@@ -182,9 +200,18 @@ function placeSauvegarde(run) {
   return path.join(dossier, "00000001", "main");
 }
 
+/** Cette sauvegarde contient-elle une partie ? */
+const LECTURES = {
+  "3ds": sauvegardee,
+  ds: sauvegardeeDs,
+  gba: sauvegardeeGba,
+  gbc: sauvegardeeGb,
+  gb: sauvegardeeGb,
+};
+
 function garderDepart(run, famille) {
   const fichier = fichierSauvegarde(run);
-  const contient = { "3ds": sauvegardee, ds: sauvegardeeDs, gba: sauvegardeeGba }[consoleDe(run.jeu)];
+  const contient = LECTURES[consoleDe(run.jeu)];
   if (!fichier || !contient(fichier, famille))
     throw new Souci("Sauvegarde d'abord dans le jeu, juste avant de choisir ton starter.");
   oublierDepart(run.jeu);

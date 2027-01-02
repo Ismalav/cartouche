@@ -6,6 +6,7 @@
 const PROPORTION = 2.25;
 const ECART = 4;
 const BANDE = 0.25;
+const INCRUSTE = 0.26;
 const bandeDe = (l) => Math.max(280, Math.round(l * BANDE));
 
 /**
@@ -41,6 +42,31 @@ const zone = (x, y, large) => ({
 });
 
 /**
+ * L'écran du haut prend toute la place, celui du bas est posé dans un coin. « proportion » : largeur de
+ * l'écran du haut pour une hauteur de 1.
+ */
+function incruster(largeur, hauteur, proportion) {
+  const l = Math.min(largeur, hauteur * proportion);
+  const h = l / proportion;
+  const haut = {
+    x: Math.round((largeur - l) / 2),
+    y: Math.round((hauteur - h) / 2),
+    l: Math.round(l),
+    h: Math.round(h),
+  };
+  const petit = l * INCRUSTE;
+  const bas = zone(haut.x + haut.l - petit, haut.y + haut.h - (petit * 3) / 4, petit);
+  return { haut, bas };
+}
+
+/** La place de « dedans » dans « dehors », en [gauche, haut, droite, bas]. */
+const trouDans = (dehors, dedans) => {
+  const x = dedans.x - dehors.x;
+  const y = dedans.y - dehors.y;
+  return [x, y, x + dedans.l, y + dedans.h];
+};
+
+/**
  * Un jeu DS a deux écrans de même taille, chacun dans sa fenêtre : « ecrans » donne leur place, celui du
  * haut d'abord. « inverse » les échange.
  */
@@ -59,6 +85,8 @@ function planDs(largeur, hauteur, disposition, fiche, inverse) {
     bas = zone(x + grand + ECART, 0, petit);
     bas.y = haut.y + haut.h - bas.h;
     if (fiche) zoneFiche = { x: bas.x, y: 0, l: largeur - bas.x, h: bas.y - ECART };
+  } else if (disposition === "incruste") {
+    ({ haut, bas } = incruster(libre, hauteur, 4 / 3));
   } else if (disposition === "cote") {
     const cote = Math.min((libre - ECART) / 2, (hauteur * 4) / 3);
     const x = (libre - 2 * cote - ECART) / 2;
@@ -75,14 +103,23 @@ function planDs(largeur, hauteur, disposition, fiche, inverse) {
     const c = Math.min(libre, (hauteur * 4) / 3);
     haut = zone((libre - c) / 2, (hauteur - (c * 3) / 4) / 2, c);
   }
-  return { ecrans: inverse ? [bas, haut] : [haut, bas], fiche: zoneFiche };
+  // Le petit écran se voit à travers un trou du grand : Windows peut passer l'un devant l'autre.
+  const trous = [disposition === "incruste" ? trouDans(haut, bas) : null, null];
+  return {
+    ecrans: inverse ? [bas, haut] : [haut, bas],
+    trous: inverse ? trous.reverse() : trous,
+    fiche: zoneFiche,
+  };
 }
 
-/** La GBA n'a qu'un écran, au format 3:2. */
-function planGba(largeur, hauteur, fiche) {
+/** L'image de ces consoles, qui n'ont qu'un écran : sa largeur pour une hauteur de 1. */
+const UN_ECRAN = { gba: 3 / 2, gbc: 10 / 9, gb: 10 / 9 };
+const unSeulEcran = (console) => console in UN_ECRAN;
+
+function planUnEcran(largeur, hauteur, proportion, fiche) {
   const bande = fiche ? bandeDe(largeur) : 0;
-  const large = Math.min(largeur - bande, (hauteur * 3) / 2);
-  const haute = Math.round((large * 2) / 3);
+  const large = Math.min(largeur - bande, hauteur * proportion);
+  const haute = Math.round(large / proportion);
   return {
     jeu: {
       x: Math.round((largeur - bande - large) / 2),
@@ -96,10 +133,11 @@ function planGba(largeur, hauteur, fiche) {
 
 /** « choix » : { console, disposition, fiche, inverse }. */
 function placer(largeur, hauteur, choix) {
-  if (choix.console === "gba") return planGba(largeur, hauteur, choix.fiche);
+  if (choix.entier) return plan(largeur, hauteur, "entier", choix.fiche);
+  if (unSeulEcran(choix.console)) return planUnEcran(largeur, hauteur, UN_ECRAN[choix.console], choix.fiche);
   return choix.console === "ds"
     ? planDs(largeur, hauteur, choix.disposition, choix.fiche, choix.inverse)
     : plan(largeur, hauteur, choix.disposition, choix.fiche);
 }
 
-module.exports = { plan, planDs, planGba, placer };
+module.exports = { incruster, plan, planDs, placer, unSeulEcran };

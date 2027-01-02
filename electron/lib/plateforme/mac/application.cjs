@@ -23,6 +23,8 @@ function rendreFermable(fen) {
 }
 
 module.exports = {
+  icone: "icone.ico",
+  preparer() {},
   identifier() {},
   // Ensuite, le bouton vert agrandit la fenêtre au lieu d'ouvrir un espace. Demandé dès la création, ce
   // réglage empêcherait de démarrer en plein écran.

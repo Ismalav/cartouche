@@ -13,20 +13,18 @@ const memoire = require("./memoire-ds.cjs");
 const { png } = require("./rendu.cjs");
 const { attendre } = require("./util.cjs");
 
-/**
- * Raccourcis de melonDS sur F13 à F24, absentes des claviers : seul Cartouche peut les envoyer. [code
- * du système, code Qt]
- */
-const F = (n) => [fenetre.F(n), 16777276 + n - 13];
-const PAUSE = F(13);
-const REDEMARRER = F(14);
-const RAPIDE = F(19);
-const MAX = F(20);
-const PLEIN = F(24);
-const F8 = fenetre.F(8);
+/** Raccourcis de melonDS sur des touches que seul Cartouche peut envoyer. */
+const PAUSE = fenetre.reservee(13);
+const REDEMARRER = fenetre.reservee(14);
+const RAPIDE = fenetre.reservee(19);
+const MAX = fenetre.reservee(20);
+const PLEIN = fenetre.reservee(24);
 const PLACE = 8;
 
 const LANGUES = { fr: 2, en: 1 };
+
+/** Une machine virtuelle n'a pas OpenGL : CARTOUCHE_RENDU=logiciel fait dessiner le jeu par le processeur. */
+const LOGICIEL = process.env.CARTOUCHE_RENDU === "logiciel";
 
 /**
  * melonDS n'ouvre pas de micro, ne met pas en pause hors du premier plan et n'écrit rien par-dessus
@@ -69,8 +67,8 @@ function reglages(
     Mouse: { Hide: true, HideSeconds: 3 },
     Audio: { BitDepth: 0, Interpolation: 0 },
     JIT: { Enable: true },
-    Screen: { UseGL: true, VSync: false },
-    "3D": { Renderer: dessin === "logiciel" ? 0 : 1 },
+    Screen: { UseGL: !LOGICIEL, VSync: false },
+    "3D": { Renderer: LOGICIEL || dessin === "logiciel" ? 0 : 1 },
     "3D.GL": { ScaleFactor: nettete, BetterPolygons: nettete > 1, HiresCoordinates: true },
     Instance0: {
       SaveFilePath: chemin("saves"),
@@ -139,7 +137,34 @@ const accorder = (moi) =>
     moi.reelle = voulue;
     if (actuelle !== 1) await appuyer(moi, actuelle === 3 ? RAPIDE : MAX);
     if (voulue !== 1) await appuyer(moi, voulue === 3 ? RAPIDE : MAX);
+    moi.controle = { a: Date.now() + DELAI_CONTROLE, reste: ESSAIS_VITESSE };
   });
+
+const DELAI_CONTROLE = 2000;
+const ESSAIS_VITESSE = 2;
+
+const imagesParSeconde = (moi) => Number(/\[(\d+)\//.exec(fenetre.titre(moi.fenetres[0]))?.[1] ?? 0);
+
+/**
+ * La bascule qui n'a pas pris, d'après les images par seconde mesurées par melonDS, ou null si tout va
+ * bien. Un PC lent reste entre deux vitesses : on ne touche alors à rien.
+ */
+function basculeManquee(images, voulue) {
+  if (voulue === 1) return images > 200 ? MAX : images > 90 ? RAPIDE : null;
+  if (images <= 63) return voulue === 3 ? RAPIDE : MAX;
+  return voulue === 5 && images >= 175 && images <= 185 ? MAX : null;
+}
+
+/** Une touche peut se perdre : on regarde si le jeu a vraiment changé de vitesse, sinon on la renvoie. */
+function controler(moi) {
+  const { controle } = moi;
+  if (!controle?.reste || Date.now() < controle.a) return;
+  const bascule = basculeManquee(imagesParSeconde(moi), moi.vitesse);
+  if (!bascule) return void (moi.controle = null);
+  controle.reste--;
+  controle.a = Date.now() + DELAI_CONTROLE;
+  enFile(moi, () => appuyer(moi, bascule));
+}
 
 const transit = (moi) => path.join(runs.dossierUser(moi.run.id), "melon", `${moi.base}.ml${PLACE}`);
 
@@ -191,13 +216,15 @@ function nomSimple(rom, dossier) {
 module.exports = {
   nom: "melonDS",
   vitesses: [1, 3, 5],
-  exe: programme.exe("melonDS"),
+  exe: outils.melonds.temoin,
   dossier: () => outils.melonds.dossier(),
-  lien: "portable",
+  lien: programme.portable(outils.melonds.temoin),
   env: programme.envMelon,
   reglages,
   nomSimple,
   suivreNom,
+  basculeManquee,
+  composer,
   toml,
   console: "ds",
   preparer(run, rom, choix) {
@@ -254,7 +281,7 @@ module.exports = {
     if (!fenetreJeu) return null;
     const marche = /\[\d+\/\d+\]/.test(fenetre.titre(fenetreJeu));
     // En pause, melonDS ne lit pas les touches de vitesse : elles partent à la reprise.
-    if (marche && moi.pret && (moi.reelle ?? 1) !== moi.vitesse) accorder(moi);
+    if (marche && moi.pret) (moi.reelle ?? 1) !== moi.vitesse ? accorder(moi) : controler(moi);
     return { marche };
   },
   pause: (moi) => enFile(moi, () => appuyer(moi, PAUSE)),
@@ -272,20 +299,21 @@ module.exports = {
     for (let i = 0; i < 10 && !parti; i++) {
       await cadre.viser();
       await attendre(80);
-      parti = fenetre.avecMaj(moi.proc.pid, F8);
+      parti = fenetre.avecMaj(moi.proc.pid, fenetre.F(8));
     }
     if (!parti || !(await module.exports.attendreFichier(source))) return false;
     fs.mkdirSync(path.dirname(fichier), { recursive: true });
     fs.copyFileSync(source, fichier);
     return true;
   },
-  async attendreFichier(fichier) {
+  /** Attend que le fichier ne grandisse plus. « mini » : un état de DS fait toujours plus de 1 Mo. */
+  async attendreFichier(fichier, mini = 1 << 20) {
     let taille = -1;
     for (let i = 0; i < 60; i++) {
       await attendre(100);
       try {
         const t = fs.statSync(fichier).size;
-        if (t > 1 << 20 && t === taille) return true;
+        if (t > mini && t === taille) return true;
         taille = t;
       } catch {}
     }
@@ -295,7 +323,7 @@ module.exports = {
     fs.copyFileSync(runs.fichierEtat(moi.run, n), transit(moi));
     await cadre.viser();
     await attendre(60);
-    await enFile(moi, () => appuyer(moi, [F8]));
+    await enFile(moi, () => appuyer(moi, [fenetre.F(8)]));
     return true;
   },
   async redemarrer(moi) {
@@ -329,6 +357,6 @@ module.exports = {
   },
   async memoire(moi, famille) {
     moi.lecteur ??= memoire.ouvrir(moi.proc.pid, moi.run.titre);
-    return moi.lecteur && memoire.creer(famille, moi.lecteur.lire);
+    return moi.lecteur && memoire.creer(famille, moi.lecteur.lire, moi.lecteur.ecrire);
   },
 };

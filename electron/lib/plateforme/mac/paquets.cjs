@@ -59,6 +59,6 @@ module.exports = {
     /** Sans cela, Java peut afficher son icône dans le Dock et passer devant le jeu. */
     argsJava: ["-Djava.awt.headless=true"],
     /** L'archive ne le marque pas comme un programme : son lanceur officiel le fait aussi. */
-    executable: JAVA,
+    programmes: [JAVA],
   },
 };

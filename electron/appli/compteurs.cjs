@@ -24,7 +24,8 @@ function soinPlus(id, quoi) {
 function morts(id, ecart) {
   const r = runs.obtenir(id);
   const total = Math.max(0, (r.morts ?? 0) + (ecart > 0 ? 1 : -1));
-  runs.modifier(id, { morts: total });
+  // Une mort enlevée rend son Pokémon.
+  runs.modifier(id, { morts: total, tombes: (r.tombes ?? []).slice(0, total) });
   pousser();
   return langue.compter(total, "mort");
 }

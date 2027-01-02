@@ -14,7 +14,7 @@ const outils = {
     version: "2127.1.1",
     licence: "GPL-3.0",
     depot: "https://github.com/azahar-emu/azahar",
-    pour: "3ds",
+    pour: ["3ds"],
     ...paquets.azahar,
   },
   melonds: {
@@ -22,15 +22,24 @@ const outils = {
     version: "1.1",
     licence: "GPL-3.0",
     depot: "https://github.com/melonDS-emu/melonDS",
-    pour: "ds",
+    pour: ["ds"],
     ...paquets.melonds,
+  },
+  /** Facultatif : téléchargé seulement si le joueur choisit l'affichage large. */
+  fulldex: {
+    nom: "FullDex",
+    version: "1.9.3",
+    licence: "GPL-3.0",
+    depot: "https://github.com/mamesj/fulldex",
+    pour: ["fulldex"],
+    ...paquets.fulldex,
   },
   mgba: {
     nom: "mGBA",
     version: "0.11.0",
     licence: "MPL-2.0",
     depot: "https://github.com/mgba-emu/mgba",
-    pour: "gba",
+    pour: ["gba", "gbc", "gb"],
     ...paquets.mgba,
   },
   fvx: {
@@ -115,11 +124,12 @@ async function extraire(outil, archive, vers) {
       return avecSeptZip(archive, vers);
     });
     await outil.preparer?.(vers);
+    for (const nom of outil.programmes ?? []) fs.chmodSync(path.join(vers, outil.racine, nom), 0o755);
   } catch (erreur) {
     if (erreur instanceof Souci) throw erreur;
     console.error("Extraction :", erreur.message);
     throw new Souci(
-      manqueDePlace(vers)
+      !systeme.antivirus || manqueDePlace(vers)
         ? t`Impossible d'extraire ${outil.nom}. Vérifie qu'il reste de la place sur le disque.`
         : t`Impossible d'extraire ${outil.nom}. Ton antivirus l'a peut-être bloqué.`,
     );
@@ -152,12 +162,15 @@ async function mettreEnPlace(outil, extrait, patience) {
   }
   if (!outil.pret())
     throw new Souci(
-      t`Windows ou ton antivirus bloque l'installation de ${outil.nom}. Redémarre ton PC, puis réessaie.`,
+      systeme.antivirus
+        ? t`Windows ou ton antivirus bloque l'installation de ${outil.nom}. Redémarre ton PC, puis réessaie.`
+        : t`Impossible d'extraire ${outil.nom}. Vérifie qu'il reste de la place sur le disque.`,
     );
 }
 
-/** « console » : 3ds, ds ou gba. Un émulateur n'est téléchargé que si un jeu en a besoin. */
-const utile = (o, console_) => !o.pour || o.pour === console_;
+/** « console » : 3ds, ds, gba, gbc, gb, ou fulldex pour la DS en large. Un émulateur n'est téléchargé que si un jeu en a besoin. */
+const utile = (o, console_) => !o.pour || o.pour.includes(console_);
+const emulateurDe = (console_) => Object.keys(outils).find((id) => outils[id].pour?.includes(console_));
 
 async function installer(avance, console_) {
   for (const [id, outil] of Object.entries(outils)) {
@@ -172,7 +185,6 @@ async function installer(avance, console_) {
       effacerLesRestes(id);
       fs.mkdirSync(tmp);
       await extraire(outil, zip, tmp);
-      if (outil.executable) fs.chmodSync(path.join(tmp, outil.racine, outil.executable), 0o755);
       await mettreEnPlace(outil, path.join(tmp, outil.racine));
     } finally {
       nettoyer(zip);
@@ -182,10 +194,11 @@ async function installer(avance, console_) {
 }
 
 module.exports = {
-  ouvrirArchive: systeme.extraire,
+  ouvrirArchive: systeme.ouvrirArchive,
   outils,
   extraire,
   mettreEnPlace,
   installer,
+  emulateurDe,
   prets: (console_) => Object.values(outils).every((o) => !utile(o, console_) || o.pret()),
 };

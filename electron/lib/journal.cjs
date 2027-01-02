@@ -64,23 +64,34 @@ function arretBrutal() {
   return contenu.lastIndexOf(OUVERT) > contenu.lastIndexOf(FERME);
 }
 
-/** Les dernières erreurs écrites par Azahar, qui tient son propre journal. */
-const erreursDe = (fichier, combien = 40) =>
-  sansNoms(
-    [
-      ...new Set(
-        lireFichier(fichier)
-          .split(/\r?\n/)
-          .filter((ligne) => /<(Error|Critical)>/.test(ligne))
-          .map((ligne) => ligne.replace(/^\[\s*[\d.]+\]\s*/, "")),
-      ),
-    ]
-      .slice(-combien)
-      .join("\n"),
+/** Écrite à chaque lecture de l'équipe, sans rien dire d'utile. */
+const SANS_INTERET = /No target process selected/;
+
+/** Les erreurs écrites par Azahar, avec leur nombre et l'heure de la dernière, en secondes de jeu. */
+function erreursDe(fichier, combien = 40) {
+  const vues = new Map();
+  for (const ligne of lireFichier(fichier).split(/\r?\n/)) {
+    const [, heure, erreur] = /^\[\s*([\d.]+)\]\s*(.*<(?:Error|Critical)>.*)$/.exec(ligne) ?? [];
+    if (!erreur || SANS_INTERET.test(erreur)) continue;
+    const fois = (vues.get(erreur)?.fois ?? 0) + 1;
+    vues.delete(erreur);
+    vues.set(erreur, { fois, heure: Math.round(heure) });
+  }
+  const lignes = [...vues].map(
+    ([erreur, { fois, heure }]) => `${fois} fois, dernière à ${heure} s : ${erreur}`,
   );
+  return sansNoms(lignes.slice(-combien).join("\n"));
+}
 
 /** Les dernières lignes d'un journal : un émulateur qui plante y laisse souvent la raison. */
 const finDe = (fichier, combien = 25) =>
-  sansNoms(lireFichier(fichier).trimEnd().split(/\r?\n/).slice(-combien).join("\n"));
+  sansNoms(
+    lireFichier(fichier)
+      .trimEnd()
+      .split(/\r?\n/)
+      .filter((ligne) => !SANS_INTERET.test(ligne))
+      .slice(-combien)
+      .join("\n"),
+  );
 
 module.exports = { OUVERT, FERME, arretBrutal, noter, relire, erreursDe, finDe, sansNoms };

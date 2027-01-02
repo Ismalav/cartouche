@@ -6,10 +6,19 @@
 const { application, cadre: systeme } = require("./plateforme/index.cjs");
 const { placer } = require("./plan.cjs");
 
-const { adresse, demander, poignee, reprendre, surEcran } = systeme;
+const { adresse, bordures, demander, densite, poignee, reprendre, surEcran } = systeme;
 
 let cadre = null; // { fen, voir, visible, parent, jeux: [{ h, z }] }
 const actif = () => !!cadre;
+
+/** La taille de l'image du jeu en pixels, pour une vue donnée. */
+function surface(fen, vue) {
+  const contenu = fen.getContentBounds();
+  const physique = surEcran(fen, contenu);
+  const { jeu } = placer(contenu.width, contenu.height, vue);
+  const k = (physique.width / contenu.width) * densite(fen);
+  return { l: Math.round(jeu.l * k), h: Math.round(jeu.h * k), bordures: bordures(fen) };
+}
 
 /**
  * Remet les fenêtres du jeu à leur place si quelque chose a changé. Appelé souvent : ne fait rien quand
@@ -24,7 +33,8 @@ function poser(forcer) {
   const vue = cadre.voir();
   const plan = placer(contenu.width, contenu.height, vue);
   const zones = plan.ecrans ?? [plan.jeu];
-  const fiche = plan.trou ? plan.fiche : null;
+  const { fiche } = plan;
+  const trous = plan.trous ?? [plan.trou ? [fiche.x, fiche.y, fiche.x + fiche.l, fiche.y + fiche.h] : null];
   // Certains pilotes donnent tout l'écran à un jeu OpenGL qui le remplit : nos messages passent alors
   // dessous. Un pixel de moins suffit à l'éviter.
   const hauteurMax = physique.height - (vue.opengl && application.estPleinEcran(cadre.fen) ? 1 : 0);
@@ -44,7 +54,7 @@ function poser(forcer) {
           ? {
               l: enPixels(z.l),
               h: hauteur(z),
-              trou: fiche && [fiche.x, fiche.y, fiche.x + fiche.l, fiche.y + fiche.h].map(enPixels),
+              trou: trous[i]?.map(enPixels),
             }
           : null,
     };
@@ -56,7 +66,9 @@ function poser(forcer) {
   });
 }
 
-const voiler = (h) => demander("voiler", { h: adresse(h) });
+let accueil = null; // la fenêtre où entrera le prochain jeu
+const accueillir = (fen) => (accueil = poignee(fen));
+const voiler = (h) => demander("voiler", { h: adresse(h), parent: accueil });
 
 /**
  * « fenetresDuJeu » : la principale d'abord. « voir » rend la disposition et si la fiche est affichée.
@@ -70,6 +82,7 @@ function attacher(fenetresDuJeu, fen, voir) {
     jeux: fenetresDuJeu.map((h) => ({ h })),
     parent: poignee(fen),
   };
+  accueillir(fen);
   fenetresDuJeu.forEach(voiler);
   poser(true);
 }
@@ -119,8 +132,10 @@ const oublier = () => {
 };
 
 module.exports = {
+  surface,
   zone,
   actif,
+  accueillir,
   attacher,
   voiler,
   poser,

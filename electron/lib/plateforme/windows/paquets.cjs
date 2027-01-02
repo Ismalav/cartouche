@@ -13,6 +13,13 @@ module.exports = {
     racine: "",
     temoin: "melonDS.exe",
   },
+  /** N'existe que pour Windows : ailleurs, l'affichage large n'est pas proposé. */
+  fulldex: {
+    url: "https://github.com/mamesj/fulldex/releases/download/v1.9.3/pokemon-ds-wide-pc-windows-x86_64.zip",
+    sha256: "099089214184429922b6e87af98133c3f2885b5374f5aed7851830efd5c5bf06",
+    racine: "pokemon-ds-wide",
+    temoin: "Pokemon Fulldex.exe",
+  },
   mgba: {
     url: "https://github.com/mgba-emu/mgba/releases/download/0.11.0/mGBA-0.11.0-win64.7z",
     sha256: "a8843824ae7bb27ad91f34319e4b7eda1968d3ced6b5ab00d744c20644db033a",
